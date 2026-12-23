@@ -17,6 +17,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.MediaStore
+import android.provider.CalendarContract
 import android.provider.Settings
 import android.view.KeyEvent
 
@@ -224,6 +225,41 @@ class PhoneTools(private val context: Context) {
             Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
+
+    fun openMusicApp(): Boolean = try {
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_APP_MUSIC)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent); true
+    } catch (e: Exception) { false }
+
+    /** Only user-selected shortcut names reach here; no app scanning. */
+    fun openShortcut(name: String): Boolean = try {
+        val intent = when (name) {
+            "ساعت" -> Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
+            "ماشین حساب" -> Intent(Intent.ACTION_MAIN).setClassName(
+                "com.android.calculator2", "com.android.calculator2.Calculator")
+            "گالری" -> Intent(Intent.ACTION_VIEW).setType("image/*")
+            "تنظیمات" -> Intent(Settings.ACTION_SETTINGS)
+            "دوربین" -> Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            "تقویم" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+            "مخاطبین" -> Intent(Intent.ACTION_VIEW, Uri.parse("content://contacts/people/"))
+            else -> return false
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent); true
+    } catch (e: Exception) { false }
+
+    /** Yellow: calendar form pre-filled; user saves it. No calendar permission. */
+    fun prepareCalendarEvent(title: String): Boolean = try {
+        val intent = Intent(Intent.ACTION_INSERT).apply {
+            data = CalendarContract.Events.CONTENT_URI
+            putExtra(CalendarContract.Events.TITLE, title)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent); true
+    } catch (e: Exception) { false }
 
     /** Open an app the user picked as a shortcut; false when not installed. */
     fun openApp(packageName: String): Boolean {

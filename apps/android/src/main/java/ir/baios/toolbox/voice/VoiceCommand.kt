@@ -93,9 +93,39 @@ object VoiceCommandParser {
         }
         if ("سفارش" in t || "رزرو" in t) return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t)
         if ("لامپ" in t) return VoiceCommand("lamp", VoiceRisk.YELLOW, t)
-        if ("ذخیره آدرس" in t || "موقعیت" in t) return VoiceCommand("location_save", VoiceRisk.YELLOW, t)
+        if ("کارت ویزیت" in t) {
+            return VoiceCommand("business_card", VoiceRisk.YELLOW, t,
+                target = after(t, "کارت ویزیت").substringBefore(" شماره").trim(),
+                body = after(t, "شماره"))
+        }
+        if ("رویداد" in t || "قرار ملاقات" in t || "جلسه بگذار" in t) {
+            return VoiceCommand("event_prepare", VoiceRisk.YELLOW, t,
+                body = after(t, "رویداد", "قرار ملاقات", "جلسه بگذار").ifBlank { t })
+        }
+        if (("آدرس" in t && ("ذخیره" in t || "ثبت" in t)) || "موقعیتم را ذخیره" in t) {
+            val kind = when {
+                "خانه" in t -> "خانه"
+                "محل کار" in t || "دفتر" in t -> "محل کار"
+                else -> "نشانی"
+            }
+            return VoiceCommand("address_save", VoiceRisk.YELLOW, t, target = kind,
+                body = after(t, "آدرس خانه", "آدرس محل کار", "آدرس دفتر", "آدرس")
+                    .removePrefix("را").removePrefix("ثبت کن").removePrefix("ذخیره کن").trim())
+        }
         if ("ذخیره" in t && ("مخاطب" in t || "شماره" in t)) {
-            return VoiceCommand("contact_save", VoiceRisk.YELLOW, t)
+            return VoiceCommand("contact_save", VoiceRisk.YELLOW, t,
+                target = after(t, "مخاطب").substringBefore(" شماره").trim(),
+                body = after(t, "شماره"))
+        }
+        if ("جستجو" in t || "گوگل" in t || "سرچ" in t) {
+            val q = after(t, "جستجو کن", "گوگل کن", "سرچ کن", "جستجو", "گوگل", "سرچ")
+                .removeSuffix("را").trim()
+            return VoiceCommand("web_search", VoiceRisk.YELLOW, t, body = q.ifBlank { t })
+        }
+        if ("نقشه" in t || "مسیر" in t || "چطور برم" in t) {
+            val q = after(t, "نقشه", "مسیر", "چطور برم به", "چطور برم")
+                .removeSuffix("را نشان بده").removeSuffix("را").trim()
+            return VoiceCommand("maps_search", VoiceRisk.YELLOW, t, body = q.ifBlank { t })
         }
         // Green: phone hardware, low-risk and reversible.
         if ("چراغ قوه" in t) {
@@ -118,10 +148,47 @@ object VoiceCommandParser {
         if (Regex("(آهنگ|موسیقی).*قبلی").containsMatchIn(t)) return VoiceCommand("music_prev", VoiceRisk.GREEN, t)
         if (Regex("(آهنگ|موسیقی).*(ادامه|پخش کن|بزن)").containsMatchIn(t)) return VoiceCommand("music_play", VoiceRisk.GREEN, t)
         if (Regex("(آهنگ|موسیقی).*(قطع|توقف|نگه دار)").containsMatchIn(t)) return VoiceCommand("music_pause", VoiceRisk.GREEN, t)
+        // Green: goals, tasks, saved addresses, selected shortcuts.
+        if ("هدفم" in t || "هدف اضافه" in t || "هدف بنویس" in t) {
+            return VoiceCommand("goal_add", VoiceRisk.GREEN, t,
+                body = after(t, "هدفم اینه", "هدفم", "هدف اضافه کن", "هدف بنویس").trim())
+        }
+        if ("هدف" in t) return VoiceCommand("goals_show", VoiceRisk.GREEN, t)
+        if ("کار اضافه" in t || "به کارهام اضافه" in t || "تسک" in t) {
+            return VoiceCommand("task_add", VoiceRisk.GREEN, t,
+                body = after(t, "کار اضافه کن", "به کارهام اضافه کن", "تسک").trim())
+        }
+        if ("کارهای امروز" in t || "کارها" in t || "لیست کار" in t) {
+            return VoiceCommand("tasks_show", VoiceRisk.GREEN, t)
+        }
+        if ("آدرس خانه" in t || "نشانی خانه" in t) {
+            return VoiceCommand("address_show", VoiceRisk.GREEN, t, target = "خانه")
+        }
+        if ("آدرس محل کار" in t || "نشانی دفتر" in t) {
+            return VoiceCommand("address_show", VoiceRisk.GREEN, t, target = "محل کار")
+        }
+        if ("میانبرها" in t) return VoiceCommand("shortcuts_show", VoiceRisk.GREEN, t)
+        if (("برنامه" in t || "اپ" in t) && ("باز کن" in t || "بیار" in t)) {
+            return VoiceCommand("shortcut_open", VoiceRisk.GREEN, t,
+                target = after(t, "برنامه", "اپ").substringBefore(" را").trim())
+        }
+        if (("موسیقی" in t || "آهنگ" in t) && ("باز کن" in t || "بیار" in t)) {
+            return VoiceCommand("music_open", VoiceRisk.GREEN, t)
+        }
+        if ("پیشنهاد ذخیره" in t || "تخفیف ذخیره" in t) {
+            return VoiceCommand("saved_offers_show", VoiceRisk.GREEN, t)
+        }
+        if ("ذخیره کن" in t && ("پیشنهاد" in t || "تخفیف" in t)) {
+            return VoiceCommand("offer_save", VoiceRisk.GREEN, t, body = after(t, "پیشنهاد", "تخفیف").trim())
+        }
+        if ("مغازه های دنبال" in t || "مغازه هایی که دنبال" in t) {
+            return VoiceCommand("followed_shops_show", VoiceRisk.GREEN, t)
+        }
         // Green: time, local notes/tasks/reminders.
         val minutes = minutesIn(t)
         if (minutes != null && ("خبرم کن" in t || "یادآوری" in t || "یادم بنداز" in t)) {
-            return VoiceCommand("reminder_minutes", VoiceRisk.GREEN, t, minutes = minutes)
+            return VoiceCommand("reminder_minutes", VoiceRisk.GREEN, t, minutes = minutes,
+                body = after(t, "یادم بنداز", "خبرم کن", "یادآوری کن").trim())
         }
         if (minutes != null && ("تایمر" in t || "شمارش معکوس" in t)) {
             return VoiceCommand("timer_minutes", VoiceRisk.GREEN, t, minutes = minutes)
@@ -137,13 +204,6 @@ object VoiceCommandParser {
         if ("کیف" in t || "عضویت" in t) return VoiceCommand("wallet_show", VoiceRisk.GREEN, t)
         if ("سررسید" in t || "قسط" in t) return VoiceCommand("dues_show", VoiceRisk.GREEN, t)
         if ("راهنما" in t || "کمک" in t) return VoiceCommand("help", VoiceRisk.GREEN, t)
-        if ("گوگل کن" in t || "جستجو کن" in t || "سرچ کن" in t) {
-            return VoiceCommand("web_search", VoiceRisk.YELLOW, t,
-                body = after(t, "گوگل کن", "جستجو کن", "سرچ کن"))
-        }
-        if ("نقشه" in t && t.length > 5) {
-            return VoiceCommand("maps_search", VoiceRisk.YELLOW, t, body = after(t, "نقشه", "مسیر"))
-        }
         return VoiceCommand("unknown", VoiceRisk.GREEN, t)
     }
 }

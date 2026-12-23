@@ -62,6 +62,37 @@ class VoiceCommandTest {
         )
     }
 
+    @Test fun goalsTasksAndReminderTextAreGreen() {
+        assertEquals("goal_add", VoiceCommandParser.parse("هدفم ورزش روزانه است").action)
+        assertEquals("goals_show", VoiceCommandParser.parse("هدف‌هایم را نشان بده").action)
+        assertEquals("task_add", VoiceCommandParser.parse("کار اضافه کن خرید نان").action)
+        assertEquals("tasks_show", VoiceCommandParser.parse("کارهای امروز را نشان بده").action)
+        val r = VoiceCommandParser.parse("ده دقیقه بعد یادم بنداز آب بخورم")
+        assertEquals("reminder_minutes", r.action)
+        assertTrue(r.body.contains("آب"))
+    }
+
+    @Test fun shortcutsMusicAndClubAreGreen() {
+        assertEquals("shortcut_open", VoiceCommandParser.parse("برنامه ساعت را باز کن").action)
+        assertEquals("music_open", VoiceCommandParser.parse("موسیقی را باز کن").action)
+        assertEquals("offers_show", VoiceCommandParser.parse("تخفیف‌های محله را نشان بده").action)
+        assertEquals("wallet_show", VoiceCommandParser.parse("کیف من را نشان بده").action)
+        assertEquals("followed_shops_show",
+            VoiceCommandParser.parse("مغازه‌های دنبال‌شده را نشان بده").action)
+    }
+
+    @Test fun yellowPreviewsCarryDetails() {
+        val search = VoiceCommandParser.parse("جستجو کن قیمت برنج")
+        assertEquals(VoiceRisk.YELLOW, search.risk)
+        assertTrue(search.body.contains("برنج"))
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("نقشه بازار اکباتان را نشان بده").risk)
+        assertEquals("event_prepare", VoiceCommandParser.parse("رویداد جلسه فردا").action)
+        assertEquals("address_save",
+            VoiceCommandParser.parse("آدرس خانه را ذخیره کن میدان مرکزی").action)
+        assertEquals("business_card",
+            VoiceCommandParser.parse("کارت ویزیت علی شماره 09120000000").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }
