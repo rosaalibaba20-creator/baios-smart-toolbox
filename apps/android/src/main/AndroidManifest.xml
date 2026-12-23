@@ -11,6 +11,11 @@
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>
+        <!-- Without this, Android 11+ package visibility can hide the
+             text-to-speech engine and spoken answers stay silent. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
     </queries>
     <application
         android:allowBackup="false"

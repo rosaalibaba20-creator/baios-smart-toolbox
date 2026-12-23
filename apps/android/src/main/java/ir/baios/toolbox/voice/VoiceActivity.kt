@@ -5,11 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
+import android.media.AudioAttributes
 import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -48,6 +51,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -60,6 +64,9 @@ class VoiceActivity : ComponentActivity() {
     private val tools by lazy { PhoneTools(this) }
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendingSpeech: String? = null
+    private val ttsMissingState = mutableStateOf(false)
     private val statusState = mutableStateOf(
         "بگو یا بنویس: «چراغ‌قوه‌ام را روشن کن»، «ساعت چنده»، «یادت باشه نان بخرم»، «ده دقیقه بعد خبرم کن»"
     )
@@ -78,7 +85,45 @@ class VoiceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this) { code ->
-            if (code == TextToSpeech.SUCCESS) tts?.language = Locale("fa", "IR")
+            if (code != TextToSpeech.SUCCESS) {
+                ttsMissingState.value = true
+                return@TextToSpeech
+            }
+            val engine = tts ?: return@TextToSpeech
+            engine.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            engine.setSpeechRate(0.95f)
+            // The old code set the language and never checked the result:
+            // with no Persian voice installed every answer stayed silent.
+            var result = engine.setLanguage(Locale("fa", "IR"))
+            if (result == TextToSpeech.LANG_MISSING_DATA ||
+                result == TextToSpeech.LANG_NOT_SUPPORTED
+            ) {
+                result = engine.setLanguage(Locale("fa"))
+            }
+            ttsMissingState.value =
+                result == TextToSpeech.LANG_MISSING_DATA ||
+                    result == TextToSpeech.LANG_NOT_SUPPORTED
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {}
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    runOnUiThread {
+                        ttsMissingState.value = true
+                        status = "$status\nخواندن صوتی روی این گوشی انجام نشد؛ دکمه نصب صدای فارسی را بزن."
+                    }
+                }
+            })
+            ttsReady = true
+            pendingSpeech?.let { queued ->
+                pendingSpeech = null
+                speakNow(queued)
+            }
         }
         setContent {
             MaterialTheme {
@@ -97,7 +142,29 @@ class VoiceActivity : ComponentActivity() {
 
     private fun say(text: String) {
         status = text
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "baios-voice")
+        // Answers asked before the engine finished starting were dropped
+        // silently; queue the latest one and speak it once ready.
+        if (!ttsReady) {
+            pendingSpeech = text
+            return
+        }
+        speakNow(text)
+    }
+
+    private fun speakNow(text: String) {
+        val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "baios-voice")
+        if (result == TextToSpeech.ERROR) {
+            ttsMissingState.value = true
+            status = "$text\nخواندن صوتی انجام نشد؛ دکمه نصب صدای فارسی را بزن."
+        }
+    }
+
+    private fun installPersianVoice() {
+        try {
+            startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+        } catch (e: Exception) {
+            status = "صفحه نصب صدای فارسی باز نشد؛ از تنظیمات گوشی، بخش تبدیل متن به گفتار، صدای فارسی را نصب کن."
+        }
     }
 
     private fun startListening() {
@@ -166,17 +233,32 @@ class VoiceActivity : ComponentActivity() {
                 say(if (tools.setFlashlight(true)) "چراغ‌قوه روشن شد؛ دکمه خاموش در همین صفحه است."
                     else "چراغ دوربین این گوشی در دسترس نشد.")
             "flashlight_off" -> { tools.setFlashlight(false); say("چراغ‌قوه خاموش شد.") }
-            "vibrate" -> { tools.vibrate(); say("ویبره انجام شد.") }
+            "vibrate" -> {
+                if (tools.vibrate()) {
+                    say("ویبره انجام شد.")
+                } else {
+                    // Fallback: window haptic feedback, and say so honestly.
+                    window.decorView.performHapticFeedback(
+                        HapticFeedbackConstants.LONG_PRESS
+                    )
+                    say("ویبره اصلی گوشی پاسخ نداد؛ لرزش جایگزین انجام شد. اگر باز هم حس نشد، شدت ویبره را در تنظیمات گوشی بیشتر کن.")
+                }
+            }
             "volume_up" -> { tools.adjustVolume(true); say("صدای رسانه بیشتر شد.") }
             "volume_down" -> { tools.adjustVolume(false); say("صدای رسانه کمتر شد.") }
             "battery" -> {
                 val b = tools.batteryPercent()
+                // Percent spelled in Persian words: digits were read in
+                // another language or skipped by the phone voice.
                 say(if (b == null) "وضعیت باتری خوانده نشد."
-                    else "شارژ باتری ${b.first} درصد است${if (b.second) " و در حال شارژ است" else ""}.")
+                    else PersianSpeech.battery(b.first, b.second))
             }
-            "time_now" -> say(
-                "ساعت " + SimpleDateFormat("HH:mm", Locale("fa", "IR")).format(Date()) + " است."
-            )
+            "time_now" -> {
+                val now = Calendar.getInstance()
+                say(PersianSpeech.time(
+                    now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)
+                ))
+            }
             "date_now" -> say(
                 "امروز " + SimpleDateFormat("EEEE d MMMM yyyy", Locale("fa", "IR"))
                     .format(Date()) + " است."
@@ -202,10 +284,10 @@ class VoiceActivity : ComponentActivity() {
                 if (minutes <= 0) say("زمان را هم بگو؛ مثلاً: ده دقیقه بعد خبرم کن.")
                 else {
                     Handler(Looper.getMainLooper()).postDelayed({
-                        tools.vibrate(longArrayOf(0, 400, 200, 400))
-                        say("وقتش شد؛ یادآوری ${minutes} دقیقه‌ای تمام شد.")
+                        tools.vibrate(longArrayOf(0, 500, 200, 500, 200, 800))
+                        say("وقتش شد؛ یادآوری ${PersianSpeech.number(minutes)} دقیقه‌ای تمام شد.")
                     }, minutes * 60_000L)
-                    say("یادآوری ${minutes} دقیقه‌ای تنظیم شد؛ تا وقتی اپ باز است خبرت می‌کنم.")
+                    say("یادآوری ${PersianSpeech.number(minutes)} دقیقه‌ای تنظیم شد؛ تا وقتی اپ باز است خبرت می‌کنم.")
                 }
             }
             "camera_open" -> { tools.openCamera(false); status = "دوربین باز شد." }
@@ -264,6 +346,12 @@ class VoiceActivity : ComponentActivity() {
                 colors = ButtonDefaults.buttonColors(containerColor = gold)
             ) { Text(if (listening) "…" else "🎙", fontSize = 36.sp) }
             Text(status, fontSize = 16.sp, color = green)
+            if (ttsMissingState.value) {
+                OutlinedButton(
+                    onClick = { installPersianVoice() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("🔊 نصب صدای فارسی گوشی") }
+            }
             OutlinedTextField(
                 value = typed,
                 onValueChange = { typed = it },

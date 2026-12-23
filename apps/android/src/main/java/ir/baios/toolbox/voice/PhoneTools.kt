@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -38,14 +39,43 @@ class PhoneTools(private val context: Context) {
         }
     }
 
-    fun vibrate(pattern: LongArray = longArrayOf(0, 200, 100, 200)) {
-        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    /** Strong, unmistakable vibration; false when the phone has no vibrator
+     *  or the system refuses, so the UI can say so honestly and fall back.
+     *  The earlier 200 ms pulses at default amplitude were easy to miss and
+     *  some phones scale them down with the touch-vibration intensity. */
+    fun vibrate(pattern: LongArray = longArrayOf(0, 500, 150, 500, 150, 800)): Boolean {
+        return try {
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (context.applicationContext
+                    .getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
+                    ?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.applicationContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) return false
+            val amplitudes = IntArray(pattern.size) { i ->
+                if (i % 2 == 0) 0 else VibrationEffect.DEFAULT_AMPLITUDE
+            }
+            // Full amplitude where the hardware supports it.
+            if (vibrator.hasAmplitudeControl()) {
+                for (i in amplitudes.indices) if (i % 2 == 1) amplitudes[i] = 255
+            }
+            val effect = VibrationEffect.createWaveform(pattern, amplitudes, -1)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Alarm usage keeps the pattern at full strength instead of
+                // the (often lowered) touch-feedback intensity.
+                val attributes = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .build()
+                vibrator.vibrate(effect, attributes)
+            } else {
+                vibrator.vibrate(effect)
+            }
+            true
+        } catch (e: Exception) {
+            false
         }
-        vibrator?.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
 
     fun adjustVolume(up: Boolean) {
