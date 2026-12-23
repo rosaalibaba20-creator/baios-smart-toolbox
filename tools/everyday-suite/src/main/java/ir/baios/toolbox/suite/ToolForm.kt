@@ -27,23 +27,15 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import ir.baios.toolbox.api.ToolEntry
+import ir.baios.toolbox.api.RichToolEntry
+import ir.baios.toolbox.api.ToolGroup
 
-enum class SuiteCategory(val label: String) {
-    TEXT("متن"), LIST("فهرست"), MATH("محاسبات"), LIFE("روزمره و مالی"),
-    TIME("زمان و تاریخ"), DIGITAL("دیجیتال"), DESIGN("رنگ و طراحی"), DATA("جدول و داده"),
-    CONVERT("تبدیل واحد")
-}
+typealias SuiteCategory = ToolGroup
+typealias CategorizedTool = RichToolEntry
 
 enum class FieldKind { TEXT, MULTILINE, NUMBER, CHOICE }
 data class ToolField(val label: String, val example: String, val kind: FieldKind, val options: List<String> = emptyList()) {
     val initial: String get() = if (kind == FieldKind.CHOICE) options.first() else ""
-}
-
-interface CategorizedTool : ToolEntry {
-    val category: SuiteCategory
-    val source: String
-    val keywords: List<String> get() = listOf(category.label)
 }
 
 class SuiteTool internal constructor(
@@ -56,6 +48,8 @@ class SuiteTool internal constructor(
     internal val sampleExpected: String?,
     private val compute: (Inputs) -> String
 ) : CategorizedTool {
+    override val instructionsFa: String
+        get() = "ورودی‌ها: " + fields.joinToString("، ") { it.label } + "؛ پس از تکمیل، «اجرا» را بزنید. نتیجه را می‌توانید کپی کنید."
     internal fun calculate(values: List<String>): String {
         require(values.size == fields.size)
         values.forEachIndexed { index, value ->

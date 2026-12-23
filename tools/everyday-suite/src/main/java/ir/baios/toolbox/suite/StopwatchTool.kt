@@ -30,6 +30,7 @@ object StopwatchTool : CategorizedTool {
     override val description = "اندازه‌گیری مدت زمان با شروع، توقف و بازنشانی"
     override val category = SuiteCategory.TIME
     override val source = "baios:original"
+    override val instructionsFa = "برای اندازه‌گیری زمان، شروع را بزنید؛ مکث و بازنشانی در اختیار شماست. کرنومتر فقط در این صفحه فعال است."
     override val keywords = listOf("زمان", "کرنومتر", "توقف", "تایمر")
     internal fun display(millis: Long): String = String.format(Locale.ROOT,"%02d:%02d:%02d.%01d",
         millis/3600000,(millis/60000)%60,(millis/1000)%60,(millis/100)%10)

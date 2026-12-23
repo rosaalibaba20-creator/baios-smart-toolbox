@@ -22,7 +22,7 @@ jobs:
       - name: Install target Android SDK
         run: sdkmanager "platforms;android-36"
       - name: Build, test and lint
-        run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :apps:android:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
+        run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
       - name: Keep debug APK
         uses: actions/upload-artifact@v4
         with:

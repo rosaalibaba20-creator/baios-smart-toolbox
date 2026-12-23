@@ -335,7 +335,7 @@ internal val formTools: List<SuiteTool> = listOf(
     SuiteTool(
         "baios.color-nearest", "نام نزدیک‌ترین رنگ", "یافتن رنگ CSS نزدیک به مقدار ورودی", SuiteCategory.DESIGN,
         "devtoys:ColorMath.kt", listOf(ToolField("رنگ", "#FF0000", FieldKind.TEXT)), null
-    ) { a -> nearestNamedColor(parseColor(a[0])?:error("invalid")) },
+    ) { a -> "نام استاندارد رنگ: " + nearestNamedColor(parseColor(a[0])?:error("invalid")) },
     SuiteTool(
         "baios.math-calculator", "ماشین حساب ساده", "چهار عمل اصلی روی دو مقدار", SuiteCategory.MATH,
         "baios:original", listOf(ToolField("عدد اول", "10", FieldKind.NUMBER), ToolField("عمل", "+", FieldKind.CHOICE, listOf("+", "−", "×", "÷")), ToolField("عدد دوم", "5", FieldKind.NUMBER)), "15"

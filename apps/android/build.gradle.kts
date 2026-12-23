@@ -10,8 +10,8 @@ android {
         applicationId = "ir.baios.toolbox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -25,6 +25,8 @@ dependencies {
     implementation(project(":modules:tool-api"))
     implementation(project(":tools:example-converter"))
     implementation(project(":tools:everyday-suite"))
+    implementation(project(":tools:media-suite"))
+    implementation(project(":tools:productivity-suite"))
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")

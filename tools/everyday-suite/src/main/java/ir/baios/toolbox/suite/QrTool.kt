@@ -33,6 +33,7 @@ object QrTool : CategorizedTool {
     override val description = "تولید تصویر QR از متن یا آدرس، کاملاً محلی"
     override val category = SuiteCategory.DIGITAL
     override val source = "zxing:core-3.5.3"
+    override val instructionsFa = "متن یا پیوند را وارد کنید و «ساخت QR» را بزنید. کد حاصل روی صفحه نمایش داده می‌شود."
     override val keywords = listOf("QR", "بارکد", "کد", "پیوند")
 
     internal fun encode(text: String): BitMatrix {

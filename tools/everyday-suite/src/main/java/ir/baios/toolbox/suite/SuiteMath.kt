@@ -116,7 +116,7 @@ internal fun renderJson(value: Any, pretty: Boolean): String = when(value) {
 }
 internal fun formatJson(input: String, mode: String): String {
     val value = parseJson(input)
-    return if (mode == "اعتبارسنجی") "قابل پردازش با JSON parser" else renderJson(value, mode == "خوانا")
+    return if (mode == "اعتبارسنجی") "قابل پردازش با تجزیه‌گر JSON" else renderJson(value, mode == "خوانا")
 }
 internal fun sortJson(value: Any, depth: Int = 0): Any {
     require(depth < 100)

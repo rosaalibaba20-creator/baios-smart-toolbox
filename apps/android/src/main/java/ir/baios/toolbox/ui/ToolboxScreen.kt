@@ -65,6 +65,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ir.baios.toolbox.R
 import ir.baios.toolbox.api.ToolEntry
+import ir.baios.toolbox.api.RichToolEntry
+import ir.baios.toolbox.media.MediaSuite
+import ir.baios.toolbox.productivity.ProductivitySuite
 import ir.baios.toolbox.catalog.CatalogDescriptor
 import ir.baios.toolbox.catalog.CatalogPage
 import ir.baios.toolbox.catalog.findTools
@@ -84,24 +87,28 @@ private val entries = listOf(
     ToolTile(
         LengthTool,
         CatalogDescriptor(LengthTool.id, LengthTool.title, LengthTool.description, listOf("اندازه", "واحد", "متر", "سانتی")),
-        R.drawable.ic_ruler,
+        toolIcons.getValue(LengthTool.id),
         Mint,
         SuiteCategory.CONVERT
     )
-) + EverydaySuite.entries.map { tool ->
-    val (icon, accent) = when (tool.category) {
-        SuiteCategory.TEXT -> R.drawable.ic_text to Color(0xFFB9ACFA)
-        SuiteCategory.LIST -> R.drawable.ic_list to Color(0xFFF0B784)
-        SuiteCategory.MATH -> R.drawable.ic_math to Gold
-        SuiteCategory.LIFE -> R.drawable.ic_wallet to Mint
-        SuiteCategory.TIME -> R.drawable.ic_history to Color(0xFF8FC5FA)
-        SuiteCategory.DIGITAL -> R.drawable.ic_digital to Color(0xFF9DD9DD)
-        SuiteCategory.DESIGN -> R.drawable.ic_palette to Color(0xFFF2A8C4)
-        SuiteCategory.DATA -> R.drawable.ic_data to Color(0xFFA8B8FF)
-        SuiteCategory.CONVERT -> R.drawable.ic_ruler to Mint
+) + (EverydaySuite.entries + MediaSuite.entries + ProductivitySuite.entries).map { tool ->
+    val accent = when (tool.category) {
+        SuiteCategory.TEXT -> Color(0xFFB9ACFA)
+        SuiteCategory.LIST -> Color(0xFFF0B784)
+        SuiteCategory.MATH -> Gold
+        SuiteCategory.LIFE -> Mint
+        SuiteCategory.TIME -> Color(0xFF8FC5FA)
+        SuiteCategory.DIGITAL -> Color(0xFF9DD9DD)
+        SuiteCategory.DESIGN -> Color(0xFFF2A8C4)
+        SuiteCategory.DATA -> Color(0xFFA8B8FF)
+        SuiteCategory.CONVERT -> Mint
+        SuiteCategory.IMAGE -> Color(0xFFF2A8C4)
+        SuiteCategory.PDF -> Color(0xFFF0B784)
+        SuiteCategory.PRODUCTIVITY -> Color(0xFFB9ACFA)
+        SuiteCategory.DEVICE -> Color(0xFF8FC5FA)
     }
     ToolTile(tool, CatalogDescriptor(tool.id, tool.title, tool.description, tool.keywords + tool.category.label),
-        icon, accent, tool.category)
+        toolIcons.getValue(tool.id), accent, tool.category)
 }
 
 private fun persianNumber(number: Int): String =
@@ -274,7 +281,7 @@ private fun BrandHeader() {
         }
         Column(Modifier.weight(1f)) {
             Text("جعبه‌ابزار بایوس", style = MaterialTheme.typography.headlineMedium)
-            Text("BAIOS SMART TOOLBOX", color = Muted, style = MaterialTheme.typography.labelMedium)
+            Text("ابزارهای زندگی هوشمند", color = Muted, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -290,7 +297,7 @@ private fun ToolkitHero(count: Int) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("ابزارهای آماده", color = Gold, style = MaterialTheme.typography.labelLarge)
+            Text("ابزارهای موجود", color = Gold, style = MaterialTheme.typography.labelLarge)
             Text(persianNumber(count), style = MaterialTheme.typography.headlineLarge, color = Pearl)
         }
         Box(modifier = Modifier.size(104.dp), contentAlignment = Alignment.Center) {
@@ -316,7 +323,7 @@ private fun ToolSymbol(tool: ToolTile, size: Int = 58) {
             .border(1.dp, tool.accent.copy(alpha = .30f), shape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(tool.icon), contentDescription = null, tint = tool.accent, modifier = Modifier.size((size * .51f).dp))
+        Icon(painterResource(tool.icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size((size * .51f).dp))
     }
 }
 
@@ -431,6 +438,14 @@ private fun ToolScreen(tool: ToolTile, favorite: Boolean, onBack: () -> Unit, on
         ToolSymbol(tool, 72)
         Text(tool.entry.title, style = MaterialTheme.typography.headlineLarge)
         Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyLarge)
+        Surface(shape = RoundedCornerShape(18.dp), color = Panel, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("راهنمای استفاده", color = Gold, style = MaterialTheme.typography.labelLarge)
+                Text((tool.entry as? RichToolEntry)?.instructionsFa
+                    ?: "مقدار متر را وارد کنید؛ معادل سانتی‌متر نمایش داده می‌شود.",
+                    color = Pearl, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         tool.entry.Content()
         Spacer(Modifier.height(12.dp))
     }

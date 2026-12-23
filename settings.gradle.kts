@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 rootProject.name = "baios-smart-toolbox"
 include(":apps:android", ":modules:tool-api", ":tools:example-converter")
 include(":tools:everyday-suite")
+
+include(":tools:media-suite", ":tools:productivity-suite")
