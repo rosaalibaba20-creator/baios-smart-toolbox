@@ -1,6 +1,8 @@
 name: Android verification
 on:
   workflow_dispatch:
+  push:
+    branches: [dev/toolbox-100-tools]
 permissions:
   contents: read
 concurrency:
