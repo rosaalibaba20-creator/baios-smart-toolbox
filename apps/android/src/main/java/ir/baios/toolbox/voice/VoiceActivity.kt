@@ -342,10 +342,10 @@ class VoiceActivity : ComponentActivity() {
 
 
     private fun prefs() = getSharedPreferences("baios-voice", MODE_PRIVATE)
-    private fun listOf(key: String): List<String> =
+    private fun storedList(key: String): List<String> =
         prefs().getString(key, "").orEmpty().lines().filter { it.isNotBlank() }
     private fun addToList(key: String, value: String): Boolean {
-        val items = listOf(key)
+        val items = storedList(key)
         if (value in items) return false
         prefs().edit().putString(key, (items + value).joinToString("\n")).apply()
         return true
@@ -432,7 +432,7 @@ class VoiceActivity : ComponentActivity() {
                 else say(if (addToList("goals", cmd.body)) "هدف ذخیره شد: ${cmd.body}" else "این هدف قبلاً ذخیره شده است.")
             }
             "goals_show" -> {
-                val g = listOf("goals")
+                val g = storedList("goals")
                 say(if (g.isEmpty()) "هدفی ذخیره نشده است؛ بگو: هدفم …" else "هدف‌ها:\n" + g.joinToString("\n") { "• $it" })
             }
             "task_add" -> {
@@ -440,7 +440,7 @@ class VoiceActivity : ComponentActivity() {
                 else say(if (addToList("tasks", cmd.body)) "کار ذخیره شد: ${cmd.body}" else "این کار قبلاً در فهرست است.")
             }
             "tasks_show" -> {
-                val t = listOf("tasks")
+                val t = storedList("tasks")
                 say(if (t.isEmpty()) "کاری در فهرست نیست؛ بگو: کار اضافه کن …" else "کارها:\n" + t.joinToString("\n") { "• $it" })
             }
             "address_show" -> {
@@ -480,7 +480,7 @@ class VoiceActivity : ComponentActivity() {
                 say("این ابزار در بخش ابزارهای گوشی جعبه‌ابزار است؛ آنجا با لمس بازش کن تا عدد حسگر روی صفحه دیده شود.")
             "dues_show" -> say("سررسیدها در بخش ابزار سریع جعبه‌ابزار دیده می‌شوند؛ قسط و چک را آنجا ثبت کن.")
             "saved_offers_show" -> {
-                val o = listOf("saved-offers")
+                val o = storedList("saved-offers")
                 say(if (o.isEmpty()) "پیشنهاد ذخیره‌شده‌ای نیست؛ نمونه نمایشی: تخفیف آزمایشی مغازه محله."
                     else "پیشنهادهای ذخیره‌شده:\n" + o.joinToString("\n") { "• $it" })
             }
@@ -493,7 +493,7 @@ class VoiceActivity : ComponentActivity() {
                 say("مغازه‌های دنبال‌شده (نمایشی): مغازه آزمایشی محله. در نسخه واقعی فقط مغازه‌هایی که خودت انتخاب کنی این‌جا می‌آیند.")
             "offers_show" -> say("تخفیف‌های محله (نمایشی): تخفیف آزمایشی مغازه محله، فقط برای نمایش. در نسخه واقعی فقط از مغازه‌هایی که خودت دنبال می‌کنی و با رضایت خودت.")
             "wallet_show" -> {
-                val o = listOf("saved-offers")
+                val o = storedList("saved-offers")
                 say("کیف من: کارت عضویت نمایشی مغازه محله" +
                     if (o.isEmpty()) " و پیشنهاد ذخیره‌شده‌ای نیست." else " و ${o.size} پیشنهاد ذخیره‌شده.")
             }
