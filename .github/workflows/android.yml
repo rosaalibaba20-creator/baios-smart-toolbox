@@ -1,0 +1,32 @@
+name: Android verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toolbox-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install target Android SDK
+        run: sdkmanager "platforms;android-36"
+      - name: Build, test and lint
+        run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :tools:example-converter:testDebugUnitTest :apps:android:lintDebug :tools:example-converter:lintDebug
+      - name: Keep debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: baios-smart-toolbox-debug
+          path: apps/android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3
