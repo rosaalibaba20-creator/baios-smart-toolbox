@@ -39,9 +39,9 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                     },
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 28.dp)
-                        .size(72.dp),
+                        .align(Alignment.TopEnd)
+                        .padding(top = 48.dp, end = 16.dp)
+                        .size(60.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC9A227))
                 ) { Text("🎙", fontSize = 30.sp) }
