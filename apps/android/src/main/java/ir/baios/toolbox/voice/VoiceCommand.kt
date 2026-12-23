@@ -39,7 +39,18 @@ object VoiceCommandParser {
                 else -> ch
             }
         }.joinToString("")
-        return t.removePrefix("امید ").removePrefix("بایوس ").removePrefix("دستیار ")
+        // «بایوس» is the in-session address word: «بایوس چراغ‌قوه را
+        // روشن کن» parses exactly like the bare command. Strip it (and
+        // the older address words) repeatedly so a doubled address
+        // still works; a bare «بایوس» is left for parse() to handle.
+        var stripped = t
+        while (true) {
+            val next = stripped.removePrefix("امید ")
+                .removePrefix("بایوس ").removePrefix("دستیار ")
+            if (next == stripped) break
+            stripped = next
+        }
+        return stripped
     }
 
     private fun minutesIn(t: String): Int? {
@@ -61,6 +72,12 @@ object VoiceCommandParser {
     fun parse(raw: String): VoiceCommand {
         val t = normalize(raw)
         if (t.isEmpty()) return VoiceCommand("unknown", VoiceRisk.GREEN, t)
+        // Session control for continuous conversation. Exact match only,
+        // so a note like «یادت باشه کار تمام شد» never closes the
+        // session. «بایوس تمام» arrives here as «تمام» after the
+        // address word is stripped in normalize().
+        if (t == "تمام") return VoiceCommand("session_end", VoiceRisk.GREEN, t)
+        if (t == "بایوس") return VoiceCommand("session_prompt", VoiceRisk.GREEN, t)
         redPhrases.firstOrNull { it in t }?.let {
             return VoiceCommand("refused", VoiceRisk.RED, t, body = it)
         }

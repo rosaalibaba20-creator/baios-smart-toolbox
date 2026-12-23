@@ -37,6 +37,31 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.RED, VoiceCommandParser.parse("حذف کن").risk)
     }
 
+    @Test fun bayosPrefixCommandIsAccepted() {
+        val cmd = VoiceCommandParser.parse("بایوس چراغ‌قوه را روشن کن")
+        assertEquals("flashlight_on", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("time_now", VoiceCommandParser.parse("بایوس ساعت چنده").action)
+    }
+
+    @Test fun sessionEndWordsCloseContinuousConversation() {
+        assertEquals("session_end", VoiceCommandParser.parse("تمام").action)
+        assertEquals("session_end", VoiceCommandParser.parse("بایوس تمام").action)
+        assertEquals("session_prompt", VoiceCommandParser.parse("بایوس").action)
+    }
+
+    @Test fun noteContainingTamamDoesNotEndSession() {
+        val cmd = VoiceCommandParser.parse("یادت باشه کار تمام شد")
+        assertEquals("note_add", cmd.action)
+    }
+
+    @Test fun sensitiveCommandWithBayosPrefixStaysYellow() {
+        assertEquals(
+            VoiceRisk.YELLOW,
+            VoiceCommandParser.parse("بایوس به مریم پیام بفرست").risk,
+        )
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }
