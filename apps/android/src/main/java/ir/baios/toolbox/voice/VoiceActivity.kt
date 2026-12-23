@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,11 +60,20 @@ class VoiceActivity : ComponentActivity() {
     private val tools by lazy { PhoneTools(this) }
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
-    private var status by mutableStateOf(
+    private val statusState = mutableStateOf(
         "بگو یا بنویس: «چراغ‌قوه‌ام را روشن کن»، «ساعت چنده»، «یادت باشه نان بخرم»، «ده دقیقه بعد خبرم کن»"
     )
-    private var pending by mutableStateOf<VoiceCommand?>(null)
-    private var listening by mutableStateOf(false)
+    private var status: String
+        get() = statusState.value
+        set(value) { statusState.value = value }
+    private val pendingState = mutableStateOf<VoiceCommand?>(null)
+    private var pending: VoiceCommand?
+        get() = pendingState.value
+        set(value) { pendingState.value = value }
+    private val listeningState = mutableStateOf(false)
+    private var listening: Boolean
+        get() = listeningState.value
+        set(value) { listeningState.value = value }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -230,7 +240,7 @@ class VoiceActivity : ComponentActivity() {
 
     @Composable
     private fun VoiceScreen() {
-        var typed by mutableStateOf("")
+        var typed by remember { mutableStateOf("") }
         val green = Color(0xFF0B3D2E)
         val gold = Color(0xFFC9A227)
         Column(
