@@ -26,7 +26,7 @@ jobs:
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
       - name: Build, test and lint
-        run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
+        run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :modules:toolbox-ui:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :modules:toolbox-ui:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
       - name: Keep debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -36,7 +36,7 @@ jobs:
           retention-days: 3
 
       - name: Compile Android instrumented tests
-        run: gradle --no-daemon :apps:android:assembleDebugAndroidTest
+        run: gradle --no-daemon :apps:android:assembleDebugAndroidTest :tools:media-suite:assembleDebugAndroidTest
       - name: Enable emulator hardware acceleration
         run: |
           if [ ! -e /dev/kvm ]; then
@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
           sudo chmod a+rw /dev/kvm
-      - name: Android 14 emulator — 200 page smoke and navigation
+      - name: Android 14 — 200 pages, practical operations and screenshots
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
@@ -53,10 +53,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
-            gradle --no-daemon :apps:android:connectedDebugAndroidTest
+            adb shell rm -f /data/local/tmp/baios-qa-home.png /data/local/tmp/baios-qa-search.png /data/local/tmp/baios-qa-stopwatch.png /data/local/tmp/baios-qa-length-result.png /data/local/tmp/baios-qa-text-result.png
+            gradle --no-daemon :apps:android:connectedDebugAndroidTest :tools:media-suite:connectedDebugAndroidTest
             mkdir -p qa-screenshots
-            adb exec-out run-as ir.baios.toolbox cat files/baios-qa/home.png > qa-screenshots/home.png
-            adb exec-out run-as ir.baios.toolbox cat files/baios-qa/stopwatch.png > qa-screenshots/stopwatch.png
+            adb pull /data/local/tmp/baios-qa-home.png qa-screenshots/home.png
+            adb pull /data/local/tmp/baios-qa-search.png qa-screenshots/search.png
+            adb pull /data/local/tmp/baios-qa-stopwatch.png qa-screenshots/stopwatch.png
+            adb pull /data/local/tmp/baios-qa-length-result.png qa-screenshots/length-result.png
+            adb pull /data/local/tmp/baios-qa-text-result.png qa-screenshots/text-result.png
+            python3 scripts/verify_qa_images.py
       - name: Preserve test and lint evidence
         if: always()
         uses: actions/upload-artifact@v4

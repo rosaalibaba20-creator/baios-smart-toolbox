@@ -10,8 +10,8 @@ android {
         applicationId = "ir.baios.toolbox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -23,11 +23,13 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    implementation(project(":modules:tool-api"))
-    implementation(project(":tools:example-converter"))
-    implementation(project(":tools:everyday-suite"))
-    implementation(project(":tools:media-suite"))
-    implementation(project(":tools:productivity-suite"))
+    implementation(project(":modules:toolbox-ui"))
+    // Direct dependencies are only for smoke and functional instrumentation.
+    androidTestImplementation(project(":modules:tool-api"))
+    androidTestImplementation(project(":tools:example-converter"))
+    androidTestImplementation(project(":tools:everyday-suite"))
+    androidTestImplementation(project(":tools:media-suite"))
+    androidTestImplementation(project(":tools:productivity-suite"))
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")

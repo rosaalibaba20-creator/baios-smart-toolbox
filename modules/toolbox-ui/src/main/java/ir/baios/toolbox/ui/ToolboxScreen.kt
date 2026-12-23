@@ -63,7 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ir.baios.toolbox.R
+import ir.baios.toolbox.catalogui.R
 import ir.baios.toolbox.api.ToolEntry
 import ir.baios.toolbox.api.RichToolEntry
 import ir.baios.toolbox.media.MediaSuite
@@ -116,12 +116,12 @@ private fun persianNumber(number: Int): String =
     number.toString().map { if (it in '0'..'9') ('۰'.code + (it - '0')).toChar() else it }.joinToString("")
 
 @Composable
-fun ToolboxApp() {
+fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("toolbox-ui", Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet().orEmpty()) }
     var recent by remember { mutableStateOf(prefs.getString("recent", "").orEmpty().split('|').filter { it.isNotBlank() }) }
-    var selection by rememberSaveable { mutableStateOf<String?>(null) }
+    var selection by rememberSaveable(initialToolId) { mutableStateOf(initialToolId?.takeIf { id -> entries.any { it.entry.id == id } }) }
     var pageName by rememberSaveable { mutableStateOf(CatalogPage.ALL.name) }
     var query by rememberSaveable { mutableStateOf("") }
     val page = CatalogPage.valueOf(pageName)
@@ -139,7 +139,7 @@ fun ToolboxApp() {
         prefs.edit().putString("recent", recent.joinToString("|")).apply()
     }
 
-    BackHandler(enabled = selection != null) { selection = null }
+    BackHandler(enabled = selection != null || onClose != null) { if (selection != null) selection = null else onClose?.invoke() }
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Box(
             modifier = Modifier.fillMaxSize().background(
@@ -161,6 +161,7 @@ fun ToolboxApp() {
                         favorites = favorites,
                         recent = recent,
                         onPageChange = { newPage -> pageName = newPage.name; query = ""; categoryName = null },
+                        onClose = onClose,
                         onQueryChange = { query = it },
                         onOpen = ::openTool,
                         onFavorite = ::toggleFavorite
@@ -186,7 +187,8 @@ private fun CatalogScreen(
     onPageChange: (CatalogPage) -> Unit,
     onQueryChange: (String) -> Unit,
     onOpen: (String) -> Unit,
-    onFavorite: (String) -> Unit
+    onFavorite: (String) -> Unit,
+    onClose: (() -> Unit)?
 ) {
     val visible = findTools(entries.map { it.descriptor }, page, query, favorites, recent)
         .mapNotNull { item -> entries.firstOrNull { it.entry.id == item.id } }
@@ -207,7 +209,7 @@ private fun CatalogScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { BrandHeader() }
+            item(span = { GridItemSpan(maxLineSpan) }) { BrandHeader(onClose) }
             if (page == CatalogPage.ALL && query.isBlank() && category == null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { ToolkitHero(entries.size) }
             }
@@ -218,11 +220,11 @@ private fun CatalogScreen(
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("جست‌وجوی ابزارها") },
                     singleLine = true,
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = Gold) },
+                    leadingIcon = { Icon(painterResource(R.drawable.tb_ui_search), contentDescription = null, tint = Gold) },
                     trailingIcon = if (query.isNotEmpty()) {
                         {
                             IconButton(onClick = { onQueryChange("") }) {
-                                Icon(painterResource(R.drawable.ic_close), contentDescription = "پاک کردن جست‌وجو")
+                                Icon(painterResource(R.drawable.tb_ui_close), contentDescription = "پاک کردن جست‌وجو")
                             }
                         }
                     } else null,
@@ -270,7 +272,7 @@ private fun CatalogScreen(
 }
 
 @Composable
-private fun BrandHeader() {
+private fun BrandHeader(onClose: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
             modifier = Modifier.size(52.dp).clip(RoundedCornerShape(18.dp))
@@ -278,11 +280,14 @@ private fun BrandHeader() {
                 .border(1.dp, Gold.copy(alpha = .35f), RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(painterResource(R.drawable.ic_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(32.dp))
+            Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(32.dp))
         }
         Column(Modifier.weight(1f)) {
             Text("جعبه‌ابزار بایوس", style = MaterialTheme.typography.headlineMedium)
             Text("ابزارهای زندگی هوشمند", color = Muted, style = MaterialTheme.typography.labelMedium)
+        }
+        if (onClose != null) IconButton(onClick = onClose) {
+            Icon(painterResource(R.drawable.tb_ui_back_rtl), contentDescription = "بازگشت به برنامه میزبان", tint = Gold)
         }
     }
 }
@@ -310,7 +315,7 @@ private fun ToolkitHero(count: Int) {
                 drawCircle(Gold, radius = 3.dp.toPx(), center = Offset(center.x + r * .75f, center.y - r * .42f))
                 drawCircle(Mint, radius = 2.5.dp.toPx(), center = Offset(center.x - r * .58f, center.y + r * .63f))
             }
-            Icon(painterResource(R.drawable.ic_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(54.dp))
+            Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(54.dp))
         }
     }
 }
@@ -332,7 +337,7 @@ private fun ToolSymbol(tool: ToolTile, size: Int = 58) {
 private fun FavoriteButton(favorite: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
-            painterResource(if (favorite) R.drawable.ic_star_filled else R.drawable.ic_star),
+            painterResource(if (favorite) R.drawable.tb_ui_star_filled else R.drawable.tb_ui_star),
             contentDescription = if (favorite) "حذف از علاقه‌مندی‌ها" else "افزودن به علاقه‌مندی‌ها",
             tint = if (favorite) Gold else Muted
         )
@@ -389,7 +394,7 @@ private fun EmptyState(page: CatalogPage, query: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(painterResource(if (page == CatalogPage.FAVORITES) R.drawable.ic_star else R.drawable.ic_search),
+            Icon(painterResource(if (page == CatalogPage.FAVORITES) R.drawable.tb_ui_star else R.drawable.tb_ui_search),
                 contentDescription = null, tint = Gold, modifier = Modifier.size(34.dp))
             Text(message, textAlign = TextAlign.Center, color = Muted)
         }
@@ -407,9 +412,9 @@ private fun ToolboxNavigation(page: CatalogPage, onPageChange: (CatalogPage) -> 
     )
     NavigationBar(containerColor = Color(0xFF231B33)) {
         listOf(
-            Triple(CatalogPage.ALL, "ابزارها", R.drawable.ic_toolbox),
-            Triple(CatalogPage.FAVORITES, "علاقه‌مندی‌ها", R.drawable.ic_star),
-            Triple(CatalogPage.RECENT, "اخیر", R.drawable.ic_history)
+            Triple(CatalogPage.ALL, "ابزارها", R.drawable.tb_ui_toolbox),
+            Triple(CatalogPage.FAVORITES, "علاقه‌مندی‌ها", R.drawable.tb_ui_star),
+            Triple(CatalogPage.RECENT, "اخیر", R.drawable.tb_ui_history)
         ).forEach { (item, label, icon) ->
             NavigationBarItem(
                 selected = page == item,
@@ -431,7 +436,7 @@ private fun ToolScreen(tool: ToolTile, favorite: Boolean, onBack: () -> Unit, on
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_back_rtl), contentDescription = "بازگشت به جعبه‌ابزار")
+                Icon(painterResource(R.drawable.tb_ui_back_rtl), contentDescription = "بازگشت به جعبه‌ابزار")
             }
             Spacer(Modifier.weight(1f))
             FavoriteButton(favorite, onFavorite)

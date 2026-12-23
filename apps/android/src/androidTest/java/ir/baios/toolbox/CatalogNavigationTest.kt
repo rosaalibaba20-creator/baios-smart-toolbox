@@ -1,6 +1,6 @@
 package ir.baios.toolbox
 
-import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasClickAction
@@ -15,7 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
+
 
 /** Real host navigation: home, Persian search, tool help, and back; synthetic UI only. */
 @RunWith(AndroidJUnit4::class)
@@ -26,6 +26,7 @@ class CatalogNavigationTest {
         compose.onNodeWithText("جعبه‌ابزار بایوس").assertIsDisplayed()
         saveScreenshot("home.png")
         compose.onNode(hasSetTextAction()).performTextInput("کرنومتر")
+        saveScreenshot("search.png")
         compose.onNode(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).performClick()
         compose.onNodeWithText("راهنمای استفاده").assertIsDisplayed()
         saveScreenshot("stopwatch.png")
@@ -34,10 +35,15 @@ class CatalogNavigationTest {
     }
     private fun saveScreenshot(name:String){
         compose.waitForIdle()
-        val instrumentation=InstrumentationRegistry.getInstrumentation()
-        val image=instrumentation.uiAutomation.takeScreenshot()?:return
-        val directory=File(instrumentation.targetContext.filesDir,"baios-qa").apply{mkdirs()}
-        File(directory,name).outputStream().use{image.compress(Bitmap.CompressFormat.PNG,100,it)}
-        image.recycle()
+        captureQaScreen(name)
     }
+}
+
+/** The emulator shell owns this path, so Gradle uninstall cannot remove evidence. */
+internal fun captureQaScreen(name: String) {
+    require(name.matches(Regex("[a-z-]+\\.png")))
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    ParcelFileDescriptor.AutoCloseInputStream(
+        automation.executeShellCommand("screencap -p /data/local/tmp/baios-qa-$name")
+    ).use { it.readBytes() }
 }
