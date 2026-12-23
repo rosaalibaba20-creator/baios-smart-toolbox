@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,12 +69,15 @@ import ir.baios.toolbox.catalog.CatalogDescriptor
 import ir.baios.toolbox.catalog.CatalogPage
 import ir.baios.toolbox.catalog.findTools
 import ir.baios.toolbox.converter.LengthTool
+import ir.baios.toolbox.suite.EverydaySuite
+import ir.baios.toolbox.suite.SuiteCategory
 
 private data class ToolTile(
     val entry: ToolEntry,
     val descriptor: CatalogDescriptor,
     @DrawableRes val icon: Int,
-    val accent: Color
+    val accent: Color,
+    val category: SuiteCategory
 )
 
 private val entries = listOf(
@@ -79,9 +85,24 @@ private val entries = listOf(
         LengthTool,
         CatalogDescriptor(LengthTool.id, LengthTool.title, LengthTool.description, listOf("اندازه", "واحد", "متر", "سانتی")),
         R.drawable.ic_ruler,
-        Mint
+        Mint,
+        SuiteCategory.CONVERT
     )
-)
+) + EverydaySuite.entries.map { tool ->
+    val (icon, accent) = when (tool.category) {
+        SuiteCategory.TEXT -> R.drawable.ic_text to Color(0xFFB9ACFA)
+        SuiteCategory.LIST -> R.drawable.ic_list to Color(0xFFF0B784)
+        SuiteCategory.MATH -> R.drawable.ic_math to Gold
+        SuiteCategory.LIFE -> R.drawable.ic_wallet to Mint
+        SuiteCategory.TIME -> R.drawable.ic_history to Color(0xFF8FC5FA)
+        SuiteCategory.DIGITAL -> R.drawable.ic_digital to Color(0xFF9DD9DD)
+        SuiteCategory.DESIGN -> R.drawable.ic_palette to Color(0xFFF2A8C4)
+        SuiteCategory.DATA -> R.drawable.ic_data to Color(0xFFA8B8FF)
+        SuiteCategory.CONVERT -> R.drawable.ic_ruler to Mint
+    }
+    ToolTile(tool, CatalogDescriptor(tool.id, tool.title, tool.description, tool.keywords + tool.category.label),
+        icon, accent, tool.category)
+}
 
 private fun persianNumber(number: Int): String =
     number.toString().map { if (it in '0'..'9') ('۰'.code + (it - '0')).toChar() else it }.joinToString("")
@@ -96,6 +117,8 @@ fun ToolboxApp() {
     var pageName by rememberSaveable { mutableStateOf(CatalogPage.ALL.name) }
     var query by rememberSaveable { mutableStateOf("") }
     val page = CatalogPage.valueOf(pageName)
+    var categoryName by rememberSaveable { mutableStateOf<String?>(null) }
+    val category = categoryName?.let { name -> SuiteCategory.entries.firstOrNull { it.name == name } }
 
     fun toggleFavorite(id: String) {
         favorites = if (id in favorites) favorites - id else favorites + id
@@ -124,10 +147,12 @@ fun ToolboxApp() {
                 if (active == null) {
                     CatalogScreen(
                         page = page,
+                        category = category,
+                        onCategoryChange = { categoryName = it?.name },
                         query = query,
                         favorites = favorites,
                         recent = recent,
-                        onPageChange = { newPage -> pageName = newPage.name; query = "" },
+                        onPageChange = { newPage -> pageName = newPage.name; query = ""; categoryName = null },
                         onQueryChange = { query = it },
                         onOpen = ::openTool,
                         onFavorite = ::toggleFavorite
@@ -145,6 +170,8 @@ fun ToolboxApp() {
 @Composable
 private fun CatalogScreen(
     page: CatalogPage,
+    category: SuiteCategory?,
+    onCategoryChange: (SuiteCategory?) -> Unit,
     query: String,
     favorites: Set<String>,
     recent: List<String>,
@@ -155,8 +182,9 @@ private fun CatalogScreen(
 ) {
     val visible = findTools(entries.map { it.descriptor }, page, query, favorites, recent)
         .mapNotNull { item -> entries.firstOrNull { it.entry.id == item.id } }
+        .filter { category == null || it.category == category }
     val title = when (page) {
-        CatalogPage.ALL -> "همه ابزارها"
+        CatalogPage.ALL -> category?.label ?: "همه ابزارها"
         CatalogPage.FAVORITES -> "علاقه‌مندی‌ها"
         CatalogPage.RECENT -> "اخیراً استفاده‌شده"
     }
@@ -172,7 +200,7 @@ private fun CatalogScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { BrandHeader() }
-            if (page == CatalogPage.ALL && query.isBlank()) {
+            if (page == CatalogPage.ALL && query.isBlank() && category == null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { ToolkitHero(entries.size) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -199,6 +227,14 @@ private fun CatalogScreen(
                         unfocusedPlaceholderColor = Muted
                     )
                 )
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { FilterChip(selected=category==null,onClick={onCategoryChange(null)},label={Text("همه")}) }
+                    rowItems(SuiteCategory.entries.toList(),key={it.name}) { item ->
+                        FilterChip(selected=category==item,onClick={onCategoryChange(item)},label={Text(item.label)})
+                    }
+                }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -325,7 +361,7 @@ private fun ToolCard(tool: ToolTile, favorite: Boolean, onOpen: () -> Unit, onFa
                     FavoriteButton(favorite, onFavorite)
                 }
                 Text(tool.entry.title, style = MaterialTheme.typography.titleMedium)
-                Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }
