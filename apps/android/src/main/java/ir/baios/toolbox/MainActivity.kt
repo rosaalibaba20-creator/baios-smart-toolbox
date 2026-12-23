@@ -37,7 +37,11 @@ class MainActivity : ComponentActivity() {
             // and the header, so taps (and the device tests) hit the mic
             // instead of the toolbox controls underneath it.
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
                     ToolboxRoute()
                 }
                 Column(
