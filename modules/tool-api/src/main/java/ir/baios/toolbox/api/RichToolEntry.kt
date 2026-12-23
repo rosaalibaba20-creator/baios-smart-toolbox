@@ -5,7 +5,7 @@ enum class ToolGroup(val label: String) {
     TEXT("متن"), LIST("فهرست"), MATH("محاسبات"), LIFE("روزمره و مالی"),
     TIME("زمان و تاریخ"), DIGITAL("دیجیتال"), DESIGN("رنگ و طراحی"), DATA("جدول و داده"),
     CONVERT("تبدیل واحد"), IMAGE("عکس و تصویر"), PDF("سند و PDF"),
-    PRODUCTIVITY("بهره‌وری"), DEVICE("ابزار گوشی")
+    PRODUCTIVITY("بهره‌وری"), DEVICE("ابزار گوشی"), AUDIO("صدا و ویدیو")
 }
 
 interface RichToolEntry : ToolEntry {

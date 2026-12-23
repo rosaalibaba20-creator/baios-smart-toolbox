@@ -10,8 +10,8 @@ import org.junit.Test
 class ToolIconRegistryTest {
     @Test fun everyRegisteredToolHasAnIcon() {
         val ids = listOf(LengthTool.id) + (EverydaySuite.entries + MediaSuite.entries + ProductivitySuite.entries).map { it.id }
-        assertEquals(131, ids.size)
-        assertEquals(131, ids.toSet().size)
+        assertEquals(200, ids.size)
+        assertEquals(200, ids.toSet().size)
         assertEquals(ids.toSet(), toolIcons.keys)
         assertTrue(toolIcons.values.all { it != 0 })
     }

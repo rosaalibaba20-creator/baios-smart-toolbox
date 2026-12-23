@@ -61,8 +61,12 @@ internal fun ExportButton(data:ExportData, enabled:Boolean=true) {
     val jpeg=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg"),::write)
     val webp=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/webp"),::write)
     val pdf=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf"),::write)
+    val zip=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip"),::write)
+    val wav=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav"),::write)
+    val m4a=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4"),::write)
+    val mp4=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4"),::write)
     Button(enabled=enabled&&!busy,onClick={
-        when(data.mime){"image/jpeg"->jpeg.launch(data.filename);"image/webp"->webp.launch(data.filename);"application/pdf"->pdf.launch(data.filename);else->png.launch(data.filename)}
+        when(data.mime){"image/jpeg"->jpeg.launch(data.filename);"image/webp"->webp.launch(data.filename);"application/pdf"->pdf.launch(data.filename);"application/zip"->zip.launch(data.filename);"audio/wav"->wav.launch(data.filename);"audio/mp4"->m4a.launch(data.filename);"video/mp4"->mp4.launch(data.filename);else->png.launch(data.filename)}
     }){Text("ذخیره نسخه جدید")}
     if(status.isNotEmpty())Text(status,style=MaterialTheme.typography.bodyMedium)
 }

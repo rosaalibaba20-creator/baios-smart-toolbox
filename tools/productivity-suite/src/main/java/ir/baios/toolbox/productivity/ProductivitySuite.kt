@@ -48,7 +48,7 @@ object ProductivitySuite {
         LocalTool("baios.todo-packing","فهرست وسایل سفر","جمع‌آوری وسایل با دسته‌بندی آزاد","نام وسیله و دسته‌اش را اضافه کنید؛ وسایل آماده را علامت بزنید."){TaskList("packing","نام وسیله","دسته یا محل بسته‌بندی")},
         LocalTool("baios.todo-dayplan","برنامه روزانه","ثبت فعالیت همراه با زمان دلخواه","فعالیت و ساعت پیشنهادی را وارد کنید؛ فهرست به ترتیب ورود ذخیره می‌شود و زنگ هشدار ندارد."){TaskList("dayplan","فعالیت","زمان پیشنهادی")},
         LocalTool("baios.device-battery","وضعیت باتری","درصد شارژ، دما و وضعیت اتصال","اطلاعات عمومی باتری گوشی را مشاهده و با دکمه تازه‌سازی دریافت کنید؛ هیچ شناسه خصوصی خوانده نمی‌شود.",ToolGroup.DEVICE){BatteryScreen()}
-    )
+    ) + TimeExtras.entries + DeviceSuite.entries
 }
 
 @Composable private fun TimerScreen(pomodoro:Boolean){

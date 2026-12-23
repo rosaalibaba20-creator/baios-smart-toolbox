@@ -42,6 +42,9 @@ internal enum class ImageMode(val slug:String,val fa:String,val desc:String,val 
     STRIP("strip-meta","بازذخیره بدون EXIF","ساخت تصویر پیکسلی تازه بدون انتقال EXIF فایل منبع","عکس را به PNG تازه تبدیل کنید. فایل منبع حذف یا ویرایش نمی‌شود."),
     COLOR("color-pick","برداشت رنگ از عکس","خواندن HEX و RGB در یک نقطه از عکس","مختصات افقی و عمودی را در محدوده ابعاد پیش‌نمایش وارد کنید.",listOf("مختصات افقی" to "0","مختصات عمودی" to "0")),
     QR("scan-qr","خواندن بارکد از عکس","خواندن محتوای QR یا بارکد بدون دوربین","عکس واضح انتخاب کنید؛ نتیجه فقط نمایش داده می‌شود و هیچ پیوندی خودکار باز نمی‌شود."),
+    COLOR_KEY("color-key","حذف زمینه تک‌رنگ","شفاف‌کردن پیکسل‌های نزدیک به رنگ انتخابی","مختصات نقطه‌ای از زمینه را وارد کنید؛ تلورانس رنگ ۰ تا ۱۸۰. این روش هوش مصنوعی یا تشخیص سوژه نیست و ممکن است رنگ مشابه سوژه را نیز حذف کند.",listOf("مختصات افقی" to "0","مختصات عمودی" to "0","تلورانس رنگ" to "30")),
+    LIGHT("brightness","روشنایی و کنتراست عکس","تنظیم روشنایی و کنتراست تصویر با پیش‌نمایش","هر مقدار را ۰ تا ۲۰۰ وارد کنید؛ ۱۰۰ بدون تغییر است.",listOf("روشنایی" to "110","کنتراست" to "100")),
+    PERSPECTIVE("perspective","اصلاح پرسپکتیو سند","صاف‌کردن چهار گوشه انتخابی تصویر سند","چهار گوشه را از بالا-چپ، بالا-راست، پایین-راست و پایین-چپ وارد کنید؛ مختصات بر حسب پیکسل پیش‌نمایش.",listOf("بالا چپ؛ افقی" to "0","بالا چپ؛ عمودی" to "0","بالا راست؛ افقی" to "100","بالا راست؛ عمودی" to "0","پایین راست؛ افقی" to "100","پایین راست؛ عمودی" to "100","پایین چپ؛ افقی" to "0","پایین چپ؛ عمودی" to "100")),
     SPLIT("split","تقسیم تصویر","استخراج یکی از خانه‌های یک شبکه تصویری","تعداد ستون و ردیف، و شماره قطعه از چپ به راست و بالا به پایین را وارد کنید.",listOf("ستون" to "2","ردیف" to "2","شماره قطعه" to "1"))
 }
 internal class ImageTool(private val mode:ImageMode):RichToolEntry {
@@ -97,6 +100,9 @@ internal class ImageTool(private val mode:ImageMode):RichToolEntry {
                                 ImageMode.GRAY->grayscale(b)
                                 ImageMode.BORDER->border(b,whole(v[0],1,100),Color.rgb(241,206,116))
                                 ImageMode.COVER->cover(b,whole(v[0],0,b.width-1),whole(v[1],0,b.height-1),whole(v[2],1,b.width),whole(v[3],1,b.height))
+                                ImageMode.COLOR_KEY->colorKey(b,whole(v[0],0,b.width-1),whole(v[1],0,b.height-1),whole(v[2],0,180))
+                                ImageMode.LIGHT->brightnessContrast(b,whole(v[0],0,200),whole(v[1],0,200))
+                                ImageMode.PERSPECTIVE->perspective(b,FloatArray(8){i->whole(v[i],0,if(i%2==0)b.width-1 else b.height-1).toFloat()})
                                 ImageMode.SPLIT->{
                                     val cols=whole(v[0],1,10);val rows=whole(v[1],1,10);val index=whole(v[2],1,cols*rows)-1
                                     require(cols<=b.width&&rows<=b.height)

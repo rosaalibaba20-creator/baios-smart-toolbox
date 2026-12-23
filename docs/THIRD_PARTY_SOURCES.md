@@ -1,4 +1,4 @@
-# Third-party code and notices — BAIOS Toolbox 0.4.0
+# Third-party code and notices — BAIOS Toolbox 0.5.0
 
 Sources verified and pinned before import:
 
@@ -11,3 +11,5 @@ Sources verified and pinned before import:
 This does not set a license for original BAIOS-owned code. The individual third-party portions retain their respective licenses. No private BAIOS Voice Assistant code imported.
 
 Wave 0.4.0: image/PDF capabilities independently implemented using Android framework APIs, OmniTools as a feature reference only. ZXing core 3.5.3 additionally decodes barcodes from selected images; existing ZXing license and notice maintained in the app package. Productivity tools and vector icons are original BAIOS implementations. No additional third-party source copied.
+
+Wave 0.5.0: 69 added implementations use original BAIOS code and Android framework APIs (WAV PCM, MediaExtractor/MediaMuxer, PdfRenderer/PdfDocument, device sensors, Android ICU, JAXP). No additional third-party code or dependency was copied. Earlier OmniTools MIT, DevToys Apache-2.0, and ZXing notices remain bundled.

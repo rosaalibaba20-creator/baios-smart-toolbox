@@ -6,14 +6,19 @@ import org.junit.Test
 class SuiteTest {
     @Test fun allToolIdsUniqueAndAllFormsHaveExamples() {
         val all=EverydaySuite.entries
-        assertEquals(99,all.size)
+        assertEquals(120,all.size)
         assertEquals(all.size,all.map{it.id}.distinct().size)
-        (formTools+unitTools).forEach { tool ->
+        (formTools+extraFormTools.filter{!it.id.startsWith("baios.data-xml") }+unitTools).forEach { tool ->
             val values=tool.fields.map{it.example}
             val result=tool.calculate(values)
             assertTrue(tool.id,result.isNotBlank())
             tool.sampleExpected?.let{assertEquals(tool.id,it,result)}
         }
+    }
+    @Test fun simpleGlobAndXmlDoctypeBlocked() {
+        assertTrue(globMatches("بایوس*", "بایوس ابزار"))
+        assertFalse(globMatches("بایوس?", "بایوس ابزار"))
+        assertTrue(runCatching { readSafeXml("<!DOCTYPE x><x/>") }.isFailure)
     }
     @Test fun csvQuotedCellsRoundTrip() {
         val rows=listOf(listOf("a","b,b"),listOf("one\nline","a\"b"))

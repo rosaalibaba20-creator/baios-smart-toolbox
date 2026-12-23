@@ -106,6 +106,7 @@ private val entries = listOf(
         SuiteCategory.PDF -> Color(0xFFF0B784)
         SuiteCategory.PRODUCTIVITY -> Color(0xFFB9ACFA)
         SuiteCategory.DEVICE -> Color(0xFF8FC5FA)
+        SuiteCategory.AUDIO -> Color(0xFF93D8E2)
     }
     ToolTile(tool, CatalogDescriptor(tool.id, tool.title, tool.description, tool.keywords + tool.category.label),
         toolIcons.getValue(tool.id), accent, tool.category)

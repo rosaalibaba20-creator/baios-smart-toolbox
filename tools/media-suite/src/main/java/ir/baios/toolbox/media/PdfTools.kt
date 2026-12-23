@@ -32,20 +32,21 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
-private fun <T> withPdf(resolver:ContentResolver,uri:Uri,operation:(PdfRenderer)->T):T{
+internal fun <T> withPdf(resolver:ContentResolver,uri:Uri,operation:(PdfRenderer)->T):T{
     val size=resolver.sizeOf(uri);require(size==null||size<=80L*1024L*1024L)
     val fd=resolver.openFileDescriptor(uri,"r")?:error("file")
-    try{val renderer=PdfRenderer(fd);return renderer.use{operation(it)}}catch(e:Throwable){runCatching{fd.close()};throw e}
+    val renderer=try { require(fd.statSize<0 || fd.statSize<=80L*1024L*1024L); PdfRenderer(fd) } catch(e:Throwable){runCatching{fd.close()};throw e}
+    return renderer.use{operation(it)}
 }
-private fun renderPage(renderer:PdfRenderer,index:Int):Bitmap{
+internal fun renderPage(renderer:PdfRenderer,index:Int,maxSide:Int=1600):Bitmap{
     require(index in 0 until renderer.pageCount)
     return renderer.openPage(index).use{page->
-        val s=minOf(1600f/page.width,1600f/page.height)
+        val s=minOf(maxSide.toFloat()/page.width,maxSide.toFloat()/page.height)
         val b=newBitmap((page.width*s).roundToInt().coerceAtLeast(1),(page.height*s).roundToInt().coerceAtLeast(1))
         b.eraseColor(Color.WHITE);page.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);b
     }
 }
-private fun createPdf(images:List<Bitmap>,filename:String):ExportData{
+internal fun createPdf(images:List<Bitmap>,filename:String):ExportData{
     require(images.size in 1..8);val bytes=ByteArrayOutputStream().use { stream->
         val doc=PdfDocument();try{images.forEachIndexed{i,b->
             val info=PdfDocument.PageInfo.Builder(595,842,i+1).create();val page=doc.startPage(info);page.canvas.drawColor(Color.WHITE)
