@@ -3,6 +3,8 @@ package ir.baios.toolbox
 import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,11 +26,11 @@ class CatalogNavigationTest {
         compose.onNodeWithText("جعبه‌ابزار بایوس").assertIsDisplayed()
         saveScreenshot("home.png")
         compose.onNode(hasSetTextAction()).performTextInput("کرنومتر")
-        compose.onNodeWithText("کرنومتر").performClick()
+        compose.onNode(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).performClick()
         compose.onNodeWithText("راهنمای استفاده").assertIsDisplayed()
         saveScreenshot("stopwatch.png")
         compose.onNodeWithContentDescription("بازگشت به جعبه‌ابزار").performClick()
-        compose.onNodeWithText("کرنومتر").assertIsDisplayed()
+        compose.onNode(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).assertIsDisplayed()
     }
     private fun saveScreenshot(name:String){
         compose.waitForIdle()
