@@ -6,15 +6,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -30,21 +32,41 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            Box(Modifier.fillMaxSize()) {
-                ToolboxRoute()
-                // Central gold microphone: opens the voice command center.
-                // The microphone itself opens only after a tap inside it.
-                Button(
-                    onClick = {
-                        startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 48.dp, end = 16.dp)
-                        .size(60.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC9A227))
-                ) { Text("🎙", fontSize = 30.sp) }
+            // The gold voice bar sits in the layout flow below the toolbox,
+            // never as an overlay: an overlay covered the bottom navigation
+            // and the header, so taps (and the device tests) hit the mic
+            // instead of the toolbox controls underneath it.
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    ToolboxRoute()
+                }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF0B3D2E))
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            startActivity(
+                                Intent(this@MainActivity, VoiceActivity::class.java)
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFC9A227)
+                        )
+                    ) {
+                        Text(
+                            "🎙 فرمان صوتی — بگو چراغ‌قوه‌ام را روشن کن",
+                            fontSize = 16.sp,
+                            color = Color(0xFF0B3D2E)
+                        )
+                    }
+                }
             }
         }
     }
