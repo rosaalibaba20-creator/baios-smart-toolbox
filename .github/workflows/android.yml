@@ -21,8 +21,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Install target Android SDK
-        run: sdkmanager "platforms;android-36"
+      - name: Set up Android SDK and target platform
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
       - name: Build, test and lint
         run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
       - name: Keep debug APK
