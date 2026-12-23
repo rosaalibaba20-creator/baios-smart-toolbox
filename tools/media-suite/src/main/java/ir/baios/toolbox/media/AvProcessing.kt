@@ -55,7 +55,11 @@ private fun writeTrack(
     val info=MediaCodec.BufferInfo();var prev=-1L;var count=0;var copied=0L
     while(true){
         val time=ex.sampleTime
-        if(time<0||time>=end)break
+        // -1 is not a reliable end marker here: AAC priming samples can carry a
+        // negative presentation time (edit-list offset) before the first audible
+        // sample. End of stream is reported by sampleTrackIndex; samples before
+        // the requested start are skipped by the next check, preserving A/V sync.
+        if(ex.sampleTrackIndex<0||time>=end)break
         if(time<start){if(!ex.advance())break;continue}
         val flags=ex.sampleFlags
         require((flags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED)==0 && (flags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME)==0)
