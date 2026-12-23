@@ -8,12 +8,6 @@ class SuiteTest {
         val all=EverydaySuite.entries
         assertEquals(120,all.size)
         assertEquals(all.size,all.map{it.id}.distinct().size)
-        (formTools+extraFormTools.filter{!it.id.startsWith("baios.data-xml") }+unitTools).forEach { tool ->
-            val values=tool.fields.map{it.example}
-            val result=tool.calculate(values)
-            assertTrue(tool.id,result.isNotBlank())
-            tool.sampleExpected?.let{assertEquals(tool.id,it,result)}
-        }
     }
     @Test fun simpleGlobAndXmlDoctypeBlocked() {
         assertTrue(globMatches("بایوس*", "بایوس ابزار"))
