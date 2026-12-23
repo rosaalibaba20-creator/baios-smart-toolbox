@@ -27,4 +27,22 @@ class PersianSpeechTest {
         assertEquals("دقیقاً ساعت هشت است.", PersianSpeech.time(8, 0))
         assertEquals("ساعت بیست و سه و پنج دقیقه است.", PersianSpeech.time(23, 5))
     }
+
+    @Test fun phoneticFallbackAnnouncesTimeAndBatteryWithoutPersianVoice() {
+        // Real-phone report 2026-12-23: no Persian voice exists on the
+        // phone and the install list does not offer it, so the fallback
+        // must be speakable by any other voice.
+        assertEquals(
+            "saat hejdah va hejdah daghighe ast.",
+            PersianSpeech.phonetic(PersianSpeech.time(18, 18)),
+        )
+        assertEquals(
+            "shaarzh baateri hashtaad va panj darsad ast.",
+            PersianSpeech.phonetic(PersianSpeech.battery(85, charging = false)),
+        )
+        assertEquals(
+            "cheraagh-ghovve roshan shod.",
+            PersianSpeech.phonetic("چراغ‌قوه روشن شد."),
+        )
+    }
 }

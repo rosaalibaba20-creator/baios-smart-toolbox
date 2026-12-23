@@ -5,7 +5,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -39,13 +42,26 @@ class PhoneTools(private val context: Context) {
         }
     }
 
-    /** Strong, unmistakable vibration; false when the phone has no vibrator
-     *  or the system refuses, so the UI can say so honestly and fall back.
-     *  The earlier 200 ms pulses at default amplitude were easy to miss and
-     *  some phones scale them down with the touch-vibration intensity. */
-    fun vibrate(pattern: LongArray = longArrayOf(0, 500, 150, 500, 150, 800)): Boolean {
-        return try {
-            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    /** Strong, unmistakable vibration through several independent paths.
+     *
+     *  Real-phone report 2026-12-23: the single waveform path produced
+     *  no felt vibration at all, and the code could not tell why — some
+     *  phones mute one usage class (alarm / ringtone / touch) in their
+     *  sound settings while leaving the others on. So an explicit
+     *  "vibrate" command now fires, spaced in time so they do not cancel
+     *  each other: (1) full-amplitude waveform with alarm usage,
+     *  (2) one-shot with ringtone usage, (3) the legacy pattern API.
+     *  Returns a short diagnostic for the screen (hasVibrator, amplitude
+     *  control, SDK, per-path errors) so one phone test distinguishes
+     *  "no hardware", "system refused" and "settings muted it". */
+    fun vibrate(pattern: LongArray = longArrayOf(0, 500, 150, 500, 150, 800)): Boolean =
+        vibrateDiagnostic(pattern).second
+
+    fun vibrateDiagnostic(
+        pattern: LongArray = longArrayOf(0, 500, 150, 500, 150, 800),
+    ): Pair<String, Boolean> {
+        val vibrator: Vibrator? = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 (context.applicationContext
                     .getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
                     ?.defaultVibrator
@@ -53,29 +69,88 @@ class PhoneTools(private val context: Context) {
                 @Suppress("DEPRECATION")
                 context.applicationContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
-            if (vibrator == null || !vibrator.hasVibrator()) return false
-            val amplitudes = IntArray(pattern.size) { i ->
-                if (i % 2 == 0) 0 else VibrationEffect.DEFAULT_AMPLITUDE
+        } catch (t: Throwable) {
+            null
+        }
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return "این گوشی ویبره سخت‌افزاری گزارش نمی‌کند." to false
+        }
+        val errors = mutableListOf<String>()
+        fun attempt(name: String, block: () -> Unit) {
+            try {
+                vibrator.cancel()
+                block()
+            } catch (t: Throwable) {
+                errors += "$name: ${t.javaClass.simpleName}"
             }
-            // Full amplitude where the hardware supports it.
-            if (vibrator.hasAmplitudeControl()) {
-                for (i in amplitudes.indices) if (i % 2 == 1) amplitudes[i] = 255
+        }
+        // Path 1: full-amplitude waveform, alarm usage.
+        attempt("موج") {
+            val amplitudes = IntArray(pattern.size) { i ->
+                when {
+                    i % 2 == 0 -> 0
+                    vibrator.hasAmplitudeControl() -> 255
+                    else -> VibrationEffect.DEFAULT_AMPLITUDE
+                }
             }
             val effect = VibrationEffect.createWaveform(pattern, amplitudes, -1)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // Alarm usage keeps the pattern at full strength instead of
-                // the (often lowered) touch-feedback intensity.
-                val attributes = VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_ALARM)
-                    .build()
-                vibrator.vibrate(effect, attributes)
+                vibrator.vibrate(
+                    effect,
+                    VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_ALARM)
+                        .build(),
+                )
             } else {
-                vibrator.vibrate(effect)
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(
+                    effect,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
             }
-            true
-        } catch (e: Exception) {
-            false
         }
+        val handler = Handler(Looper.getMainLooper())
+        // Path 2: plain one-shot, ringtone usage (different settings gate).
+        handler.postDelayed({
+            attempt("تک‌ضربه") {
+                val effect = VibrationEffect.createOneShot(
+                    700, VibrationEffect.DEFAULT_AMPLITUDE,
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    vibrator.vibrate(
+                        effect,
+                        VibrationAttributes.Builder()
+                            .setUsage(VibrationAttributes.USAGE_RINGTONE)
+                            .build(),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(
+                        effect,
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                }
+            }
+        }, 2_300)
+        // Path 3: legacy pattern API, still honoured by OEM firmware that
+        // mishandles VibrationEffect amplitudes.
+        handler.postDelayed({
+            attempt("الگوی قدیمی") {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(longArrayOf(0, 600, 200, 600), -1)
+            }
+        }, 3_400)
+        val diag = "ویبره با سه مسیر فرستاده شد (موج، تک‌ضربه، الگوی قدیمی)؛ " +
+            "سخت‌افزار: بله، کنترل شدت: " +
+            (if (vibrator.hasAmplitudeControl()) "بله" else "نه") +
+            if (errors.isEmpty()) "." else "؛ خطا: ${errors.joinToString("، ")}"
+        return diag to errors.isEmpty()
     }
 
     fun adjustVolume(up: Boolean) {

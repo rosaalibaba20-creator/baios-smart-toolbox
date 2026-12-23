@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -65,6 +66,7 @@ class VoiceActivity : ComponentActivity() {
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var ttsPersianAvailable = false
     private var pendingSpeech: String? = null
     private val ttsMissingState = mutableStateOf(false)
     private val statusState = mutableStateOf(
@@ -87,6 +89,11 @@ class VoiceActivity : ComponentActivity() {
         tts = TextToSpeech(this) { code ->
             if (code != TextToSpeech.SUCCESS) {
                 ttsMissingState.value = true
+                ttsReady = true
+                pendingSpeech?.let { queued ->
+                    pendingSpeech = null
+                    speakNow(queued)
+                }
                 return@TextToSpeech
             }
             val engine = tts ?: return@TextToSpeech
@@ -97,26 +104,42 @@ class VoiceActivity : ComponentActivity() {
                     .build()
             )
             engine.setSpeechRate(0.95f)
-            // The old code set the language and never checked the result:
-            // with no Persian voice installed every answer stayed silent.
+            // Real-phone report 2026-12-23: this phone's TTS engine has
+            // no Persian voice and the install list does not offer one,
+            // so "install Persian voice" was a dead end and every answer
+            // stayed silent. Detect that honestly and fall back to
+            // speaking the Persian sentence in Latin phonetics with
+            // whatever voice the phone does have.
             var result = engine.setLanguage(Locale("fa", "IR"))
             if (result == TextToSpeech.LANG_MISSING_DATA ||
                 result == TextToSpeech.LANG_NOT_SUPPORTED
             ) {
                 result = engine.setLanguage(Locale("fa"))
             }
-            ttsMissingState.value =
-                result == TextToSpeech.LANG_MISSING_DATA ||
-                    result == TextToSpeech.LANG_NOT_SUPPORTED
+            ttsPersianAvailable =
+                result != TextToSpeech.LANG_MISSING_DATA &&
+                    result != TextToSpeech.LANG_NOT_SUPPORTED
+            if (!ttsPersianAvailable) {
+                // Any working voice can read the phonetic fallback.
+                val fallback = engine.setLanguage(Locale.US)
+                if (fallback == TextToSpeech.LANG_MISSING_DATA ||
+                    fallback == TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    engine.setLanguage(Locale.getDefault())
+                }
+            }
+            ttsMissingState.value = !ttsPersianAvailable
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) {}
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    runOnUiThread {
+                        status = "$status\nخواندن صوتی انجام نشد (کد $errorCode)؛ پاسخ روی صفحه نوشته شده است."
+                    }
+                }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
-                    runOnUiThread {
-                        ttsMissingState.value = true
-                        status = "$status\nخواندن صوتی روی این گوشی انجام نشد؛ دکمه نصب صدای فارسی را بزن."
-                    }
+                    onError(utteranceId, TextToSpeech.ERROR)
                 }
             })
             ttsReady = true
@@ -152,18 +175,32 @@ class VoiceActivity : ComponentActivity() {
     }
 
     private fun speakNow(text: String) {
-        val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "baios-voice")
+        // A muted media stream makes even a working voice inaudible;
+        // the user explicitly asked for a spoken answer, so lift a
+        // zero volume to a moderate level and say so on screen.
+        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+        var volumeNote = ""
+        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            audio.setStreamVolume(
+                AudioManager.STREAM_MUSIC, (max / 3).coerceAtLeast(1), 0,
+            )
+            volumeNote = "\nصدای رسانه گوشی صفر بود و برای شنیدن پاسخ بیشتر شد."
+        }
+        val spoken = if (ttsPersianAvailable) text else PersianSpeech.phonetic(text)
+        val result = tts?.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "baios-voice")
         if (result == TextToSpeech.ERROR) {
-            ttsMissingState.value = true
-            status = "$text\nخواندن صوتی انجام نشد؛ دکمه نصب صدای فارسی را بزن."
+            status = "$text\nخواندن صوتی انجام نشد؛ پاسخ روی صفحه نوشته شده است.$volumeNote"
+        } else if (volumeNote.isNotEmpty()) {
+            status = text + volumeNote
         }
     }
 
-    private fun installPersianVoice() {
+    private fun openTtsSettings() {
         try {
-            startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+            startActivity(Intent("com.android.settings.TTS_SETTINGS"))
         } catch (e: Exception) {
-            status = "صفحه نصب صدای فارسی باز نشد؛ از تنظیمات گوشی، بخش تبدیل متن به گفتار، صدای فارسی را نصب کن."
+            status = "تنظیمات صدای گوشی باز نشد؛ لازم نیست چیزی نصب کنی: پاسخ‌ها با تلفظ جایگزین خوانده می‌شوند."
         }
     }
 
@@ -234,15 +271,18 @@ class VoiceActivity : ComponentActivity() {
                     else "چراغ دوربین این گوشی در دسترس نشد.")
             "flashlight_off" -> { tools.setFlashlight(false); say("چراغ‌قوه خاموش شد.") }
             "vibrate" -> {
-                if (tools.vibrate()) {
-                    say("ویبره انجام شد.")
-                } else {
-                    // Fallback: window haptic feedback, and say so honestly.
-                    window.decorView.performHapticFeedback(
-                        HapticFeedbackConstants.LONG_PRESS
-                    )
-                    say("ویبره اصلی گوشی پاسخ نداد؛ لرزش جایگزین انجام شد. اگر باز هم حس نشد، شدت ویبره را در تنظیمات گوشی بیشتر کن.")
-                }
+                val (diag, sent) = tools.vibrateDiagnostic()
+                // Extra path that ignores the global touch-vibration
+                // setting, in case that setting muted the other paths.
+                window.decorView.isHapticFeedbackEnabled = true
+                window.decorView.performHapticFeedback(
+                    HapticFeedbackConstants.LONG_PRESS,
+                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING,
+                )
+                say(
+                    if (sent) "ویبره انجام شد. $diag"
+                    else "$diag اگر باز هم حس نشد، در تنظیمات گوشی بخش صدا و ویبره، شدت ویبره را بیشتر کن و حالت بی‌صدا و مزاحم نشو را بررسی کن."
+                )
             }
             "volume_up" -> { tools.adjustVolume(true); say("صدای رسانه بیشتر شد.") }
             "volume_down" -> { tools.adjustVolume(false); say("صدای رسانه کمتر شد.") }
@@ -347,10 +387,23 @@ class VoiceActivity : ComponentActivity() {
             ) { Text(if (listening) "…" else "🎙", fontSize = 36.sp) }
             Text(status, fontSize = 16.sp, color = green)
             if (ttsMissingState.value) {
-                OutlinedButton(
-                    onClick = { installPersianVoice() },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("🔊 نصب صدای فارسی گوشی") }
+                Text(
+                    "صدای فارسی روی این گوشی نیست و در فهرست نصب هم نمی‌آید؛ لازم نیست چیزی نصب کنی. پاسخ ساعت و باتری با تلفظ جایگزین خوانده می‌شود تا واقعاً شنیده شود.",
+                    fontSize = 13.sp, color = Color(0xFF5B665F),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { runCommand("ساعت چنده") },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("🔊 آزمایش صدا") }
+                    OutlinedButton(
+                        onClick = { openTtsSettings() },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("تنظیمات صدای گوشی") }
+                }
             }
             OutlinedTextField(
                 value = typed,
