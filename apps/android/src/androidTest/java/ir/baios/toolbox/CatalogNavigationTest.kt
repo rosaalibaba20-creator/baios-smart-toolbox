@@ -25,6 +25,9 @@ class CatalogNavigationTest {
     @get:Rule val compose=createAndroidComposeRule<MainActivity>()
 
     @Test fun persianSearchAndOpenStopwatch(){
+        // The approved home screen comes first; the red toolbox icon opens the catalog.
+        compose.onNodeWithTag("home-banners").assertIsDisplayed()
+        compose.onNodeWithTag("nav-toolbox").performClick()
         compose.onNodeWithText("جعبه‌ابزار بایوس").assertIsDisplayed()
         saveScreenshot("home.png")
         // The search field lives in the lazy catalog below the header and hero;
