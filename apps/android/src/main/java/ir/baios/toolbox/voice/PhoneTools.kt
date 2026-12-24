@@ -235,21 +235,44 @@ class PhoneTools(private val context: Context) {
     } catch (e: Exception) { false }
 
     /** Only user-selected shortcut names reach here; no app scanning. */
-    fun openShortcut(name: String): Boolean = try {
-        val intent = when (name) {
-            "ساعت" -> Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
-            "ماشین حساب" -> Intent(Intent.ACTION_MAIN).setClassName(
-                "com.android.calculator2", "com.android.calculator2.Calculator")
-            "گالری" -> Intent(Intent.ACTION_VIEW).setType("image/*")
-            "تنظیمات" -> Intent(Settings.ACTION_SETTINGS)
-            "دوربین" -> Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-            "تقویم" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
-            "مخاطبین" -> Intent(Intent.ACTION_VIEW, Uri.parse("content://contacts/people/"))
+    fun openShortcut(name: String): Boolean {
+        // Each shortcut tries the standard category intent first, then a
+        // fallback, because a single hard-coded class/URI is missing on
+        // many phones (calculator, gallery and contacts especially).
+        val intents: List<Intent> = when (name) {
+            "ساعت" -> listOf(
+                Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
+                Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_CLOCK"),
+            )
+            "ماشین حساب" -> listOf(
+                Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_CALCULATOR"),
+                Intent(Intent.ACTION_MAIN).setClassName(
+                    "com.android.calculator2", "com.android.calculator2.Calculator"),
+            )
+            "گالری" -> listOf(
+                Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_GALLERY"),
+                Intent(Intent.ACTION_VIEW).setType("image/*"),
+            )
+            "تنظیمات" -> listOf(Intent(Settings.ACTION_SETTINGS))
+            "دوربین" -> listOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
+            "تقویم" -> listOf(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
+            )
+            "مخاطبین" -> listOf(
+                Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_CONTACTS"),
+                Intent(Intent.ACTION_VIEW, Uri.parse("content://contacts/people/")),
+            )
             else -> return false
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent); true
-    } catch (e: Exception) { false }
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                return true
+            } catch (e: Exception) { /* try the next route */ }
+        }
+        return false
+    }
 
     /** Yellow: calendar form pre-filled; user saves it. No calendar permission. */
     fun prepareCalendarEvent(title: String): Boolean = try {

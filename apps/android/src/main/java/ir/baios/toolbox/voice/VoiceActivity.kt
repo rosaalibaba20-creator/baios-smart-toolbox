@@ -730,28 +730,44 @@ class VoiceActivity : ComponentActivity() {
                 Text("پاسخ", fontSize = 13.sp, color = Color(0xFF5B665F))
                 Text(status, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = green)
             }
-            Text("میانبرهای انتخابی من", fontSize = 14.sp, color = green)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf("ساعت", "ماشین حساب", "گالری", "تنظیمات", "تقویم", "مخاطبین").forEach { name ->
-                    val selected = name in selectedShortcuts()
-                    Text(
-                        (if (selected) "✓ " else "") + name,
-                        fontSize = 12.sp,
-                        color = if (selected) Color.White else green,
-                        modifier = Modifier
-                            .background(if (selected) green else Color.White)
-                            .border(1.dp, gold)
-                            .clickable {
-                                val cur = selectedShortcuts().toMutableSet()
-                                if (selected) cur.remove(name) else cur.add(name)
-                                prefs().edit().putStringSet("shortcuts", cur).apply()
-                                status = "میانبرهای انتخابی: " + cur.joinToString("، ")
-                            }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    )
+            Text("میانبرهای انتخابی من — لمس میانبر انتخابی برنامه‌اش را باز می‌کند", fontSize = 14.sp, color = green)
+            // Two balanced rows of three equal-width chips: six chips in
+            // one row squeezed the last one («مخاطبین») vertical.
+            ShortcutRow.rows().forEach { rowNames ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    rowNames.forEach { name ->
+                        val selected = name in selectedShortcuts()
+                        Text(
+                            (if (selected) "✓ " else "") + name,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            color = if (selected) Color.White else green,
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(if (selected) green else Color.White)
+                                .border(1.dp, gold)
+                                .clickable {
+                                    when (ShortcutRow.tapAction(name, selectedShortcuts())) {
+                                        ShortcutRow.Tap.OPEN -> {
+                                            endSession(speak = false)
+                                            status = if (tools.openShortcut(name))
+                                                "برنامه $name باز شد."
+                                            else "برنامه $name روی این گوشی باز نشد."
+                                        }
+                                        ShortcutRow.Tap.SELECT -> {
+                                            val cur = selectedShortcuts().toMutableSet()
+                                            cur.add(name)
+                                            prefs().edit().putStringSet("shortcuts", cur).apply()
+                                            status = "«$name» به میانبرها اضافه شد؛ دوباره لمسش کن تا باز شود."
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                        )
+                    }
                 }
             }
             OutlinedTextField(
