@@ -102,6 +102,13 @@ class VoiceCommandTest {
             VoiceCommandParser.parse("انتخاب بخش‌ها").risk)
     }
 
+    @Test fun needsAndGroupBuyPagesOpenByVoice() {
+        assertEquals("needs_open", VoiceCommandParser.parse("بایوس اعلام نیاز").action)
+        assertEquals(VoiceRisk.GREEN, VoiceCommandParser.parse("بایوس اعلام نیاز").risk)
+        assertEquals("group_buy_open", VoiceCommandParser.parse("بایوس خرید گروهی").action)
+        assertEquals(VoiceRisk.GREEN, VoiceCommandParser.parse("بایوس خرید گروهی").risk)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

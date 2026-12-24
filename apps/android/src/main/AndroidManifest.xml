@@ -31,5 +31,7 @@
         </activity>
         <activity android:name=".voice.VoiceActivity" android:exported="false"/>
         <activity android:name=".modules.ModulesActivity" android:exported="false"/>
+        <activity android:name=".deals.NeedsActivity" android:exported="false"/>
+        <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
     </application>
 </manifest>
