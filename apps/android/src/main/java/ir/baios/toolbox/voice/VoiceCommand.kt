@@ -143,6 +143,18 @@ object VoiceCommandParser {
         if ("ظرفیت خالی" in t) {
             return VoiceCommand("open_slots_open", VoiceRisk.GREEN, t)
         }
+        if ("سبد همسایه" in t) {
+            return VoiceCommand("neighbor_baskets_open", VoiceRisk.GREEN, t)
+        }
+        if ("مغازه های مکمل" in t || "مغازه مکمل" in t || "فروشگاه های مکمل" in t) {
+            return VoiceCommand("partner_shops_open", VoiceRisk.GREEN, t)
+        }
+        if ("هدف خرید" in t) {
+            return VoiceCommand("shopping_goal_open", VoiceRisk.GREEN, t)
+        }
+        if ("مغازه تازه" in t || "کشف مغازه" in t) {
+            return VoiceCommand("discover_new_shop_open", VoiceRisk.GREEN, t)
+        }
         if ("نقشه" in t || "مسیر" in t || "چطور برم" in t) {
             val q = after(t, "نقشه", "مسیر", "چطور برم به", "چطور برم")
                 .removeSuffix("را نشان بده").removeSuffix("را").trim()
