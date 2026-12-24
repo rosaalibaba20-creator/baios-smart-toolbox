@@ -146,6 +146,13 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.YELLOW, genericMap.risk)
     }
 
+    @Test fun capacityTicketOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس بلیت ظرفیت")
+        assertEquals("capacity_ticket_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("capacity_ticket_open", VoiceCommandParser.parse("بایوس بلیط ظرفیت").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

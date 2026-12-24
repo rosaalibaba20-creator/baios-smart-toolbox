@@ -128,6 +128,9 @@ object VoiceCommandParser {
         if ("رسید اعتماد" in t || "رسیدهای اعتماد" in t) {
             return VoiceCommand("trust_receipts_open", VoiceRisk.GREEN, t)
         }
+        if ("بلیت ظرفیت" in t || "بلیط ظرفیت" in t || "ظرفیت زنده" in t) {
+            return VoiceCommand("capacity_ticket_open", VoiceRisk.GREEN, t)
+        }
         if ("نقشه" in t || "مسیر" in t || "چطور برم" in t) {
             val q = after(t, "نقشه", "مسیر", "چطور برم به", "چطور برم")
                 .removeSuffix("را نشان بده").removeSuffix("را").trim()
