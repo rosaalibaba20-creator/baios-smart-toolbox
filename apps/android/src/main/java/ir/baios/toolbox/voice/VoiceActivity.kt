@@ -51,6 +51,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import ir.baios.toolbox.modules.ModuleSelection
+import ir.baios.toolbox.modules.ModuleStore
+import ir.baios.toolbox.modules.ModulesActivity
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -481,8 +484,18 @@ class VoiceActivity : ComponentActivity() {
             "dues_show" -> say("سررسیدها در بخش ابزار سریع جعبه‌ابزار دیده می‌شوند؛ قسط و چک را آنجا ثبت کن.")
             "saved_offers_show" -> {
                 val o = storedList("saved-offers")
-                say(if (o.isEmpty()) "پیشنهاد ذخیره‌شده‌ای نیست؛ نمونه نمایشی: تخفیف آزمایشی مغازه محله."
-                    else "پیشنهادهای ذخیره‌شده:\n" + o.joinToString("\n") { "• $it" })
+                // A demo sample appears only when its section is on.
+                val demo = ModuleSelection.demoOffers(ModuleStore.enabled(this))
+                say(when {
+                    o.isNotEmpty() ->
+                        "پیشنهادهای ذخیره‌شده:\n" + o.joinToString("\n") { "• $it" }
+                    demo.isNotEmpty() ->
+                        "پیشنهاد ذخیره‌شده‌ای نیست. نمونه‌های بخش‌های فعال:\n" +
+                            demo.joinToString("\n") { "• $it" }
+                    else ->
+                        "پیشنهاد ذخیره‌شده‌ای نیست و هیچ بخشی هم روشن نیست؛ " +
+                            "از «انتخاب بخش‌ها» هر بخشی را خواستی روشن کن."
+                })
             }
             "offer_save" -> {
                 val offer = cmd.body.ifBlank { "پیشنهاد نمایشی مغازه محله" }
@@ -490,14 +503,32 @@ class VoiceActivity : ComponentActivity() {
                     else "این پیشنهاد قبلاً ذخیره شده است.")
             }
             "followed_shops_show" ->
-                say("مغازه‌های دنبال‌شده (نمایشی): مغازه آزمایشی محله. در نسخه واقعی فقط مغازه‌هایی که خودت انتخاب کنی این‌جا می‌آیند.")
-            "offers_show" -> say("تخفیف‌های محله (نمایشی): تخفیف آزمایشی مغازه محله، فقط برای نمایش. در نسخه واقعی فقط از مغازه‌هایی که خودت دنبال می‌کنی و با رضایت خودت.")
+                say(if ("shop_discounts" in ModuleStore.enabled(this))
+                    "مغازه‌های دنبال‌شده (نمایشی): مغازه آزمایشی محله. در نسخه واقعی فقط مغازه‌هایی که خودت انتخاب کنی این‌جا می‌آیند."
+                else
+                    "بخش «تخفیف کسب‌وکار انتخابی» خاموش است، پس مغازه‌ای دنبال نمی‌شود. از «انتخاب بخش‌ها» می‌توانی روشنش کنی.")
+            "modules_show" -> {
+                // Like the camera commands: the session closes before
+                // another screen opens, so the mic never listens behind it.
+                endSession(speak = false)
+                startActivity(Intent(this, ModulesActivity::class.java))
+                status = "صفحه انتخاب بخش‌ها باز شد؛ هر بخش را خودت روشن و خاموش می‌کنی و دفتر اعتماد همان‌جاست. جلسه گفت‌وگو بسته شد."
+            }
+            "offers_show" -> {
+                // Demo offers only from sections the user switched on.
+                val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
+                say(if (offers.isEmpty())
+                    "هیچ بخشی روشن نیست، پس هیچ پیشنهادی هم نمی‌آید. از «انتخاب بخش‌ها» هر بخشی را خواستی روشن کن؛ پیام فقط از همان بخش می‌آید."
+                else
+                    "پیشنهادهای بخش‌های فعال (همه نمایشی‌اند):\n" +
+                        offers.joinToString("\n") { "• $it" })
+            }
             "wallet_show" -> {
                 val o = storedList("saved-offers")
                 say("کیف من: کارت عضویت نمایشی مغازه محله" +
                     if (o.isEmpty()) " و پیشنهاد ذخیره‌شده‌ای نیست." else " و ${o.size} پیشنهاد ذخیره‌شده.")
             }
-            "help" -> say("می‌توانی بگویی: بایوس چراغ‌قوه را روشن کن، ساعت چنده، باتری چقدر مانده، یادت باشه نان بخرم، هدفم ورزش است، کار اضافه کن خرید نان، ده دقیقه بعد یادم بنداز آب بخورم، برنامه ساعت را باز کن، موسیقی را باز کن، تخفیف‌های محله را نشان بده؛ برای بستن جلسه بگو تمام. پاسخ‌ها روی صفحه نوشته می‌شوند و خوانده نمی‌شوند.")
+            "help" -> say("می‌توانی بگویی: بایوس چراغ‌قوه را روشن کن، ساعت چنده، باتری چقدر مانده، یادت باشه نان بخرم، هدفم ورزش است، کار اضافه کن خرید نان، ده دقیقه بعد یادم بنداز آب بخورم، برنامه ساعت را باز کن، موسیقی را باز کن، تخفیف‌های محله را نشان بده، انتخاب بخش‌ها؛ برای بستن جلسه بگو تمام. پاسخ‌ها روی صفحه نوشته می‌شوند و خوانده نمی‌شوند.")
             else -> say("«${cmd.text}» را نفهمیدم و حدس نمی‌زنم؛ از دکمه‌ها استفاده کن یا بگو راهنما.")
         }
     }

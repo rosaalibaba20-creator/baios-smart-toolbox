@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.ui.ToolboxRoute
 import ir.baios.toolbox.voice.VoiceActivity
 
@@ -50,6 +52,27 @@ class MainActivity : ComponentActivity() {
                         .background(Color(0xFF0B3D2E))
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
+                    Button(
+                        onClick = {
+                            startActivity(
+                                Intent(this@MainActivity, ModulesActivity::class.java)
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(26.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF114C3A)
+                        )
+                    ) {
+                        Text(
+                            "🧩 انتخاب بخش‌ها — دفتر اعتماد",
+                            fontSize = 16.sp,
+                            color = Color(0xFFC9A227)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = {
                             startActivity(

@@ -93,6 +93,15 @@ class VoiceCommandTest {
             VoiceCommandParser.parse("کارت ویزیت علی شماره 09120000000").action)
     }
 
+    @Test fun moduleChoicePageOpensByVoice() {
+        assertEquals("modules_show",
+            VoiceCommandParser.parse("بایوس انتخاب بخش‌ها را باز کن").action)
+        assertEquals("modules_show",
+            VoiceCommandParser.parse("دفتر اعتماد را نشان بده").action)
+        assertEquals(VoiceRisk.GREEN,
+            VoiceCommandParser.parse("انتخاب بخش‌ها").risk)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

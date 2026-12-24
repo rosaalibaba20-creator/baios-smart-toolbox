@@ -200,6 +200,9 @@ object VoiceCommandParser {
                 body = after(t, "یادت باشه", "یادداشت بنویس", "یادداشت کن"))
         }
         if ("یادداشت" in t) return VoiceCommand("notes_show", VoiceRisk.GREEN, t)
+        if ("انتخاب بخش" in t || "بخش ها" in t || "دفتر اعتماد" in t) {
+            return VoiceCommand("modules_show", VoiceRisk.GREEN, t)
+        }
         if ("تخفیف" in t || "پیشنهاد" in t) return VoiceCommand("offers_show", VoiceRisk.GREEN, t)
         if ("کیف" in t || "عضویت" in t) return VoiceCommand("wallet_show", VoiceRisk.GREEN, t)
         if ("سررسید" in t || "قسط" in t) return VoiceCommand("dues_show", VoiceRisk.GREEN, t)
