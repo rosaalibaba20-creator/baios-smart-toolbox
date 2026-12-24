@@ -30,5 +30,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".voice.VoiceActivity" android:exported="false"/>
+        <activity android:name=".modules.ModulesActivity" android:exported="false"/>
     </application>
 </manifest>
