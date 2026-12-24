@@ -36,5 +36,6 @@
         <activity android:name=".deals.NeedsActivity" android:exported="false"/>
         <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
         <activity android:name=".today.PlanMyDayActivity" android:exported="false"/>
+        <activity android:name=".reviews.ShopReviewsActivity" android:exported="false"/>
     </application>
 </manifest>

@@ -539,6 +539,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.today.PlanMyDayActivity::class.java))
                 status = "صفحه امروزم را بچین باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "shop_reviews_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.reviews.ShopReviewsActivity::class.java))
+                status = "صفحه امتیاز و نظر مشتری (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
