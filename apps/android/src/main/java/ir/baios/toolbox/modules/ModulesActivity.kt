@@ -85,6 +85,8 @@ class ModulesActivity : ComponentActivity() {
         var shareConsent by remember { mutableStateOf(false) }
         var confirmDeleteAll by remember { mutableStateOf(false) }
         var statusText by remember { mutableStateOf("") }
+        // First-use journey (Dat): 0 = closed, 1..3 = steps, 4 = done.
+        var journeyStep by remember { mutableStateOf(0) }
         val dateFormat = remember {
             SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US)
         }
@@ -119,6 +121,223 @@ class ModulesActivity : ComponentActivity() {
                 color = Muted,
                 fontSize = 15.sp,
             )
+
+            // First-use journey: three skippable steps, then the first
+            // matching demo offer or the public list, with the privacy
+            // boundary stated plainly. Nothing is on by default.
+            if (journeyStep == 0) {
+                OutlinedButton(
+                    onClick = { journeyStep = 1 },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("✦ سفر اولین استفاده؛ سه گام کوتاه", color = Gold)
+                }
+            } else if (journeyStep in 1..3) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Gold, RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        "گام $journeyStep از ۳ — " + when (journeyStep) {
+                            1 -> "کدام محله را دوست داری؟ (اختیاری)"
+                            2 -> "به چه چیزهایی علاقه داری؟ (اختیاری)"
+                            else -> "فقط بخش‌هایی را روشن کن که می‌خواهی"
+                        },
+                        color = Pearl, fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    when (journeyStep) {
+                        1 -> {
+                            Text(
+                                "نه آدرس دقیق می‌خواهیم، نه مکان گوشی. " +
+                                    "محله‌های نمونه ساختگی‌اند.",
+                                color = Muted, fontSize = 14.sp,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (area in ConsentCatalog.areas) {
+                                    FilterChip(
+                                        selected = draftArea == area,
+                                        onClick = { draftArea = area },
+                                        label = { Text("$area (ساختگی)") },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = Gold,
+                                            selectedLabelColor = DeepGreen,
+                                            labelColor = Pearl,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        2 -> {
+                            Text(
+                                "هرچند مورد خواستی انتخاب کن؛ علاقه‌ها فقط " +
+                                    "برای پیشنهادهای داخل بایوس‌اند.",
+                                color = Muted, fontSize = 14.sp,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (interest in ConsentCatalog.interests) {
+                                    FilterChip(
+                                        selected = interest in draftInterests,
+                                        onClick = {
+                                            draftInterests =
+                                                if (interest in draftInterests) {
+                                                    draftInterests - interest
+                                                } else {
+                                                    draftInterests + interest
+                                                }
+                                        },
+                                        label = { Text(interest) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = Gold,
+                                            selectedLabelColor = DeepGreen,
+                                            labelColor = Pearl,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            Text(
+                                "چهار کلید مستقل؛ با تأیید فقط پیشنهادهای " +
+                                    "انتخابی در بایوس فعال می‌شوند، داده‌ای به " +
+                                    "مغازه نمی‌رسد و اعلان گوشی فعال نمی‌شود.",
+                                color = Muted, fontSize = 14.sp,
+                            )
+                            for (key in ConsentCatalog.fourKeys) {
+                                val module = ModuleCatalog.byId(key) ?: continue
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        module.title, color = Pearl,
+                                        fontSize = 16.sp,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Switch(
+                                        checked = key in enabled,
+                                        onCheckedChange = { checked ->
+                                            enabled = ModuleStore.setEnabled(
+                                                this@ModulesActivity, key, checked
+                                            )
+                                            ledger = ModuleStore.ledger(
+                                                this@ModulesActivity
+                                            )
+                                        },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = DeepGreen,
+                                            checkedTrackColor = Gold,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            if (journeyStep < 3) {
+                                journeyStep += 1
+                            } else {
+                                val profile = ConsentProfile(draftArea, draftInterests)
+                                ModuleStore.saveProfile(this@ModulesActivity, profile)
+                                savedProfile = profile
+                                ledger = ModuleStore.ledger(this@ModulesActivity)
+                                journeyStep = 4
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (journeyStep < 3) "ثبت انتخاب و ادامه"
+                            else "ثبت انتخاب و دیدن اولین پیشنهاد",
+                            color = DeepGreen,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            when (journeyStep) {
+                                1 -> draftArea = ""
+                                2 -> draftInterests = emptySet()
+                            }
+                            if (journeyStep < 3) {
+                                journeyStep += 1
+                            } else {
+                                val profile = ConsentProfile(draftArea, draftInterests)
+                                ModuleStore.saveProfile(this@ModulesActivity, profile)
+                                savedProfile = profile
+                                ledger = ModuleStore.ledger(this@ModulesActivity)
+                                journeyStep = 4
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("رد این گام", color = Gold)
+                    }
+                    if (journeyStep > 1) {
+                        OutlinedButton(
+                            onClick = { journeyStep -= 1 },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("گام قبل", color = Gold)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { journeyStep = 0 },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("بستن سفر", color = Gold)
+                    }
+                }
+            } else {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Gold, RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        "✦ اولین ارزش تو",
+                        color = Pearl, fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    val firstOffers = DemoOffers.matching(enabled, savedProfile)
+                    if (firstOffers.isNotEmpty()) {
+                        Text(
+                            "اولین پیشنهاد مرتبط تو: " + firstOffers.first().label(),
+                            color = Pearl, fontSize = 15.sp,
+                        )
+                    } else {
+                        Text(
+                            "هنوز پیشنهاد مرتبطی فعال نیست؛ این فهرست عمومی " +
+                                "نمایشی است و هر وقت بخشی را روشن کنی، " +
+                                "پیشنهاد همان بخش می‌آید:",
+                            color = Muted, fontSize = 14.sp,
+                        )
+                        for (offer in DemoOffers.all) {
+                            Text("• " + offer.label(), color = Pearl, fontSize = 14.sp)
+                        }
+                    }
+                    Text(
+                        "🔐 مغازه از این سفر هیچ داده‌ای از تو دریافت نمی‌کند؛ " +
+                            "فقط اطلاعات عمومی مغازه خودش را می‌بیند. محله، " +
+                            "علاقه‌ها، کلیدهای روشن، شماره تماس، نشانی، " +
+                            "سابقه و DNA تو را نمی‌بیند. اشتراک اطلاعات در " +
+                            "آینده فقط با اجازه جداگانه و روشن توست.",
+                        color = Muted, fontSize = 14.sp,
+                    )
+                    OutlinedButton(
+                        onClick = { journeyStep = 0 },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("تمام؛ انتخاب‌ها پایین صفحه قابل ویرایش و حذف‌اند", color = Gold)
+                    }
+                }
+            }
 
             // Consent and interests (Dat template, unified): optional
             // neighbourhood and interests, saved only on this phone.
