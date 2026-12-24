@@ -102,6 +102,28 @@ class VoiceCommandTest {
             VoiceCommandParser.parse("انتخاب بخش‌ها").risk)
     }
 
+    @Test fun walletAndNeighborhoodPagesOpenByVoice() {
+        assertEquals("wallet_open", VoiceCommandParser.parse("بایوس کیف عضویت").action)
+        assertEquals(VoiceRisk.GREEN, VoiceCommandParser.parse("بایوس کیف عضویت").risk)
+        assertEquals("neighborhood_show", VoiceCommandParser.parse("بایوس محله من").action)
+        assertEquals(VoiceRisk.GREEN, VoiceCommandParser.parse("بایوس محله من").risk)
+        assertEquals("wallet_show", VoiceCommandParser.parse("کیف من را نشان بده").action)
+    }
+
+    @Test fun needsAndGroupBuyPagesOpenByVoice() {
+        assertEquals("needs_open", VoiceCommandParser.parse("بایوس اعلام نیاز").action)
+        assertEquals(VoiceRisk.GREEN, VoiceCommandParser.parse("بایوس اعلام نیاز").risk)
+        assertEquals("group_buy_open", VoiceCommandParser.parse("بایوس خرید گروهی").action)
+        assertEquals(VoiceRisk.GREEN, VoiceCommandParser.parse("بایوس خرید گروهی").risk)
+    }
+
+    @Test fun planMyDayOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس امروزم را بچین")
+        assertEquals("plan_day_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("plan_day_open", VoiceCommandParser.parse("برنامه امروز").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }
