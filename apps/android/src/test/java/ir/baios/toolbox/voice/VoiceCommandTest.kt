@@ -131,6 +131,21 @@ class VoiceCommandTest {
         assertEquals("shop_reviews_open", VoiceCommandParser.parse("نظرات مغازه").action)
     }
 
+    @Test fun trustReceiptsAndNeighborhoodMapOpenByVoice() {
+        val rcpt = VoiceCommandParser.parse("بایوس رسید اعتماد")
+        assertEquals("trust_receipts_open", rcpt.action)
+        assertEquals(VoiceRisk.GREEN, rcpt.risk)
+
+        val map = VoiceCommandParser.parse("بایوس نقشه محله")
+        assertEquals("neighborhood_map_open", map.action)
+        assertEquals(VoiceRisk.GREEN, map.risk)
+
+        // Generic map search must stay YELLOW maps_search.
+        val genericMap = VoiceCommandParser.parse("نقشه بازار اکباتان را نشان بده")
+        assertEquals("maps_search", genericMap.action)
+        assertEquals(VoiceRisk.YELLOW, genericMap.risk)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

@@ -122,6 +122,12 @@ object VoiceCommandParser {
                 .removeSuffix("را").trim()
             return VoiceCommand("web_search", VoiceRisk.YELLOW, t, body = q.ifBlank { t })
         }
+        if ("نقشه محله" in t || "نقشه زنده محله" in t) {
+            return VoiceCommand("neighborhood_map_open", VoiceRisk.GREEN, t)
+        }
+        if ("رسید اعتماد" in t || "رسیدهای اعتماد" in t) {
+            return VoiceCommand("trust_receipts_open", VoiceRisk.GREEN, t)
+        }
         if ("نقشه" in t || "مسیر" in t || "چطور برم" in t) {
             val q = after(t, "نقشه", "مسیر", "چطور برم به", "چطور برم")
                 .removeSuffix("را نشان بده").removeSuffix("را").trim()

@@ -132,3 +132,13 @@
 - **نتیجه ساخت و آزمون (Gradle 8.11.1 + OpenJDK 17)**:
   - `:apps:android:assembleDebug` و `:apps:android:lintDebug` موفق.
   - آزمون‌های واحد: **۱۹۴/۱۹۴ موفق** (۰ failure، ۰ error، ۰ skipped) شامل `ShopReviewsTest` (۴)، `VoiceCommandTest` (۱۹)، `PlanMyDayTest` (۴)، `NeedsGroupBuyTest` (۴)، `WalletNeighborhoodTest` (۴)، `ConsentProfileTest` (۹)، `ModuleSelectionTest` (۷) و سایر آزمون‌ها.
+
+## 0.9.2 — رسید اعتماد و نقشه زنده محله (نمایشی و محلی) — ۲۴ دسامبر ۲۰۲۶
+- **صفحه رسید اعتماد** (`TrustReceiptsActivity`): ساخت رسید روشن فقط روی گوشی (`SharedPreferences` با نام `baios-trust-receipts`) برای هر پیشنهاد/خرید گروهی قبول‌شده نمایشی شامل نام مغازه، عنوان پیشنهاد، قیمت، تاریخ پایان، شرایط روشن و برچسب «نمایشی». هیچ پرداختی انجام نمی‌شود و هیچ داده‌ای به مغازه ارسال نمی‌شود.
+- **صفحه نقشه زنده محله** (`NeighborhoodMapActivity`): نمای ساده و مصنوعی محله با `Canvas` شامل مغازه‌های نمایشی نزدیک و فیلتر بخش‌ها (`همه`، `مرکز`، `شمال`، `جنوب`)؛ بدون مکان دقیق کاربر، بدون GPS و بدون نقشه واقعی.
+- **فرمان‌های صوتی**: «بایوس رسید اعتماد» (`trust_receipts_open`) و «بایوس نقشه محله» (`neighborhood_map_open`) جلسه صوتی را بسته و صفحه‌های مربوطه را باز می‌کنند. فرمان عمومی جست‌وجوی نقشه (`maps_search`) همچنان زرد باقی مانده است.
+- **محدوده دست‌نخورده و صفحه خانه**: `MainActivity.kt` و تمام بخش‌های قبلی بدون تغییر مانده‌اند (۰ پیکسل افزایش ارتفاع پنل پایین صفحه خانه).
+- **نتیجه ساخت و آزمون (Gradle 8.11.1 + OpenJDK 17)**:
+  - `:apps:android:assembleDebug`، `:apps:android:assembleDebugAndroidTest` و `:apps:android:lintDebug` موفق.
+  - آزمون‌های واحد: **۱۹۸/۱۹۸ موفق** (۰ failure، ۰ error، ۰ skipped) شامل `TrustReceiptMapTest` (۳)، `VoiceCommandTest` (۲۰) و سایر آزمون‌های پروژه.
+  - محدودیت: اجرای شبیه‌ساز اندروید در این محیط محلی در دسترس نبود و پس از ادغام/اجرای CI روی شبیه‌ساز بررسی شود.
