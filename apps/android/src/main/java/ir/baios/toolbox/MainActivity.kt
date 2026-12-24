@@ -7,8 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.local.NeighborhoodActivity
+import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.ui.ToolboxRoute
 import ir.baios.toolbox.voice.VoiceActivity
@@ -52,6 +56,52 @@ class MainActivity : ComponentActivity() {
                         .background(Color(0xFF0B3D2E))
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                startActivity(
+                                    Intent(this@MainActivity, WalletActivity::class.java)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp),
+                            shape = RoundedCornerShape(23.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF114C3A)
+                            )
+                        ) {
+                            Text(
+                                "کیف عضویت",
+                                fontSize = 14.sp,
+                                color = Color(0xFFC9A227)
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                startActivity(
+                                    Intent(this@MainActivity, NeighborhoodActivity::class.java)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp),
+                            shape = RoundedCornerShape(23.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF114C3A)
+                            )
+                        ) {
+                            Text(
+                                "محله من",
+                                fontSize = 14.sp,
+                                color = Color(0xFFC9A227)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = {
                             startActivity(
