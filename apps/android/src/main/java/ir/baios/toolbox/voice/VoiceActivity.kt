@@ -544,6 +544,16 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.reviews.ShopReviewsActivity::class.java))
                 status = "صفحه امتیاز و نظر مشتری (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "trust_receipts_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.trust.TrustReceiptsActivity::class.java))
+                status = "صفحه رسید اعتماد (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_map_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.trust.NeighborhoodMapActivity::class.java))
+                status = "صفحه نقشه زنده محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))

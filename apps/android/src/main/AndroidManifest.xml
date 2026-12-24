@@ -37,5 +37,7 @@
         <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
         <activity android:name=".today.PlanMyDayActivity" android:exported="false"/>
         <activity android:name=".reviews.ShopReviewsActivity" android:exported="false"/>
+        <activity android:name=".trust.TrustReceiptsActivity" android:exported="false"/>
+        <activity android:name=".trust.NeighborhoodMapActivity" android:exported="false"/>
     </application>
 </manifest>
