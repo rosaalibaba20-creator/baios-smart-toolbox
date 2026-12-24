@@ -170,6 +170,12 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.GREEN, cmd.risk)
         assertEquals("shop_visibility_open", VoiceCommandParser.parse("بایوس مغازه چه میبیند").action)
     }
+    @Test fun openSlotsOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس ظرفیت خالی")
+        assertEquals("open_slots_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("open_slots_open", VoiceCommandParser.parse("ظرفیت خالی امروز").action)
+    }
 
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
