@@ -69,8 +69,16 @@ import ir.baios.toolbox.api.RichToolEntry
 import ir.baios.toolbox.media.MediaSuite
 import ir.baios.toolbox.productivity.ProductivitySuite
 import ir.baios.toolbox.catalog.CatalogDescriptor
+import ir.baios.toolbox.catalog.CatalogItem
 import ir.baios.toolbox.catalog.CatalogPage
+import ir.baios.toolbox.catalog.FinalToolGroup
+import ir.baios.toolbox.catalog.ToolWorkbench
+import ir.baios.toolbox.catalog.buildGroupedCatalogItems
+import ir.baios.toolbox.catalog.finalGroupOf
 import ir.baios.toolbox.catalog.findTools
+import ir.baios.toolbox.catalog.resolveDirectLink
+import ir.baios.toolbox.catalog.sharedWorkbenches
+import ir.baios.toolbox.catalog.workbenchForTool
 import ir.baios.toolbox.converter.LengthTool
 import ir.baios.toolbox.suite.EverydaySuite
 import ir.baios.toolbox.suite.SuiteCategory
@@ -80,37 +88,59 @@ private data class ToolTile(
     val descriptor: CatalogDescriptor,
     @DrawableRes val icon: Int,
     val accent: Color,
-    val category: SuiteCategory
+    val category: SuiteCategory,
+    val finalGroup: FinalToolGroup = finalGroupOf(category)
 )
+
+private val lengthFinalGroup = finalGroupOf(SuiteCategory.CONVERT)
+private val lengthWorkbench = workbenchForTool(LengthTool.id)
 
 private val entries = listOf(
     ToolTile(
         LengthTool,
-        CatalogDescriptor(LengthTool.id, LengthTool.title, LengthTool.description, listOf("اندازه", "واحد", "متر", "سانتی")),
+        CatalogDescriptor(
+            LengthTool.id,
+            LengthTool.title,
+            LengthTool.description,
+            listOf("اندازه", "واحد", "متر", "سانتی", lengthFinalGroup.label) +
+                listOfNotNull(lengthWorkbench?.title)
+        ),
         toolIcons.getValue(LengthTool.id),
         Mint,
-        SuiteCategory.CONVERT
+        SuiteCategory.CONVERT,
+        lengthFinalGroup
     )
 ) + (EverydaySuite.entries + MediaSuite.entries + ProductivitySuite.entries).map { tool ->
-    val accent = when (tool.category) {
-        SuiteCategory.TEXT -> Color(0xFFB9ACFA)
-        SuiteCategory.LIST -> Color(0xFFF0B784)
-        SuiteCategory.MATH -> Gold
-        SuiteCategory.LIFE -> Mint
-        SuiteCategory.TIME -> Color(0xFF8FC5FA)
-        SuiteCategory.DIGITAL -> Color(0xFF9DD9DD)
-        SuiteCategory.DESIGN -> Color(0xFFF2A8C4)
-        SuiteCategory.DATA -> Color(0xFFA8B8FF)
-        SuiteCategory.CONVERT -> Mint
-        SuiteCategory.IMAGE -> Color(0xFFF2A8C4)
-        SuiteCategory.PDF -> Color(0xFFF0B784)
-        SuiteCategory.PRODUCTIVITY -> Color(0xFFB9ACFA)
-        SuiteCategory.DEVICE -> Color(0xFF8FC5FA)
-        SuiteCategory.AUDIO -> Color(0xFF93D8E2)
+    val finalGroup = finalGroupOf(tool.category)
+    val workbench = workbenchForTool(tool.id)
+    val accent = when (finalGroup) {
+        FinalToolGroup.TEXT_AND_LIST -> Color(0xFFB9ACFA)
+        FinalToolGroup.MATH_AND_CONVERT -> Gold
+        FinalToolGroup.LIFE_AND_FINANCE -> Mint
+        FinalToolGroup.TIME_AND_PRODUCTIVITY -> Color(0xFF8FC5FA)
+        FinalToolGroup.DATA_AND_DIGITAL -> Color(0xFFA8B8FF)
+        FinalToolGroup.IMAGE_AND_DESIGN -> Color(0xFFF2A8C4)
+        FinalToolGroup.PDF_DOCUMENTS -> Color(0xFFF0B784)
+        FinalToolGroup.AUDIO_VIDEO -> Color(0xFF93D8E2)
+        FinalToolGroup.DEVICE_TOOLS -> Color(0xFF9DD9DD)
     }
-    ToolTile(tool, CatalogDescriptor(tool.id, tool.title, tool.description, tool.keywords + tool.category.label),
-        toolIcons.getValue(tool.id), accent, tool.category)
+    ToolTile(
+        tool,
+        CatalogDescriptor(
+            tool.id,
+            tool.title,
+            tool.description,
+            tool.keywords + tool.category.label + finalGroup.label + listOfNotNull(workbench?.title)
+        ),
+        toolIcons.getValue(tool.id),
+        accent,
+        tool.category,
+        finalGroup
+    )
 }
+
+private val entriesById: Map<String, ToolTile> = entries.associateBy { it.entry.id }
+private val knownToolIds: Set<String> = entriesById.keys
 
 private fun persianNumber(number: Int): String =
     number.toString().map { if (it in '0'..'9') ('۰'.code + (it - '0')).toChar() else it }.joinToString("")
@@ -121,12 +151,14 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
     val prefs = remember(context) { context.getSharedPreferences("toolbox-ui", Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet().orEmpty()) }
     var recent by remember { mutableStateOf(prefs.getString("recent", "").orEmpty().split('|').filter { it.isNotBlank() }) }
-    var selection by rememberSaveable(initialToolId) { mutableStateOf(initialToolId?.takeIf { id -> entries.any { it.entry.id == id } }) }
+    var selection by rememberSaveable(initialToolId) {
+        mutableStateOf(resolveDirectLink(initialToolId, knownToolIds))
+    }
     var pageName by rememberSaveable { mutableStateOf(CatalogPage.ALL.name) }
     var query by rememberSaveable { mutableStateOf("") }
     val page = CatalogPage.valueOf(pageName)
-    var categoryName by rememberSaveable { mutableStateOf<String?>(null) }
-    val category = categoryName?.let { name -> SuiteCategory.entries.firstOrNull { it.name == name } }
+    var groupName by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedGroup = groupName?.let { name -> FinalToolGroup.entries.firstOrNull { it.name == name } }
 
     fun toggleFavorite(id: String) {
         favorites = if (id in favorites) favorites - id else favorites + id
@@ -134,8 +166,9 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
     }
 
     fun openTool(id: String) {
-        selection = id
-        recent = (listOf(id) + recent.filterNot { it == id }).take(30)
+        val resolved = resolveDirectLink(id, knownToolIds) ?: return
+        selection = resolved
+        recent = (listOf(resolved) + recent.filterNot { it == resolved }).take(30)
         prefs.edit().putString("recent", recent.joinToString("|")).apply()
     }
 
@@ -151,25 +184,30 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "toolbox-navigation"
             ) { target ->
-                val active = entries.firstOrNull { it.entry.id == target }
+                val active = target?.let { entriesById[it] }
                 if (active == null) {
                     CatalogScreen(
                         page = page,
-                        category = category,
-                        onCategoryChange = { categoryName = it?.name },
+                        selectedGroup = selectedGroup,
+                        onGroupChange = { groupName = it?.name },
                         query = query,
                         favorites = favorites,
                         recent = recent,
-                        onPageChange = { newPage -> pageName = newPage.name; query = ""; categoryName = null },
+                        onPageChange = { newPage -> pageName = newPage.name; query = ""; groupName = null },
                         onClose = onClose,
                         onQueryChange = { query = it },
                         onOpen = ::openTool,
                         onFavorite = ::toggleFavorite
                     )
                 } else {
-                    ToolScreen(active, active.entry.id in favorites, { selection = null }) {
-                        toggleFavorite(active.entry.id)
-                    }
+                    ToolScreen(
+                        tool = active,
+                        favorite = active.entry.id in favorites,
+                        workbench = workbenchForTool(active.entry.id),
+                        onOpenSibling = ::openTool,
+                        onBack = { selection = null },
+                        onFavorite = { toggleFavorite(active.entry.id) }
+                    )
                 }
             }
         }
@@ -179,8 +217,8 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
 @Composable
 private fun CatalogScreen(
     page: CatalogPage,
-    category: SuiteCategory?,
-    onCategoryChange: (SuiteCategory?) -> Unit,
+    selectedGroup: FinalToolGroup?,
+    onGroupChange: (FinalToolGroup?) -> Unit,
     query: String,
     favorites: Set<String>,
     recent: List<String>,
@@ -190,28 +228,41 @@ private fun CatalogScreen(
     onFavorite: (String) -> Unit,
     onClose: (() -> Unit)?
 ) {
-    val visible = findTools(entries.map { it.descriptor }, page, query, favorites, recent)
-        .mapNotNull { item -> entries.firstOrNull { it.entry.id == item.id } }
-        .filter { category == null || it.category == category }
+    val visibleTools = findTools(entries.map { it.descriptor }, page, query, favorites, recent)
+        .mapNotNull { item -> entriesById[item.id] }
+        .filter { selectedGroup == null || it.finalGroup == selectedGroup }
+    val useWorkbenches = page == CatalogPage.ALL && query.isBlank()
+    val catalogItems = if (useWorkbenches) {
+        buildGroupedCatalogItems(visibleTools.map { it.entry.id }, selectedGroup)
+    } else {
+        visibleTools.map { CatalogItem.SingleToolItem(it.entry.id) }
+    }
     val title = when (page) {
-        CatalogPage.ALL -> category?.label ?: "همه ابزارها"
+        CatalogPage.ALL -> selectedGroup?.label ?: "همه ابزارها"
         CatalogPage.FAVORITES -> "علاقه‌مندی‌ها"
         CatalogPage.RECENT -> "اخیراً استفاده‌شده"
+    }
+    val countLabel = if (useWorkbenches && catalogItems.size != visibleTools.size) {
+        "${persianNumber(visibleTools.size)} ابزار در ${persianNumber(catalogItems.size)} کارت"
+    } else {
+        "${persianNumber(visibleTools.size)} ابزار"
     }
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = { ToolboxNavigation(page, onPageChange) }
     ) { innerPadding ->
         LazyVerticalGrid(
-            columns = if (visible.size < 2) GridCells.Fixed(1) else GridCells.Adaptive(150.dp),
+            columns = if (catalogItems.size < 2) GridCells.Fixed(1) else GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { BrandHeader(onClose) }
-            if (page == CatalogPage.ALL && query.isBlank() && category == null) {
-                item(span = { GridItemSpan(maxLineSpan) }) { ToolkitHero(entries.size) }
+            if (page == CatalogPage.ALL && query.isBlank() && selectedGroup == null) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    ToolkitHero(entries.size, FinalToolGroup.entries.size, sharedWorkbenches.size)
+                }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 OutlinedTextField(
@@ -240,31 +291,51 @@ private fun CatalogScreen(
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { FilterChip(selected=category==null,onClick={onCategoryChange(null)},label={Text("همه")}) }
-                    rowItems(SuiteCategory.entries.toList(),key={it.name}) { item ->
-                        FilterChip(selected=category==item,onClick={onCategoryChange(item)},label={Text(item.label)})
+                    item { FilterChip(selected = selectedGroup == null, onClick = { onGroupChange(null) }, label = { Text("همه") }) }
+                    rowItems(FinalToolGroup.entries.toList(), key = { it.name }) { item ->
+                        FilterChip(selected = selectedGroup == item, onClick = { onGroupChange(item) }, label = { Text(item.label) })
                     }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    Text(persianNumber(visible.size) + " ابزار", color = Muted, style = MaterialTheme.typography.labelMedium)
+                    Text(countLabel, color = Muted, style = MaterialTheme.typography.labelMedium)
                 }
             }
-            if (visible.isEmpty()) {
+            if (catalogItems.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EmptyState(page, query)
                 }
             } else {
-                items(visible, key = { it.entry.id }) { tool ->
-                    ToolCard(
-                        tool = tool,
-                        favorite = tool.entry.id in favorites,
-                        onOpen = { onOpen(tool.entry.id) },
-                        onFavorite = { onFavorite(tool.entry.id) },
-                        wide = visible.size == 1
-                    )
+                items(
+                    items = catalogItems,
+                    key = { it.key },
+                    span = { item ->
+                        if (item is CatalogItem.WorkbenchItem) GridItemSpan(maxLineSpan) else GridItemSpan(1)
+                    }
+                ) { item ->
+                    when (item) {
+                        is CatalogItem.WorkbenchItem -> {
+                            val rep = entriesById[item.workbench.representativeToolId] ?: return@items
+                            WorkbenchCard(
+                                workbench = item.workbench,
+                                representative = rep,
+                                favoriteCount = item.workbench.toolIds.count { it in favorites },
+                                onOpen = { onOpen(item.workbench.representativeToolId) }
+                            )
+                        }
+                        is CatalogItem.SingleToolItem -> {
+                            val tool = entriesById[item.toolId] ?: return@items
+                            ToolCard(
+                                tool = tool,
+                                favorite = tool.entry.id in favorites,
+                                onOpen = { onOpen(tool.entry.id) },
+                                onFavorite = { onFavorite(tool.entry.id) },
+                                wide = catalogItems.size == 1
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -293,7 +364,7 @@ private fun BrandHeader(onClose: (() -> Unit)?) {
 }
 
 @Composable
-private fun ToolkitHero(count: Int) {
+private fun ToolkitHero(count: Int, groupCount: Int, workbenchCount: Int) {
     val shape = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier.fillMaxWidth().clip(shape)
@@ -305,6 +376,11 @@ private fun ToolkitHero(count: Int) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text("ابزارهای موجود", color = Gold, style = MaterialTheme.typography.labelLarge)
             Text(persianNumber(count), style = MaterialTheme.typography.headlineLarge, color = Pearl)
+            Text(
+                "${persianNumber(groupCount)} گروه نهایی • ${persianNumber(workbenchCount)} میز کار مشترک",
+                color = Muted,
+                style = MaterialTheme.typography.labelMedium
+            )
         }
         Box(modifier = Modifier.size(104.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
@@ -316,6 +392,57 @@ private fun ToolkitHero(count: Int) {
                 drawCircle(Mint, radius = 2.5.dp.toPx(), center = Offset(center.x - r * .58f, center.y + r * .63f))
             }
             Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(54.dp))
+        }
+    }
+}
+
+@Composable
+private fun WorkbenchCard(
+    workbench: ToolWorkbench,
+    representative: ToolTile,
+    favoriteCount: Int,
+    onOpen: () -> Unit
+) {
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF281E3E)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .35f))
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ToolSymbol(representative, 56)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(workbench.title, style = MaterialTheme.typography.titleMedium, color = Gold)
+                    if (favoriteCount > 0) {
+                        Text(
+                            "★ ${persianNumber(favoriteCount)}",
+                            color = Gold,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+                Text(
+                    workbench.description,
+                    color = Muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Text(
+                    "${persianNumber(workbench.toolIds.size)} ابزار در یک میز کار مشترک",
+                    color = Mint,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 }
@@ -428,7 +555,14 @@ private fun ToolboxNavigation(page: CatalogPage, onPageChange: (CatalogPage) -> 
 }
 
 @Composable
-private fun ToolScreen(tool: ToolTile, favorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit) {
+private fun ToolScreen(
+    tool: ToolTile,
+    favorite: Boolean,
+    workbench: ToolWorkbench?,
+    onOpenSibling: (String) -> Unit,
+    onBack: () -> Unit,
+    onFavorite: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding()
             .verticalScroll(rememberScrollState()).padding(18.dp),
@@ -440,6 +574,31 @@ private fun ToolScreen(tool: ToolTile, favorite: Boolean, onBack: () -> Unit, on
             }
             Spacer(Modifier.weight(1f))
             FavoriteButton(favorite, onFavorite)
+        }
+        if (workbench != null) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF281E3E),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .28f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(workbench.title, modifier = Modifier.weight(1f), color = Gold, style = MaterialTheme.typography.labelLarge)
+                        Text("${persianNumber(workbench.toolIds.size)} ابزار", color = Muted, style = MaterialTheme.typography.labelSmall)
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems(workbench.toolIds, key = { it }) { siblingId ->
+                            val sibling = entriesById[siblingId] ?: return@rowItems
+                            FilterChip(
+                                selected = siblingId == tool.entry.id,
+                                onClick = { if (siblingId != tool.entry.id) onOpenSibling(siblingId) },
+                                label = { Text(sibling.entry.title) }
+                            )
+                        }
+                    }
+                }
+            }
         }
         ToolSymbol(tool, 72)
         Text(tool.entry.title, style = MaterialTheme.typography.headlineLarge)
