@@ -13,15 +13,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.baios.toolbox.deals.GroupBuyActivity
@@ -42,10 +43,11 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            // The gold voice bar sits in the layout flow below the toolbox,
-            // never as an overlay: an overlay covered the bottom navigation
-            // and the header, so taps (and the device tests) hit the mic
-            // instead of the toolbox controls underneath it.
+            // The shortcut panel sits in the layout flow below the toolbox,
+            // never as an overlay. It stays compact (three short rows) so
+            // the catalog keeps most of the screen: a tall stacked panel
+            // squeezed the catalog until its search field was not even
+            // composed on a short viewport, which the device tests caught.
             Column(Modifier.fillMaxSize()) {
                 Box(
                     Modifier
@@ -58,185 +60,88 @@ class MainActivity : ComponentActivity() {
                     Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF0B3D2E))
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Button(
-                        onClick = {
-                            startActivity(
-                                Intent(this@MainActivity, ShopReviewsActivity::class.java)
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF114C3A)
-                        )
-                    ) {
-                        Text(
-                            "امتیاز و نظرهای مغازه",
-                            fontSize = 14.sp,
-                            color = Color(0xFFC9A227)
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                startActivity(
-                                    Intent(this@MainActivity, WalletActivity::class.java)
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                            shape = RoundedCornerShape(23.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF114C3A)
-                            )
-                        ) {
-                            Text(
-                                "کیف عضویت",
-                                fontSize = 14.sp,
-                                color = Color(0xFFC9A227)
-                            )
+                        ShortcutButton("امتیاز و نظر مغازه", Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, ShopReviewsActivity::class.java))
                         }
-                        Button(
-                            onClick = {
-                                startActivity(
-                                    Intent(this@MainActivity, NeighborhoodActivity::class.java)
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                            shape = RoundedCornerShape(23.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF114C3A)
-                            )
-                        ) {
-                            Text(
-                                "محله من",
-                                fontSize = 14.sp,
-                                color = Color(0xFFC9A227)
-                            )
+                        ShortcutButton("کیف عضویت", Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                        }
+                        ShortcutButton("محله من", Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                startActivity(
-                                    Intent(this@MainActivity, NeedsActivity::class.java)
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                            shape = RoundedCornerShape(23.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF114C3A)
-                            )
-                        ) {
-                            Text(
-                                "اعلام نیاز",
-                                fontSize = 14.sp,
-                                color = Color(0xFFC9A227)
-                            )
+                        ShortcutButton("اعلام نیاز", Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, NeedsActivity::class.java))
+                        }
+                        ShortcutButton("خرید گروهی", Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, GroupBuyActivity::class.java))
+                        }
+                        ShortcutButton("امروزم را بچین", Modifier.weight(1f)) {
+                            startActivity(Intent(this@MainActivity, PlanMyDayActivity::class.java))
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ShortcutButton("🧩 انتخاب بخش‌ها", Modifier.weight(1f), height = 48) {
+                            startActivity(Intent(this@MainActivity, ModulesActivity::class.java))
                         }
                         Button(
                             onClick = {
-                                startActivity(
-                                    Intent(this@MainActivity, GroupBuyActivity::class.java)
-                                )
+                                startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                             },
                             modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                            shape = RoundedCornerShape(23.dp),
+                                .weight(1.2f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(24.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF114C3A)
+                                containerColor = Color(0xFFC9A227)
                             )
                         ) {
                             Text(
-                                "خرید گروهی",
-                                fontSize = 14.sp,
-                                color = Color(0xFFC9A227)
+                                "🎙 فرمان صوتی",
+                                fontSize = 15.sp,
+                                color = Color(0xFF0B3D2E),
+                                textAlign = TextAlign.Center
                             )
                         }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            startActivity(
-                                Intent(this@MainActivity, PlanMyDayActivity::class.java)
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp),
-                        shape = RoundedCornerShape(23.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF114C3A)
-                        )
-                    ) {
-                        Text(
-                            "امروزم را بچین",
-                            fontSize = 15.sp,
-                            color = Color(0xFFC9A227)
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            startActivity(
-                                Intent(this@MainActivity, ModulesActivity::class.java)
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(26.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF114C3A)
-                        )
-                    ) {
-                        Text(
-                            "🧩 انتخاب بخش‌ها — دفتر اعتماد",
-                            fontSize = 16.sp,
-                            color = Color(0xFFC9A227)
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            startActivity(
-                                Intent(this@MainActivity, VoiceActivity::class.java)
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFC9A227)
-                        )
-                    ) {
-                        Text(
-                            "🎙 فرمان صوتی — بگو چراغ‌قوه‌ام را روشن کن",
-                            fontSize = 16.sp,
-                            color = Color(0xFF0B3D2E)
-                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ShortcutButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    height: Int = 44,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(height.dp),
+        shape = RoundedCornerShape(22.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF114C3A))
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            color = Color(0xFFC9A227),
+            textAlign = TextAlign.Center
+        )
     }
 }
