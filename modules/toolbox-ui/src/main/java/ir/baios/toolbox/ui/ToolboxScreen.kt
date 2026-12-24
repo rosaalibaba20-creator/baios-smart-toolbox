@@ -54,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -253,7 +254,7 @@ private fun CatalogScreen(
     ) { innerPadding ->
         LazyVerticalGrid(
             columns = if (catalogItems.size < 2) GridCells.Fixed(1) else GridCells.Adaptive(150.dp),
-            modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding(),
+            modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding().testTag("catalog-grid"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)

@@ -54,7 +54,7 @@ class PracticalToolTest {
         // «مبدل طول» appears twice by design: the workbench sibling chip and
         // the tool title. Assert both exist and the title is displayed.
         compose.onAllNodesWithText("مبدل طول").assertCountEquals(2)
-        compose.onAllNodesWithText("مبدل طول").onLast().assertIsDisplayed()
+        compose.onAllNodesWithText("مبدل طول").onLast().performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("بازگشت به جعبه‌ابزار").performClick()
         compose.onNodeWithText("جعبه‌ابزار بایوس").assertIsDisplayed()
         compose.onNodeWithContentDescription("بازگشت به برنامه میزبان").performClick()

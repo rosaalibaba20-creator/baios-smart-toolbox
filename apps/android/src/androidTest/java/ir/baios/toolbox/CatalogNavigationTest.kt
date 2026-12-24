@@ -2,12 +2,12 @@ package ir.baios.toolbox
 
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -29,7 +29,7 @@ class CatalogNavigationTest {
         saveScreenshot("home.png")
         // The search field lives in the lazy catalog below the header and hero;
         // on a short viewport it is not composed until the grid scrolls to it.
-        compose.onNode(hasScrollAction()).performScrollToNode(hasSetTextAction())
+        compose.onNodeWithTag("catalog-grid").performScrollToNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("کرنومتر")
         saveScreenshot("search.png")
         compose.onNode(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).performClick()
