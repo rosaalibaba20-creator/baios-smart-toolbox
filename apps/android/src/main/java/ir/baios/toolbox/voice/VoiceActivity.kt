@@ -564,6 +564,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.privacy.WhyThisMessageActivity::class.java))
                 status = "صفحه «این پیام چرا رسید؟» و کنترل سکوت (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "my_week_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.week.MyWeekActivity::class.java))
+                status = "صفحه هفته من (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
