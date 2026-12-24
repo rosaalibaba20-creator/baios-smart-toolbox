@@ -43,5 +43,6 @@
         <activity android:name=".privacy.WhyThisMessageActivity" android:exported="false"/>
         <activity android:name=".week.MyWeekActivity" android:exported="false"/>
         <activity android:name=".visibility.ShopVisibilityActivity" android:exported="false"/>
+        <activity android:name=".slots.OpenSlotsTodayActivity" android:exported="false"/>
     </application>
 </manifest>
