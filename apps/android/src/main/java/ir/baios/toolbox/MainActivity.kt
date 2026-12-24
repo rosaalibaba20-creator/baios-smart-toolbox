@@ -9,6 +9,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,7 +145,11 @@ class MainActivity : ComponentActivity() {
                         .size(64.dp)
                         .clip(CircleShape)
                         .background(Brush.linearGradient(listOf(Color(0xFFFFDF8A), Color(0xFFEAA92E))))
-                        .clickable {
+                        .semantics { contentDescription = "فرمان صوتی"; role = Role.Button }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = false, radius = 40.dp)
+                        ) {
                             startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                         }
                         .testTag("home-mic"),
@@ -161,7 +173,7 @@ private fun HomeScreen(onOpenTools: () -> Unit, open: (Class<*>) -> Unit) {
     ) {
         Column {
             Text("بایوس", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
-            Text("ابزار هوشمند زندگی و محله", fontSize = 13.sp, color = Color(0xFF7A6A4A))
+            Text("ابزار هوشمند زندگی و محله", fontSize = 13.sp, color = Color(0xFF5C4E33))
         }
         BannerCarousel()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -228,7 +240,9 @@ private fun HomeScreen(onOpenTools: () -> Unit, open: (Class<*>) -> Unit) {
 private fun BannerCarousel() {
     val pagerState = rememberPagerState(pageCount = { homeBanners.size })
     val scope = rememberCoroutineScope()
-    LaunchedEffect(pagerState.currentPage) {
+    var paused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(pagerState.currentPage, paused) {
+        if (paused) return@LaunchedEffect
         delay(3500)
         val next = nextBannerIndex(pagerState.currentPage, homeBanners.size)
         pagerState.animateScrollToPage(next)
@@ -261,20 +275,49 @@ private fun BannerCarousel() {
                 )
             }
         }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = 8.dp)
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.25f))
+                .semantics {
+                    contentDescription = if (paused) "پخش خودکار بنرها" else "توقف ورق خوردن بنرها"
+                    role = Role.Button
+                }
+                .clickable { paused = !paused }
+                .testTag("banner-pause"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (paused) "▶" else "⏸", fontSize = 18.sp, color = Color.White)
+        }
         Row(
-            Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 14.dp),
+            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             homeBanners.indices.forEach { index ->
                 val selected = pagerState.currentPage == index
                 Box(
                     Modifier
-                        .height(8.dp)
-                        .width(if (selected) 22.dp else 8.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(if (selected) Color(0xFFFFD873) else Color.White.copy(alpha = 0.4f))
-                        .clickable { scope.launch { pagerState.animateScrollToPage(index) } }
-                )
+                        .size(48.dp)
+                        .semantics {
+                            contentDescription = "بنر ${index + 1} از ${homeBanners.size}"
+                            role = Role.Button
+                            this.selected = selected
+                        }
+                        .clickable { scope.launch { pagerState.animateScrollToPage(index) } },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .height(8.dp)
+                            .width(if (selected) 22.dp else 8.dp)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (selected) Color(0xFFFFD873) else Color.White.copy(alpha = 0.4f))
+                    )
+                }
             }
         }
     }
@@ -286,6 +329,7 @@ private fun QuickTool(emoji: String, label: String, modifier: Modifier, onClick:
         modifier
             .clip(RoundedCornerShape(22.dp))
             .background(Color.White)
+            .semantics { contentDescription = label; role = Role.Button }
             .clickable { onClick() }
             .padding(vertical = 13.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -307,8 +351,9 @@ private fun HomeCard(
 ) {
     Column(
         modifier
-            .height(132.dp)
+            .height(140.dp)
             .clip(RoundedCornerShape(26.dp))
+            .semantics { contentDescription = title; role = Role.Button }
             .background(Brush.linearGradient(colors))
             .clickable { onClick() }
             .padding(17.dp),
@@ -316,7 +361,7 @@ private fun HomeCard(
     ) {
         Text(emoji, fontSize = 34.sp)
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
-        Text(body, fontSize = 12.sp, color = Color(0xFF52665C), lineHeight = 20.sp)
+        Text(body, fontSize = 12.sp, color = Color(0xFF3E5247), lineHeight = 20.sp)
     }
 }
 
@@ -324,10 +369,12 @@ private fun HomeCard(
 private fun SectionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
+            .height(48.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
+            .semantics { contentDescription = label; role = Role.Button }
             .clickable { onClick() }
-            .padding(vertical = 10.dp, horizontal = 6.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -364,6 +411,11 @@ private fun BottomNav(
             Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(19.dp))
+                .semantics {
+                    contentDescription = "جعبه ابزار"
+                    role = Role.Tab
+                    selected = showTools
+                }
                 .clickable { onTools() }
                 .padding(vertical = 4.dp)
                 .testTag("nav-toolbox"),
@@ -403,6 +455,11 @@ private fun NavItem(
         modifier
             .clip(RoundedCornerShape(19.dp))
             .background(if (selected) Color(0xFFFFD873) else Color.Transparent)
+            .semantics {
+                contentDescription = label
+                role = Role.Tab
+                this.selected = selected
+            }
             .clickable { onClick() }
             .padding(vertical = 7.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
