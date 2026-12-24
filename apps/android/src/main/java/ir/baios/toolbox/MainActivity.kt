@@ -29,6 +29,7 @@ import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.ui.ToolboxRoute
 import ir.baios.toolbox.voice.VoiceActivity
@@ -59,6 +60,27 @@ class MainActivity : ComponentActivity() {
                         .background(Color(0xFF0B3D2E))
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
+                    Button(
+                        onClick = {
+                            startActivity(
+                                Intent(this@MainActivity, ShopReviewsActivity::class.java)
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF114C3A)
+                        )
+                    ) {
+                        Text(
+                            "امتیاز و نظرهای مغازه",
+                            fontSize = 14.sp,
+                            color = Color(0xFFC9A227)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
