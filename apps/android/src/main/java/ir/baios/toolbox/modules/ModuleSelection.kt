@@ -140,6 +140,7 @@ object ModuleStore {
     private const val KEY_LEDGER = "trust-ledger"
     private const val KEY_PROFILE = "consent-profile"
     private const val KEY_REQUEST = "shop-request"
+    private const val KEY_OFFER_ACTIONS = "offer-actions"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -213,6 +214,15 @@ object ModuleStore {
         editor.apply()
     }
 
+    fun offerActions(context: Context): OfferActions =
+        OfferActions.decode(prefs(context).getString(KEY_OFFER_ACTIONS, ""))
+
+    fun saveOfferActions(context: Context, actions: OfferActions) {
+        prefs(context).edit()
+            .putString(KEY_OFFER_ACTIONS, actions.encode())
+            .apply()
+    }
+
     /** Deletes every choice and permission; the ledger keeps one line
      *  saying so, so the user can see the deletion happened. */
     fun deleteAllChoices(
@@ -223,6 +233,7 @@ object ModuleStore {
             .remove(KEY_ENABLED)
             .remove(KEY_PROFILE)
             .remove(KEY_REQUEST)
+            .remove(KEY_OFFER_ACTIONS)
             .putString(
                 KEY_LEDGER,
                 TrustLedger.encode(

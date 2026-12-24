@@ -85,6 +85,7 @@ class ModulesActivity : ComponentActivity() {
         var statusText by remember { mutableStateOf("") }
         // First-use journey (Dat): 0 = closed, 1..3 = steps, 4 = done.
         var journeyStep by remember { mutableStateOf(0) }
+        var offerActions by remember { mutableStateOf(ModuleStore.offerActions(this)) }
         val dateFormat = remember {
             SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US)
         }
@@ -507,7 +508,7 @@ class ModulesActivity : ComponentActivity() {
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
             )
-            val offers = DemoOffers.matching(enabled, savedProfile)
+            val offers = offerActions.visible(DemoOffers.matching(enabled, savedProfile))
             if (offers.isEmpty()) {
                 Text(
                     "پیشنهاد نمایشی مرتبطی نیست. بخشی را روشن کن یا محله و " +
@@ -525,6 +526,69 @@ class ModulesActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text("• " + offer.label(), color = Pearl, fontSize = 15.sp)
+                        if (offer.isAd) {
+                            Text("🏷 تبلیغ", color = Gold, fontSize = 13.sp)
+                        }
+                        if (offer.originalPrice.isNotEmpty()) {
+                            Text(
+                                "قیمت اصلی: " + offer.originalPrice +
+                                    " ← قیمت نهایی: " + offer.finalPrice,
+                                color = Pearl, fontSize = 14.sp,
+                            )
+                        }
+                        if (offer.deadline.isNotEmpty()) {
+                            Text("مهلت: " + offer.deadline, color = Muted, fontSize = 13.sp)
+                        }
+                        if (offer.capacity.isNotEmpty()) {
+                            Text(offer.capacity, color = Muted, fontSize = 13.sp)
+                        }
+                        if (offer.conditions.isNotEmpty()) {
+                            Text(offer.conditions, color = Muted, fontSize = 13.sp)
+                        }
+                        Text(
+                            "چرا این را می‌بینم؟ " + offer.reasonShown(savedProfile),
+                            color = Muted, fontSize = 13.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = {
+                                offerActions = offerActions.toggledSaved(offer.id)
+                                ModuleStore.saveOfferActions(
+                                    this@ModulesActivity, offerActions
+                                )
+                                statusText = if (offer.id in offerActions.saved) {
+                                    "پیشنهاد روی گوشی ذخیره شد."
+                                } else {
+                                    "از ذخیره‌شده‌ها برداشته شد."
+                                }
+                            }) {
+                                Text(
+                                    if (offer.id in offerActions.saved) {
+                                        "ذخیره‌شده ✓"
+                                    } else {
+                                        "ذخیره"
+                                    },
+                                    color = Gold,
+                                )
+                            }
+                            OutlinedButton(onClick = {
+                                offerActions = offerActions.rejectedOffer(offer.id)
+                                ModuleStore.saveOfferActions(
+                                    this@ModulesActivity, offerActions
+                                )
+                                statusText = "کارت رد شد؛ بازگرداندنش پایین همین بخش است."
+                            }) {
+                                Text("رد", color = Gold)
+                            }
+                            OutlinedButton(onClick = {
+                                offerActions = offerActions.seeLess(offer.moduleId)
+                                ModuleStore.saveOfferActions(
+                                    this@ModulesActivity, offerActions
+                                )
+                                statusText = "از این بخش کمتر می‌بینی؛ لغوش پایین همین بخش است."
+                            }) {
+                                Text("کمتر ببینم", color = Gold)
+                            }
+                        }
                         OutlinedButton(onClick = {
                             pendingOffer = offer
                             shareConsent = false
@@ -540,6 +604,38 @@ class ModulesActivity : ComponentActivity() {
                     color = Gold,
                     fontSize = 13.sp,
                 )
+            }
+            if (offerActions.saved.isNotEmpty()) {
+                Text(
+                    "ذخیره‌شده‌ها: " + DemoOffers.all
+                        .filter { it.id in offerActions.saved }
+                        .joinToString("، ") { it.title },
+                    color = Pearl, fontSize = 14.sp,
+                )
+            }
+            if (offerActions.rejected.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        offerActions = offerActions.undoReject()
+                        ModuleStore.saveOfferActions(this@ModulesActivity, offerActions)
+                        statusText = "آخرین رد بازگردانده شد."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("بازگرداندن آخرین رد", color = Gold)
+                }
+            }
+            if (offerActions.seeLessModules.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        offerActions = offerActions.cancelSeeLess()
+                        ModuleStore.saveOfferActions(this@ModulesActivity, offerActions)
+                        statusText = "انتخاب «کمتر ببینم» لغو شد."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("لغو انتخاب «کمتر ببینم»", color = Gold)
+                }
             }
             val pending = pendingOffer
             if (pending != null) {
@@ -642,6 +738,11 @@ class ModulesActivity : ComponentActivity() {
                     Text("لغو اجازه و حذف درخواست فعال", color = Gold)
                 }
             }
+            Text(
+                "گزارش مغازه فقط آمار تجمیعی دوره بسته است؛ ذخیره، رد و " +
+                    "«کمتر ببینم» تو فقط روی گوشی می‌ماند و به مغازه نمی‌رسد.",
+                color = Muted, fontSize = 14.sp,
+            )
             Text("مغازه این‌ها را هرگز نمی‌بیند:", color = Muted, fontSize = 14.sp)
             for (item in ConsentText.shopNeverSees) {
                 Text("• $item", color = Pearl, fontSize = 14.sp)
@@ -655,6 +756,7 @@ class ModulesActivity : ComponentActivity() {
                         draftArea = ""
                         draftInterests = emptySet()
                         shopRequest = null
+                        offerActions = OfferActions()
                         pendingOffer = null
                         shareConsent = false
                         ledger = ModuleStore.ledger(this@ModulesActivity)

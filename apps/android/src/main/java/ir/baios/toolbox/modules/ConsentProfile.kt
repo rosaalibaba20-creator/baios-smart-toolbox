@@ -54,7 +54,24 @@ data class DemoOffer(
     val interest: String,
     val title: String,
     val text: String,
+    val originalPrice: String = "",
+    val finalPrice: String = "",
+    val deadline: String = "",
+    val capacity: String = "",
+    val conditions: String = "",
+    val isAd: Boolean = false,
 ) {
+    /** «چرا این را می‌بینم؟» answered plainly, on the phone. */
+    fun reasonShown(profile: ConsentProfile): String {
+        val section = ModuleCatalog.byId(moduleId)?.title ?: moduleId
+        val parts = mutableListOf("بخش «$section» را خودت روشن کرده‌ای")
+        if (profile.area.isNotEmpty()) parts += "محله انتخابی‌ات $area است"
+        if (interest in profile.interests) {
+            parts += "به «$interest» علاقه نشان داده‌ای"
+        }
+        return parts.joinToString("؛ ") + "."
+    }
+
     fun label(): String {
         val section = ModuleCatalog.byId(moduleId)?.title ?: moduleId
         return "«$section» — نمایشی: $title، $text ($shopName)"
@@ -67,21 +84,28 @@ object DemoOffers {
             "D-101", "shop_discounts", "نان خوب (مغازه فرضی)",
             "محله الف", "خوراک و نان",
             "تخفیف نان تازه", "۱۰٪ تخفیف آزمایشی",
+            "۱۰۰٬۰۰۰ تومان", "۹۰٬۰۰۰ تومان", "تا پایان امروز (نمایشی)",
+            "ظرفیت نمایشی: ۲۰ نفر", "شرایط نمایشی: فقط خرید حضوری", true,
         ),
         DemoOffer(
             "N-201", "news", "نوشین (مغازه فرضی)",
             "محله ب", "خدمات محلی",
             "خبر خدمات جدید", "اطلاعیه آزمایشی",
+            "", "", "بدون مهلت خرید", "", "فقط اطلاع‌رسانی نمایشی", false,
         ),
         DemoOffer(
             "S-301", "auctions", "نوشین (مغازه فرضی)",
             "محله ب", "پوشاک",
             "حراج پوشاک", "حراج آزمایشی",
+            "۵۰۰٬۰۰۰ تومان", "۳۵۰٬۰۰۰ تومان", "تا سه روز دیگر (نمایشی)",
+            "ظرفیت نمایشی: تا پایان موجودی نمونه", "شرایط نمایشی: کالای منتخب", true,
         ),
         DemoOffer(
             "G-401", "group_buying", "نان خوب (مغازه فرضی)",
             "محله الف", "خوراک و نان",
             "خرید گروهی نان", "پیشنهاد آزمایشی",
+            "۱۰۰٬۰۰۰ تومان", "۸۰٬۰۰۰ تومان", "تا فردا شب (نمایشی)",
+            "ظرفیت نمایشی: ۳۰ نفر", "شرایط نمایشی: رسیدن به حد نصاب نمونه", true,
         ),
         DemoOffer(
             "Q-501", "need_announce", "مغازه فرضی محله",
@@ -133,4 +157,55 @@ object ConsentText {
         "سابقه خرید تو",
         "DNA تو؛ نزد بایوس می‌ماند و به مغازه نمی‌رسد",
     )
+}
+
+
+/** Save / reject / see-less choices on offer cards, kept on the phone.
+ *  Rejecting is undoable; «کمتر ببینم» hides that section's cards until
+ *  the user cancels it. None of this ever reaches a shop. */
+data class OfferActions(
+    val saved: Set<String> = emptySet(),
+    val rejected: List<String> = emptyList(),
+    val seeLessModules: Set<String> = emptySet(),
+) {
+    fun encode(): String = listOf(
+        saved.joinToString(","),
+        rejected.joinToString(","),
+        seeLessModules.joinToString(","),
+    ).joinToString("\n")
+
+    fun toggledSaved(offerId: String): OfferActions =
+        copy(saved = if (offerId in saved) saved - offerId else saved + offerId)
+
+    fun rejectedOffer(offerId: String): OfferActions =
+        copy(rejected = listOf(offerId) + rejected.filter { it != offerId })
+
+    fun undoReject(): OfferActions =
+        if (rejected.isEmpty()) this else copy(rejected = rejected.drop(1))
+
+    fun seeLess(moduleId: String): OfferActions =
+        copy(seeLessModules = seeLessModules + moduleId)
+
+    fun cancelSeeLess(): OfferActions = copy(seeLessModules = emptySet())
+
+    /** Cards the user still sees after their own choices. */
+    fun visible(offers: List<DemoOffer>): List<DemoOffer> = offers.filter {
+        it.id !in rejected && it.moduleId !in seeLessModules
+    }
+
+    companion object {
+        fun decode(stored: String?): OfferActions {
+            val lines = stored.orEmpty().lines()
+            fun ids(index: Int): List<String> =
+                lines.getOrNull(index).orEmpty().split(",")
+                    .map { it.trim() }.filter { it.isNotEmpty() }
+            val known = DemoOffers.all.map { it.id }.toSet()
+            return OfferActions(
+                saved = ids(0).filter { it in known }.toSet(),
+                rejected = ids(1).filter { it in known },
+                seeLessModules = ids(2)
+                    .filter { ModuleCatalog.byId(it) != null }.toSet(),
+            )
+        }
+    }
 }

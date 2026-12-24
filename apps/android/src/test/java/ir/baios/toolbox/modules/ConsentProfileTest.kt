@@ -69,4 +69,34 @@ class ConsentProfileTest {
         assertTrue(entries[0].label("2026/12/24 10:00").contains("ذخیره شد"))
         assertTrue(entries[3].label("2026/12/24 10:00").contains("حذف شد"))
     }
+
+    @Test fun offerCardShowsClearPriceReasonAndAdLabel() {
+        val offer = DemoOffers.all.first { it.id == "D-101" }
+        assertTrue(offer.isAd)
+        assertTrue(offer.originalPrice.isNotEmpty())
+        assertTrue(offer.finalPrice.isNotEmpty())
+        assertTrue(offer.deadline.isNotEmpty())
+        assertTrue(offer.capacity.isNotEmpty())
+        assertTrue(offer.conditions.isNotEmpty())
+        val reason = offer.reasonShown(
+            ConsentProfile("محله الف", setOf("خوراک و نان"))
+        )
+        assertTrue(reason.contains("روشن کرده‌ای"))
+        assertTrue(reason.contains("محله الف"))
+    }
+
+    @Test fun saveRejectUndoAndSeeLessStayLocalChoices() {
+        var actions = OfferActions()
+        actions = actions.toggledSaved("D-101")
+        assertEquals(setOf("D-101"), actions.saved)
+        actions = actions.rejectedOffer("D-101")
+        assertTrue(actions.visible(DemoOffers.all).none { it.id == "D-101" })
+        actions = actions.undoReject()
+        assertTrue(actions.visible(DemoOffers.all).any { it.id == "D-101" })
+        actions = actions.seeLess("news")
+        assertTrue(actions.visible(DemoOffers.all).none { it.moduleId == "news" })
+        actions = actions.cancelSeeLess()
+        assertTrue(actions.visible(DemoOffers.all).any { it.moduleId == "news" })
+        assertEquals(actions, OfferActions.decode(actions.encode()))
+    }
 }
