@@ -203,6 +203,9 @@ object VoiceCommandParser {
         if ("انتخاب بخش" in t || "بخش ها" in t || "دفتر اعتماد" in t) {
             return VoiceCommand("modules_show", VoiceRisk.GREEN, t)
         }
+        if ("امروزم را بچین" in t || "امروزم رو بچین" in t || "برنامه امروز" in t) {
+            return VoiceCommand("plan_day_open", VoiceRisk.GREEN, t)
+        }
         if ("تخفیف" in t || "پیشنهاد" in t) return VoiceCommand("offers_show", VoiceRisk.GREEN, t)
         if ("کیف" in t || "عضویت" in t) return VoiceCommand("wallet_show", VoiceRisk.GREEN, t)
         if ("سررسید" in t || "قسط" in t) return VoiceCommand("dues_show", VoiceRisk.GREEN, t)

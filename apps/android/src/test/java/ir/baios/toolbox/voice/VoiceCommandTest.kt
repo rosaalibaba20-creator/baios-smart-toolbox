@@ -102,6 +102,13 @@ class VoiceCommandTest {
             VoiceCommandParser.parse("انتخاب بخش‌ها").risk)
     }
 
+    @Test fun planMyDayOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس امروزم را بچین")
+        assertEquals("plan_day_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("plan_day_open", VoiceCommandParser.parse("برنامه امروز").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

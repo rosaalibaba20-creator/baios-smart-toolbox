@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.ui.ToolboxRoute
 import ir.baios.toolbox.voice.VoiceActivity
 
@@ -52,6 +53,27 @@ class MainActivity : ComponentActivity() {
                         .background(Color(0xFF0B3D2E))
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
+                    Button(
+                        onClick = {
+                            startActivity(
+                                Intent(this@MainActivity, PlanMyDayActivity::class.java)
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                        shape = RoundedCornerShape(23.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF114C3A)
+                        )
+                    ) {
+                        Text(
+                            "امروزم را بچین",
+                            fontSize = 15.sp,
+                            color = Color(0xFFC9A227)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = {
                             startActivity(
