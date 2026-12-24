@@ -16,8 +16,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -63,11 +71,20 @@ class ModulesActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun ModulesScreen(onBack: () -> Unit) {
         var enabled by remember { mutableStateOf(ModuleStore.enabled(this)) }
         var ledger by remember { mutableStateOf(ModuleStore.ledger(this)) }
         var confirmClear by remember { mutableStateOf(false) }
+        var savedProfile by remember { mutableStateOf(ModuleStore.profile(this)) }
+        var draftArea by remember { mutableStateOf(savedProfile.area) }
+        var draftInterests by remember { mutableStateOf(savedProfile.interests) }
+        var shopRequest by remember { mutableStateOf(ModuleStore.shopRequest(this)) }
+        var pendingOffer by remember { mutableStateOf<DemoOffer?>(null) }
+        var shareConsent by remember { mutableStateOf(false) }
+        var confirmDeleteAll by remember { mutableStateOf(false) }
+        var statusText by remember { mutableStateOf("") }
         val dateFormat = remember {
             SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US)
         }
@@ -101,6 +118,124 @@ class ModulesActivity : ComponentActivity() {
                     "انتخاب‌ها فقط روی همین گوشی می‌مانند.",
                 color = Muted,
                 fontSize = 15.sp,
+            )
+
+            // Consent and interests (Dat template, unified): optional
+            // neighbourhood and interests, saved only on this phone.
+            Text(
+                "📍 محله دلخواه (اختیاری)",
+                color = Pearl, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "برای پیشنهادهای نزدیک؛ بدون نشانی و بدون موقعیت دقیق. " +
+                    "محله‌های این نمونه ساختگی‌اند.",
+                color = Muted, fontSize = 14.sp,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = draftArea.isEmpty(),
+                    onClick = { draftArea = "" },
+                    label = { Text("انتخاب نمی‌کنم") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Gold,
+                        selectedLabelColor = DeepGreen,
+                        labelColor = Pearl,
+                    ),
+                )
+                for (area in ConsentCatalog.areas) {
+                    FilterChip(
+                        selected = draftArea == area,
+                        onClick = { draftArea = area },
+                        label = { Text("$area (ساختگی)") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Gold,
+                            selectedLabelColor = DeepGreen,
+                            labelColor = Pearl,
+                        ),
+                    )
+                }
+            }
+            Text(
+                "💛 علاقه‌مندی‌ها (اختیاری)",
+                color = Pearl, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "می‌توانی هیچ موردی را انتخاب نکنی. علاقه‌ها فقط روی گوشی " +
+                    "می‌مانند و به هیچ مغازه‌ای نمی‌رسند.",
+                color = Muted, fontSize = 14.sp,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (interest in ConsentCatalog.interests) {
+                    FilterChip(
+                        selected = interest in draftInterests,
+                        onClick = {
+                            draftInterests = if (interest in draftInterests) {
+                                draftInterests - interest
+                            } else {
+                                draftInterests + interest
+                            }
+                        },
+                        label = { Text(interest) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Gold,
+                            selectedLabelColor = DeepGreen,
+                            labelColor = Pearl,
+                        ),
+                    )
+                }
+            }
+            val draftProfile = ConsentProfile(draftArea, draftInterests)
+            if (draftProfile != savedProfile) {
+                Button(
+                    onClick = {
+                        ModuleStore.saveProfile(this@ModulesActivity, draftProfile)
+                        savedProfile = draftProfile
+                        ledger = ModuleStore.ledger(this@ModulesActivity)
+                        statusText = "انتخاب‌ها ذخیره شد؛ هیچ داده‌ای به مغازه ارسال نشد."
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("ذخیره محله و علاقه‌مندی‌ها", color = DeepGreen)
+                }
+                OutlinedButton(
+                    onClick = {
+                        draftArea = savedProfile.area
+                        draftInterests = savedProfile.interests
+                        statusText = "تغییرات ذخیره نشد."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("انصراف از ویرایش", color = Gold)
+                }
+            }
+            Text(
+                "انتخاب‌های ذخیره‌شده تو: محله " +
+                    (savedProfile.area.ifEmpty { "انتخاب نشده" }) +
+                    "؛ علاقه‌ها " +
+                    (savedProfile.interests.joinToString("، ")
+                        .ifEmpty { "انتخاب نشده" }) +
+                    "؛ بخش‌های روشن " +
+                    (ModuleSelection.enabledModules(enabled)
+                        .joinToString("، ") { it.title }
+                        .ifEmpty { "هیچ‌کدام" }) + ".",
+                color = Pearl, fontSize = 14.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PanelGreen, RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+            )
+            if (statusText.isNotEmpty()) {
+                Text(statusText, color = Gold, fontSize = 14.sp)
+            }
+            Text(
+                "🔑 چهار کلید اصلی رضایت و دو بخش دیگر",
+                color = Pearl, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "تخفیف، خبر، حراج و خرید گروهی چهار کلید مستقل‌اند؛ " +
+                    "اعلام نیاز و آموزش هم جدا روشن و خاموش می‌شوند.",
+                color = Muted, fontSize = 14.sp,
             )
 
             for (module in ModuleCatalog.modules) {
@@ -155,31 +290,178 @@ class ModulesActivity : ComponentActivity() {
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
             )
-            val offers = ModuleSelection.demoOffers(enabled)
+            val offers = DemoOffers.matching(enabled, savedProfile)
             if (offers.isEmpty()) {
                 Text(
-                    "هنوز هیچ بخشی را روشن نکرده‌ای، پس هیچ پیشنهادی هم دیده نمی‌شود. " +
-                        "هر بخشی را که روشن کنی، نمونه نمایشی همان بخش این‌جا می‌آید.",
+                    "پیشنهاد نمایشی مرتبطی نیست. بخشی را روشن کن یا محله و " +
+                        "علاقه‌مندی‌ها را تغییر بده؛ تطبیق فقط روی همین گوشی انجام می‌شود.",
                     color = Muted,
                     fontSize = 15.sp,
                 )
             } else {
                 for (offer in offers) {
-                    Text(
-                        "• $offer",
-                        color = Pearl,
-                        fontSize = 15.sp,
-                        modifier = Modifier
+                    Column(
+                        Modifier
                             .fillMaxWidth()
                             .background(PanelGreen, RoundedCornerShape(12.dp))
                             .padding(12.dp),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("• " + offer.label(), color = Pearl, fontSize = 15.sp)
+                        OutlinedButton(onClick = {
+                            pendingOffer = offer
+                            shareConsent = false
+                            statusText = "پیش‌نمایش درخواست؛ هنوز هیچ داده‌ای ارسال نشده است."
+                        }) {
+                            Text("بررسی درخواست جزئیات", color = Gold)
+                        }
+                    }
                 }
                 Text(
-                    "این‌ها فقط نمونه نمایشی‌اند و پیشنهاد واقعی نیستند.",
+                    "این‌ها فقط نمونه نمایشی‌اند و پیشنهاد واقعی نیستند. " +
+                        "مغازه نمی‌داند چرا این پیشنهاد را دیده‌ای.",
                     color = Gold,
                     fontSize = 13.sp,
                 )
+            }
+            val pending = pendingOffer
+            if (pending != null) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Gold, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "اجازه جداگانه برای همین درخواست",
+                        color = Pearl, fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "فقط اگر تأیید کنی، همین متن به " + pending.shopName +
+                            " می‌رسد (شبیه‌سازی؛ ارسال واقعی نیست):",
+                        color = Muted, fontSize = 14.sp,
+                    )
+                    Text(
+                        ShopRequest(pending.id, pending.shopName).shopPayload(),
+                        color = Pearl, fontSize = 14.sp,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = shareConsent,
+                            onCheckedChange = { shareConsent = it },
+                            colors = CheckboxDefaults.colors(checkedColor = Gold),
+                        )
+                        Text(
+                            "موافقم فقط شناسه این پیشنهاد و پیام درخواست به مغازه نام‌برده برسد.",
+                            color = Pearl, fontSize = 14.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            val request = ShopRequest(pending.id, pending.shopName)
+                            ModuleStore.saveShopRequest(this@ModulesActivity, request)
+                            shopRequest = request
+                            ledger = ModuleStore.ledger(this@ModulesActivity)
+                            pendingOffer = null
+                            shareConsent = false
+                            statusText = "فقط درخواست مشخص‌شده شبیه‌سازی شد؛ ارسال واقعی انجام نشد."
+                        },
+                        enabled = shareConsent,
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("تأیید ارسال آزمایشی", color = DeepGreen)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            pendingOffer = null
+                            shareConsent = false
+                            statusText = "درخواست ارسال نشد."
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("انصراف", color = Gold)
+                    }
+                }
+            }
+
+            // Exactly what a shop sees and never sees.
+            Text(
+                "🔐 مغازه چه می‌بیند و چه نمی‌بیند؟",
+                color = Pearl, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            )
+            val activeRequest = shopRequest
+            if (activeRequest == null) {
+                Text(
+                    "مغازه الان هیچ اطلاعاتی از تو نمی‌بیند.",
+                    color = Pearl, fontSize = 15.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(PanelGreen, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                )
+            } else {
+                Text(
+                    "مغازه فقط این را می‌بیند: " + activeRequest.shopPayload() +
+                        " (گیرنده: " + activeRequest.shopName + ")",
+                    color = Pearl, fontSize = 15.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(PanelGreen, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                )
+                OutlinedButton(
+                    onClick = {
+                        ModuleStore.saveShopRequest(this@ModulesActivity, null)
+                        shopRequest = null
+                        ledger = ModuleStore.ledger(this@ModulesActivity)
+                        statusText = "اجازه لغو و درخواست فعال نمونه حذف شد."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("لغو اجازه و حذف درخواست فعال", color = Gold)
+                }
+            }
+            Text("مغازه این‌ها را هرگز نمی‌بیند:", color = Muted, fontSize = 14.sp)
+            for (item in ConsentText.shopNeverSees) {
+                Text("• $item", color = Pearl, fontSize = 14.sp)
+            }
+            if (confirmDeleteAll) {
+                Button(
+                    onClick = {
+                        ModuleStore.deleteAllChoices(this@ModulesActivity)
+                        enabled = emptySet()
+                        savedProfile = ConsentProfile()
+                        draftArea = ""
+                        draftInterests = emptySet()
+                        shopRequest = null
+                        pendingOffer = null
+                        shareConsent = false
+                        ledger = ModuleStore.ledger(this@ModulesActivity)
+                        confirmDeleteAll = false
+                        statusText = "همه انتخاب‌ها و اجازه‌های فعال حذف شدند."
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("مطمئنم؛ همه انتخاب‌ها حذف شود", color = DeepGreen)
+                }
+                OutlinedButton(
+                    onClick = { confirmDeleteAll = false },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("نه، نگهش دار", color = Gold)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { confirmDeleteAll = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("حذف همه انتخاب‌ها", color = Gold)
+                }
             }
 
             Spacer(Modifier.height(4.dp))

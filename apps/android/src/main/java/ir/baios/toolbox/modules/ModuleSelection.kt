@@ -90,17 +90,29 @@ data class LedgerEntry(val atMillis: Long, val moduleId: String, val on: Boolean
     fun encode(): String = "$atMillis|$moduleId|${if (on) "on" else "off"}"
 
     fun label(dateText: String): String {
+        val event = EVENT_TITLES[moduleId]
+        if (event != null) return "$dateText — $event"
         val title = ModuleCatalog.byId(moduleId)?.title ?: moduleId
         val state = if (on) "روشن شد" else "خاموش شد"
         return "$dateText — «$title» $state"
     }
 
     companion object {
+        /** Consent events recorded beside the section switches. */
+        val EVENT_TITLES: Map<String, String> = mapOf(
+            "profile_saved" to "محله و علاقه‌مندی‌ها ذخیره شد",
+            "profile_deleted" to "همه انتخاب‌ها حذف شد",
+            "request_sent" to "درخواست مشخص به مغازه فرضی تأیید شد (نمایشی)",
+            "request_revoked" to "اجازه درخواست لغو شد",
+        )
+
         fun decode(line: String): LedgerEntry? {
             val parts = line.split("|")
             if (parts.size != 3) return null
             val at = parts[0].toLongOrNull() ?: return null
-            if (ModuleCatalog.byId(parts[1]) == null) return null
+            if (ModuleCatalog.byId(parts[1]) == null &&
+                parts[1] !in EVENT_TITLES
+            ) return null
             if (parts[2] != "on" && parts[2] != "off") return null
             return LedgerEntry(at, parts[1], parts[2] == "on")
         }
@@ -126,6 +138,8 @@ object ModuleStore {
     private const val PREFS = "baios-modules"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_LEDGER = "trust-ledger"
+    private const val KEY_PROFILE = "consent-profile"
+    private const val KEY_REQUEST = "shop-request"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -156,5 +170,65 @@ object ModuleStore {
 
     fun clearLedger(context: Context) {
         prefs(context).edit().remove(KEY_LEDGER).apply()
+    }
+
+    fun profile(context: Context): ConsentProfile =
+        ConsentProfile.decode(prefs(context).getString(KEY_PROFILE, ""))
+
+    /** Saves neighbourhood and interests on the phone and logs it. */
+    fun saveProfile(
+        context: Context,
+        profile: ConsentProfile,
+        nowMillis: Long = System.currentTimeMillis(),
+    ) {
+        val entries = TrustLedger.appended(
+            ledger(context), LedgerEntry(nowMillis, "profile_saved", true)
+        )
+        prefs(context).edit()
+            .putString(KEY_PROFILE, profile.encode())
+            .putString(KEY_LEDGER, TrustLedger.encode(entries))
+            .apply()
+    }
+
+    fun shopRequest(context: Context): ShopRequest? =
+        ShopRequest.decode(prefs(context).getString(KEY_REQUEST, ""))
+
+    /** Records the one explicitly confirmed demo request and logs it. */
+    fun saveShopRequest(
+        context: Context,
+        request: ShopRequest?,
+        nowMillis: Long = System.currentTimeMillis(),
+    ) {
+        val event = if (request != null) "request_sent" else "request_revoked"
+        val entries = TrustLedger.appended(
+            ledger(context), LedgerEntry(nowMillis, event, request != null)
+        )
+        val editor = prefs(context).edit()
+            .putString(KEY_LEDGER, TrustLedger.encode(entries))
+        if (request != null) {
+            editor.putString(KEY_REQUEST, request.encode())
+        } else {
+            editor.remove(KEY_REQUEST)
+        }
+        editor.apply()
+    }
+
+    /** Deletes every choice and permission; the ledger keeps one line
+     *  saying so, so the user can see the deletion happened. */
+    fun deleteAllChoices(
+        context: Context,
+        nowMillis: Long = System.currentTimeMillis(),
+    ) {
+        prefs(context).edit()
+            .remove(KEY_ENABLED)
+            .remove(KEY_PROFILE)
+            .remove(KEY_REQUEST)
+            .putString(
+                KEY_LEDGER,
+                TrustLedger.encode(
+                    listOf(LedgerEntry(nowMillis, "profile_deleted", false))
+                ),
+            )
+            .apply()
     }
 }
