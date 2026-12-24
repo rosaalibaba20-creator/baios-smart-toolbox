@@ -131,6 +131,9 @@ object VoiceCommandParser {
         if ("بلیت ظرفیت" in t || "بلیط ظرفیت" in t || "ظرفیت زنده" in t) {
             return VoiceCommand("capacity_ticket_open", VoiceRisk.GREEN, t)
         }
+        if ("مغازه های مکمل" in t || "مغازه مکمل" in t || "فروشگاه های مکمل" in t) {
+            return VoiceCommand("partner_shops_open", VoiceRisk.GREEN, t)
+        }
         if ("چرا این پیام" in t || "این پیام چرا" in t || "کنترل سکوت" in t) {
             return VoiceCommand("why_message_open", VoiceRisk.GREEN, t)
         }
