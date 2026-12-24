@@ -67,9 +67,9 @@ class PracticalToolTest {
         compose.onNode(hasSetTextAction()).performTextInput("کرنومتر")
         compose.onNodeWithContentDescription("افزودن به علاقه‌مندی‌ها").performClick()
         compose.onNodeWithText("علاقه‌مندی‌ها").performClick()
-        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).onFirst().performClick()
+        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction())[0].performClick()
         compose.onNodeWithContentDescription("بازگشت به جعبه‌ابزار").performClick()
         compose.onNodeWithText("اخیر").performClick()
-        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).onFirst().assertIsDisplayed()
+        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction())[0].assertIsDisplayed()
     }
 }

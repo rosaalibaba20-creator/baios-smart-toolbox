@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodes
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -29,11 +28,11 @@ class CatalogNavigationTest {
         saveScreenshot("home.png")
         compose.onNode(hasSetTextAction()).performTextInput("کرنومتر")
         saveScreenshot("search.png")
-        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).onFirst().performClick()
+        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction())[0].performClick()
         compose.onNodeWithText("راهنمای استفاده").assertIsDisplayed()
         saveScreenshot("stopwatch.png")
         compose.onNodeWithContentDescription("بازگشت به جعبه‌ابزار").performClick()
-        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction()).onFirst().assertIsDisplayed()
+        compose.onAllNodes(hasText("کرنومتر") and hasClickAction() and !hasSetTextAction())[0].assertIsDisplayed()
     }
     private fun saveScreenshot(name:String){
         compose.waitForIdle()
