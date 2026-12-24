@@ -104,6 +104,7 @@ data class LedgerEntry(val atMillis: Long, val moduleId: String, val on: Boolean
             "profile_deleted" to "همه انتخاب‌ها حذف شد",
             "request_sent" to "درخواست مشخص به مغازه فرضی تأیید شد (نمایشی)",
             "request_revoked" to "اجازه درخواست لغو شد",
+            "all_off" to "همه بخش‌ها با یک لمس خاموش شد",
         )
 
         fun decode(line: String): LedgerEntry? {
@@ -221,6 +222,21 @@ object ModuleStore {
         prefs(context).edit()
             .putString(KEY_OFFER_ACTIONS, actions.encode())
             .apply()
+    }
+
+    /** One-tap silence: every section off, recorded in the ledger. */
+    fun switchAllOff(
+        context: Context,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): Set<String> {
+        val entries = TrustLedger.appended(
+            ledger(context), LedgerEntry(nowMillis, "all_off", false)
+        )
+        prefs(context).edit()
+            .remove(KEY_ENABLED)
+            .putString(KEY_LEDGER, TrustLedger.encode(entries))
+            .apply()
+        return emptySet()
     }
 
     /** Deletes every choice and permission; the ledger keeps one line

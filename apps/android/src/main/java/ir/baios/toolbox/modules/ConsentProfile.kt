@@ -209,3 +209,50 @@ data class OfferActions(
         }
     }
 }
+
+/** Message and silence rule (Dat proposal, demo only): the numbers are
+ *  a proposal and need the owner's approval before any pilot. Shown in
+ *  the app as a clearly labelled demo rule; no real message is sent.
+ *  More money never bypasses the cap. */
+object MessageSilenceRule {
+    const val MAX_PER_DAY = 2
+    const val MAX_PER_WEEK = 5
+    const val QUIET_FROM_HOUR = 21
+    const val QUIET_TO_HOUR = 9
+    const val REJECTS_TO_REDUCE = 3
+    const val REDUCED_PER_WEEK = 1
+
+    fun isQuietHour(hour: Int): Boolean =
+        hour >= QUIET_FROM_HOUR || hour < QUIET_TO_HOUR
+
+    /** Weekly cap for one offer type after repeated different rejects. */
+    fun weeklyCapForType(distinctRejects: Int): Int =
+        if (distinctRejects >= REJECTS_TO_REDUCE) REDUCED_PER_WEEK
+        else MAX_PER_WEEK
+
+    fun maySend(
+        hour: Int,
+        sentLast24h: Int,
+        sentLast7d: Int,
+        sentTypeLast7d: Int,
+        distinctRejectsOfType: Int,
+        allOff: Boolean,
+    ): Boolean {
+        if (allOff) return false
+        if (isQuietHour(hour)) return false
+        if (sentLast24h >= MAX_PER_DAY) return false
+        if (sentLast7d >= MAX_PER_WEEK) return false
+        if (sentTypeLast7d >= weeklyCapForType(distinctRejectsOfType)) {
+            return false
+        }
+        return true
+    }
+
+    val demoLines: List<String> = listOf(
+        "حداکثر ۲ پیام در ۲۴ ساعت و ۵ پیام در ۷ روز، مجموع همه مغازه‌ها",
+        "سکوت شبانه از ساعت ۲۱ تا ۹ صبح؛ در این ساعت‌ها پیامی نمی‌آید",
+        "سه رد متفاوت از یک نوع پیشنهاد، سقف همان نوع را به یک پیام در هفته کم می‌کند",
+        "خاموشی همه پیام‌ها با یک لمس و ثبت در دفتر اعتماد",
+        "پول بیشتر مغازه سقف پیام را دور نمی‌زند",
+    )
+}

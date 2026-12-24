@@ -701,6 +701,33 @@ class ModulesActivity : ComponentActivity() {
                 }
             }
 
+            // Message and silence rule: demo numbers, owner approval
+            // is still needed before any pilot.
+            Text(
+                "🔕 قانون پیام و سکوت (نمایشی)",
+                color = Pearl, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "این عددها پیشنهادی‌اند و پیش از پایلوت به تأیید مالک " +
+                    "نیاز دارند؛ الان فقط قانون نمایشی‌اند و پیام واقعی " +
+                    "در کار نیست.",
+                color = Gold, fontSize = 14.sp,
+            )
+            for (line in MessageSilenceRule.demoLines) {
+                Text("• $line", color = Pearl, fontSize = 14.sp)
+            }
+            Button(
+                onClick = {
+                    enabled = ModuleStore.switchAllOff(this@ModulesActivity)
+                    ledger = ModuleStore.ledger(this@ModulesActivity)
+                    statusText = "همه بخش‌ها خاموش شد و در دفتر اعتماد ثبت شد."
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("خاموشی همه با یک لمس", color = DeepGreen)
+            }
+
             // Exactly what a shop sees and never sees.
             Text(
                 "🔐 مغازه چه می‌بیند و چه نمی‌بیند؟",

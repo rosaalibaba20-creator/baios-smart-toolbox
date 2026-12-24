@@ -99,4 +99,30 @@ class ConsentProfileTest {
         assertTrue(actions.visible(DemoOffers.all).any { it.moduleId == "news" })
         assertEquals(actions, OfferActions.decode(actions.encode()))
     }
+
+    @Test fun messageSilenceDemoRuleCapsAndQuietHours() {
+        assertTrue(MessageSilenceRule.isQuietHour(21))
+        assertTrue(MessageSilenceRule.isQuietHour(8))
+        assertFalse(MessageSilenceRule.isQuietHour(12))
+        assertFalse(
+            MessageSilenceRule.maySend(12, 2, 2, 0, 0, allOff = false)
+        )
+        assertFalse(
+            MessageSilenceRule.maySend(12, 0, 5, 0, 0, allOff = false)
+        )
+        assertFalse(
+            MessageSilenceRule.maySend(22, 0, 0, 0, 0, allOff = false)
+        )
+        assertFalse(
+            MessageSilenceRule.maySend(12, 0, 0, 0, 0, allOff = true)
+        )
+        assertTrue(
+            MessageSilenceRule.maySend(12, 1, 4, 0, 0, allOff = false)
+        )
+        // Three different rejects cut that type to one message a week.
+        assertEquals(1, MessageSilenceRule.weeklyCapForType(3))
+        assertFalse(
+            MessageSilenceRule.maySend(12, 0, 1, 1, 3, allOff = false)
+        )
+    }
 }
