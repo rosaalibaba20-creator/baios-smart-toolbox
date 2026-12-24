@@ -579,6 +579,26 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.slots.OpenSlotsTodayActivity::class.java))
                 status = "صفحه ظرفیت خالی امروز (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "neighbor_baskets_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.baskets.NeighborBasketsActivity::class.java))
+                status = "صفحه سبد همسایه‌ها (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "partner_shops_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.partners.PartnerShopsActivity::class.java))
+                status = "صفحه مغازه‌های مکمل (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "shopping_goal_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.goals.ShoppingGoalActivity::class.java))
+                status = "صفحه هدف خرید (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "discover_new_shop_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.discover.DiscoverNewShopActivity::class.java))
+                status = "صفحه کشف مغازه تازه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))

@@ -176,6 +176,32 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.GREEN, cmd.risk)
         assertEquals("open_slots_open", VoiceCommandParser.parse("ظرفیت خالی امروز").action)
     }
+    @Test fun neighborBasketsOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس سبد همسایه‌ها")
+        assertEquals("neighbor_baskets_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("neighbor_baskets_open", VoiceCommandParser.parse("بایوس سبد همسایه").action)
+    }
+    @Test fun partnerShopsOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس مغازه‌های مکمل")
+        assertEquals("partner_shops_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("partner_shops_open", VoiceCommandParser.parse("مغازه مکمل").action)
+    }
+    @Test fun shoppingGoalOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس هدف خرید")
+        assertEquals("shopping_goal_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        // Existing goal commands remain unchanged.
+        assertEquals("goals_show", VoiceCommandParser.parse("هدف‌هایم را نشان بده").action)
+        assertEquals("goal_add", VoiceCommandParser.parse("هدفم ورزش روزانه است").action)
+    }
+    @Test fun discoverNewShopOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس مغازه تازه")
+        assertEquals("discover_new_shop_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("discover_new_shop_open", VoiceCommandParser.parse("کشف مغازه تازه").action)
+    }
 
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
