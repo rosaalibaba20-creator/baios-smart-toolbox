@@ -40,5 +40,6 @@
         <activity android:name=".trust.TrustReceiptsActivity" android:exported="false"/>
         <activity android:name=".trust.NeighborhoodMapActivity" android:exported="false"/>
         <activity android:name=".tickets.CapacityTicketActivity" android:exported="false"/>
+        <activity android:name=".slots.OpenSlotsTodayActivity" android:exported="false"/>
     </application>
 </manifest>
