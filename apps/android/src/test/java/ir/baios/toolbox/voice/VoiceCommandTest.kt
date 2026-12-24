@@ -159,6 +159,15 @@ class VoiceCommandTest {
         assertEquals("why_message_open", VoiceCommandParser.parse("کنترل سکوت").action)
     }
 
+    @Test fun shoppingGoalOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس هدف خرید")
+        assertEquals("shopping_goal_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        // Existing goal commands remain unchanged.
+        assertEquals("goals_show", VoiceCommandParser.parse("هدف‌هایم را نشان بده").action)
+        assertEquals("goal_add", VoiceCommandParser.parse("هدفم ورزش روزانه است").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

@@ -559,6 +559,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.tickets.CapacityTicketActivity::class.java))
                 status = "صفحه بلیت ظرفیت زنده (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "shopping_goal_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.goals.ShoppingGoalActivity::class.java))
+                status = "صفحه هدف خرید (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "why_message_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.privacy.WhyThisMessageActivity::class.java))

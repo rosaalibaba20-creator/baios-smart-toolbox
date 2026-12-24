@@ -161,6 +161,9 @@ object VoiceCommandParser {
         if (Regex("(آهنگ|موسیقی).*(ادامه|پخش کن|بزن)").containsMatchIn(t)) return VoiceCommand("music_play", VoiceRisk.GREEN, t)
         if (Regex("(آهنگ|موسیقی).*(قطع|توقف|نگه دار)").containsMatchIn(t)) return VoiceCommand("music_pause", VoiceRisk.GREEN, t)
         // Green: goals, tasks, saved addresses, selected shortcuts.
+        if ("هدف خرید" in t) {
+            return VoiceCommand("shopping_goal_open", VoiceRisk.GREEN, t)
+        }
         if ("هدفم" in t || "هدف اضافه" in t || "هدف بنویس" in t) {
             return VoiceCommand("goal_add", VoiceRisk.GREEN, t,
                 body = after(t, "هدفم اینه", "هدفم", "هدف اضافه کن", "هدف بنویس").trim())
