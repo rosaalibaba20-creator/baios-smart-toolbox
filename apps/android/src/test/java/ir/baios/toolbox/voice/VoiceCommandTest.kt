@@ -158,6 +158,12 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.GREEN, cmd.risk)
         assertEquals("why_message_open", VoiceCommandParser.parse("کنترل سکوت").action)
     }
+    @Test fun myWeekOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس هفته من")
+        assertEquals("my_week_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("my_week_open", VoiceCommandParser.parse("خلاصه هفته").action)
+    }
 
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
