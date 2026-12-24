@@ -42,5 +42,6 @@
         <activity android:name=".tickets.CapacityTicketActivity" android:exported="false"/>
         <activity android:name=".privacy.WhyThisMessageActivity" android:exported="false"/>
         <activity android:name=".week.MyWeekActivity" android:exported="false"/>
+        <activity android:name=".discover.DiscoverNewShopActivity" android:exported="false"/>
     </application>
 </manifest>

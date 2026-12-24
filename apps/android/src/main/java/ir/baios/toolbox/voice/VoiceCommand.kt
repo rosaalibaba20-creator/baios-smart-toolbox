@@ -137,6 +137,9 @@ object VoiceCommandParser {
         if ("هفته من" in t || "گزارش هفته" in t || "خلاصه هفته" in t) {
             return VoiceCommand("my_week_open", VoiceRisk.GREEN, t)
         }
+        if ("مغازه تازه" in t || "کشف مغازه" in t) {
+            return VoiceCommand("discover_new_shop_open", VoiceRisk.GREEN, t)
+        }
         if ("نقشه" in t || "مسیر" in t || "چطور برم" in t) {
             val q = after(t, "نقشه", "مسیر", "چطور برم به", "چطور برم")
                 .removeSuffix("را نشان بده").removeSuffix("را").trim()
