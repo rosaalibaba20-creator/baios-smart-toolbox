@@ -221,6 +221,7 @@ class VoiceCommandTest {
         val genericOrder = VoiceCommandParser.parse("سفارش نان")
         assertEquals("order_prepare", genericOrder.action)
         assertEquals(VoiceRisk.YELLOW, genericOrder.risk)
+    }
     @Test fun neighborMarketOpensByVoice() {
         val cmd = VoiceCommandParser.parse("بایوس بازارچه همسایه")
         assertEquals("neighbor_market_open", cmd.action)
@@ -250,6 +251,15 @@ class VoiceCommandTest {
         // Existing commands remain unchanged.
         assertEquals("neighbor_service_open", VoiceCommandParser.parse("بایوس خدمت همسایه").action)
         assertEquals("order_queue_open", VoiceCommandParser.parse("بایوس صف سفارش").action)
+    }
+    @Test fun carpoolOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس همسفری محله")
+        assertEquals("carpool_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("carpool_open", VoiceCommandParser.parse("همسفری").action)
+        // Existing commands remain unchanged.
+        assertEquals("lost_found_open", VoiceCommandParser.parse("بایوس گمشده محله").action)
+        assertEquals("neighbor_market_open", VoiceCommandParser.parse("بایوس بازارچه همسایه").action)
     }
 
     @Test fun unknownIsNotGuessed() {
