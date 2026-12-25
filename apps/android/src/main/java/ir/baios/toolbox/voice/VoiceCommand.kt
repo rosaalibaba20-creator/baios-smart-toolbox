@@ -225,6 +225,15 @@ object VoiceCommandParser {
         if ("مغازه تازه" in t || "کشف مغازه" in t) {
             return VoiceCommand("discover_new_shop_open", VoiceRisk.GREEN, t)
         }
+        if ("منظومه" in t || "دنیای زندگی" in t || "گزارش شبانه" in t) {
+            return VoiceCommand("life_orbit_open", VoiceRisk.GREEN, t)
+        }
+        if ("اوقات شرعی" in t || "اذان" in t) {
+            return VoiceCommand("prayer_times_open", VoiceRisk.GREEN, t)
+        }
+        if ("ماژول ها" in t || "ماژولها" in t) {
+            return VoiceCommand("life_modules_open", VoiceRisk.GREEN, t)
+        }
         if ("حافظه دوم" in t) {
             return VoiceCommand("second_memory_open", VoiceRisk.GREEN, t)
         }

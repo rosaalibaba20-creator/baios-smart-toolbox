@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
+import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
@@ -386,6 +387,26 @@ private fun HomeScreen(
                 open = open
             )
         } else {
+            // «دنیای زندگی من» restored: منظومه، دستیار صوتی، ماژول‌ها،
+            // گزارش شبانه، تقویم و اوقات شرعی — nothing else removed.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF101E8F), Color(0xFF0E7490))))
+                    .semantics { contentDescription = "دنیای زندگی من"; role = Role.Button }
+                    .clickable { open(LifeOrbitActivity::class.java) }
+                    .padding(20.dp)
+                    .testTag("home-life-orbit")
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("🪐 دنیای زندگی من", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(
+                        "منظومه زندگی با دستیار صوتی در قلب آن؛ ۱۰ حوزه، ماژول‌ها، گزارش شبانه، تقویم و اوقات شرعی همدان",
+                        fontSize = 13.sp, color = Color(0xFFCFFAFE), lineHeight = 22.sp
+                    )
+                }
+            }
             BannerCarousel()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTool("🔦", "چراغ‌قوه", Modifier.weight(1f)) { open(VoiceActivity::class.java) }

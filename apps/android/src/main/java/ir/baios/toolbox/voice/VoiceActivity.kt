@@ -673,6 +673,33 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.roomcalendar.RoomCalendarActivity::class.java))
                 status = "صفحه تقویم شمسی باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "life_orbit_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java))
+                status = "صفحه «دنیای زندگی من» و منظومه باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "prayer_times_open" -> {
+                endSession(speak = false)
+                startActivity(
+                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                        .putExtra(
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_PAGE,
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.PAGE_CALENDAR
+                        )
+                )
+                status = "صفحه تقویم و اوقات شرعی همدان باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_modules_open" -> {
+                endSession(speak = false)
+                startActivity(
+                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                        .putExtra(
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_PAGE,
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.PAGE_MODULES
+                        )
+                )
+                status = "صفحه ماژول‌های زندگی باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "second_memory_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
