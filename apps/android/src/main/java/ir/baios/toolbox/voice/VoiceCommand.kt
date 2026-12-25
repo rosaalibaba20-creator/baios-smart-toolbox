@@ -91,6 +91,9 @@ object VoiceCommandParser {
             return VoiceCommand("call_prepare", VoiceRisk.YELLOW, t,
                 target = after(t, "تماس بگیر با", "زنگ بزن به", "با", "به"))
         }
+        if ("صف سفارش" in t || "صف سفارشات" in t) {
+            return VoiceCommand("order_queue_open", VoiceRisk.GREEN, t)
+        }
         if ("سفارش" in t || "رزرو" in t) return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t)
         if ("لامپ" in t) return VoiceCommand("lamp", VoiceRisk.YELLOW, t)
         if ("کارت ویزیت" in t) {
