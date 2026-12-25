@@ -1,5 +1,7 @@
 package ir.baios.toolbox.baskets
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -41,11 +43,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val BaskBg = Color(0xFF0B3D2E)
-private val BaskCard = Color(0xFF114C3A)
-private val BaskDeep = Color(0xFF082E22)
-private val BaskGold = Color(0xFFC9A227)
-private val BaskSoftText = Color(0xFFD5E6DF)
+private val BaskBg = Color(0xFF1A1015)
+private val BaskCard = Color(0xE6271D21)
+private val BaskDeep = Color(0xCC150B10)
+private val BaskGold = Color(0xFFB8E933)
+private val BaskSoftText = Color(0xFFF1DDE4)
 private val BaskWarn = Color(0xFFFFD180)
 
 class NeighborBasketsActivity : ComponentActivity() {
@@ -56,7 +58,7 @@ class NeighborBasketsActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 NeighborBasketsScreen(
                     context = this,
                     onBack = { finish() }
@@ -76,7 +78,7 @@ private fun NeighborBasketsScreen(
     var pendingLeave by remember { mutableStateOf<NeighborBasket?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = BaskBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -198,7 +200,7 @@ private fun NeighborBasketsScreen(
                             )
                             LinearProgressIndicator(
                                 progress = { progress },
-                                color = if (count >= basket.capacity) Color(0xFF9EE6B8) else BaskGold,
+                                color = if (count >= basket.capacity) Color(0xFFE5FFA4) else BaskGold,
                                 trackColor = BaskDeep,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -211,7 +213,7 @@ private fun NeighborBasketsScreen(
                                 Text(
                                     "شما به‌صورت نمایشی در این سبد هستید (فقط روی گوشی).",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF9EE6B8),
+                                    color = Color(0xFFE5FFA4),
                                     fontWeight = FontWeight.Medium
                                 )
                                 OutlinedButton(

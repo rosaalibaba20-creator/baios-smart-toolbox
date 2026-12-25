@@ -1,5 +1,7 @@
 package ir.baios.toolbox.calendar
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -44,13 +46,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val CalBg = Color(0xFF0B3D2E)
-private val CalCard = Color(0xFF114C3A)
-private val CalDeep = Color(0xFF082E22)
-private val CalGold = Color(0xFFC9A227)
-private val CalSoftText = Color(0xFFD5E6DF)
+private val CalBg = Color(0xFF1A1015)
+private val CalCard = Color(0xE6271D21)
+private val CalDeep = Color(0xCC150B10)
+private val CalGold = Color(0xFFB8E933)
+private val CalSoftText = Color(0xFFF1DDE4)
 private val CalWarn = Color(0xFFFFD180)
-private val CalSaved = Color(0xFF9EE6B8)
+private val CalSaved = Color(0xFFE5FFA4)
 
 /**
  * Local demo screen for «تقویم زنده محله» using the Solar Hijri (شمسی) calendar.
@@ -65,7 +67,7 @@ class NeighborhoodCalendarActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 NeighborhoodCalendarScreen(
                     context = this,
                     onBack = { finish() }
@@ -97,7 +99,7 @@ private fun NeighborhoodCalendarScreen(
         )
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = CalBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

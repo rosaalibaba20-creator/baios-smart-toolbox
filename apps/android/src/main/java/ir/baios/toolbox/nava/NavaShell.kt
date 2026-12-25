@@ -1,6 +1,25 @@
 package ir.baios.toolbox.nava
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -135,4 +154,114 @@ fun Modifier.navaInset(cornerDp: Int = 20): Modifier {
             )
         )
         .border(1.dp, Nava.OnSurface.copy(alpha = 0.10f), shape)
+}
+
+
+/**
+ * Shared glass + soft-neumorphism system for every screen (rosa's prompt,
+ * 2026-12-25): dusk bokeh backdrop, translucent smoky-plum glass panels with
+ * a bright top rim, recessed input wells, raised chips, and phosphor lime
+ * reserved for voice and active states. Mounted on the existing logic of
+ * each screen; no destination, handler or stored data changes.
+ */
+private val glassColors = darkColorScheme(
+    primary = Nava.PrimaryContainer,
+    onPrimary = Nava.OnPrimaryContainer,
+    primaryContainer = Nava.PrimaryContainer,
+    onPrimaryContainer = Nava.OnPrimaryContainer,
+    secondary = Nava.Secondary,
+    onSecondary = Color(0xFF4A2622),
+    secondaryContainer = Nava.SurfaceHigh,
+    onSecondaryContainer = Nava.OnSurface,
+    tertiary = Nava.Primary,
+    onTertiary = Nava.OnPrimaryContainer,
+    background = Nava.Background,
+    onBackground = Nava.OnSurface,
+    surface = Nava.SurfaceContainer.copy(alpha = 0.82f),
+    onSurface = Nava.OnSurface,
+    surfaceVariant = Nava.SurfaceHigh.copy(alpha = 0.82f),
+    onSurfaceVariant = Nava.OnSurfaceVariant,
+    outline = Nava.OnSurface.copy(alpha = 0.35f),
+    outlineVariant = Nava.GlassBorder,
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005)
+)
+
+private val glassTypography = Typography(
+    headlineLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 40.sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 25.sp, lineHeight = 36.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 29.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 25.sp),
+    bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 25.sp),
+    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 22.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 22.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 20.sp)
+)
+
+private val glassShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
+
+/** Glass theme only, for screens that draw their own backdrop. */
+@Composable
+fun GlassTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = glassColors, typography = glassTypography, shapes = glassShapes) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { content() }
+    }
+}
+
+/**
+ * Full glass screen shell: RTL, glass theme and the dusk bokeh backdrop
+ * behind the screen's existing content. The screen root must be
+ * transparent so the backdrop shows through the glass panels.
+ */
+@Composable
+fun GlassScreen(content: @Composable () -> Unit) {
+    GlassTheme {
+        Box(Modifier.fillMaxSize()) {
+            NavaBackdrop()
+            content()
+        }
+    }
+}
+
+/**
+ * Phosphor-lime voice command bar from the design prompt. Lime is used
+ * only here and for active states; the tap opens the existing voice
+ * screen, exactly like the home microphone.
+ */
+@Composable
+fun GlassVoiceBar(onVoice: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .navaGlass(cornerDp = 999, alpha = 0.75f)
+            .clickable { onVoice() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(Nava.PrimaryContainer),
+            contentAlignment = Alignment.Center
+        ) { Text("🎙️", fontSize = 18.sp) }
+        Text(
+            "دستور صوتی",
+            color = Nava.Primary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "بگو چه می‌خواهی",
+            color = Nava.OnSurfaceVariant,
+            fontSize = 12.sp
+        )
+    }
 }

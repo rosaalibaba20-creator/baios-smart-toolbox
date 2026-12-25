@@ -1,5 +1,7 @@
 package ir.baios.toolbox.market
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -46,13 +48,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val MktBg = Color(0xFF0B3D2E)
-private val MktCard = Color(0xFF114C3A)
-private val MktDeep = Color(0xFF082E22)
-private val MktGold = Color(0xFFC9A227)
-private val MktSoftText = Color(0xFFD5E6DF)
+private val MktBg = Color(0xFF1A1015)
+private val MktCard = Color(0xE6271D21)
+private val MktDeep = Color(0xCC150B10)
+private val MktGold = Color(0xFFB8E933)
+private val MktSoftText = Color(0xFFF1DDE4)
 private val MktWarn = Color(0xFFFFD180)
-private val MktSaved = Color(0xFF9EE6B8)
+private val MktSaved = Color(0xFFE5FFA4)
 
 private data class PendingListingDraft(
     val title: String,
@@ -76,7 +78,7 @@ class NeighborMarketActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 NeighborMarketScreen(
                     context = this,
                     onBack = { finish() }
@@ -125,7 +127,7 @@ private fun NeighborMarketScreen(
         unfocusedLabelColor = MktSoftText
     )
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MktBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
