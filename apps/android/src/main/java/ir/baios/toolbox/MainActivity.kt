@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -352,8 +353,9 @@ private fun HomeScreen(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF0B3D2E), Color(0xFF15674F))))
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .shadow(10.dp, RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF06231B), Color(0xFF0B3D2E), Color(0xFF159A73))))
+                .padding(horizontal = 16.dp, vertical = 18.dp)
                 .testTag("home-green-header"),
             contentAlignment = Alignment.Center
         ) {
@@ -380,8 +382,9 @@ private fun HomeScreen(
         Box(
             Modifier
                 .fillMaxWidth()
+                .shadow(12.dp, RoundedCornerShape(28.dp))
                 .clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF101E8F), Color(0xFF0E7490))))
+                .background(Brush.linearGradient(listOf(Color(0xFF0B1466), Color(0xFF101E8F), Color(0xFF0E7490))))
                 .semantics { contentDescription = "دنیای زندگی من"; role = Role.Button }
                 .clickable { open(LifeOrbitActivity::class.java) }
                 .padding(20.dp)
@@ -524,7 +527,8 @@ private fun RoomSwitcher(activeRoom: AppRoom, onSelect: (AppRoom) -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFFE7E1D1))
+            .shadow(4.dp, RoundedCornerShape(18.dp))
+            .background(Color.White)
             .padding(4.dp)
             .testTag("room-switcher"),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -569,50 +573,91 @@ private fun BusinessRoomContent(
     onOpenSecondMemory: () -> Unit,
     open: (Class<*>) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("business-room-content")) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.testTag("business-room-content")) {
+        // Hero: deep-green gradient, gold badge, clear hierarchy (UI/UX Pro Max: bento + semantic color).
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF17352A), Color(0xFF285F4B))))
-                .padding(20.dp)
+                .shadow(12.dp, RoundedCornerShape(30.dp))
+                .clip(RoundedCornerShape(30.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF06231B), Color(0xFF0B3D2E), Color(0xFF159A73))))
+                .padding(22.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
                     shape = RoundedCornerShape(99.dp),
-                    color = Color(0xFFC9A227).copy(alpha = 0.25f)
+                    color = Color(0xFFFFD873)
                 ) {
                     Text(
                         AppRoom.BUSINESS.titleFa,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFDF8A),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        color = Color(0xFF17352A),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
                 Text(
                     "فضای ساده مدیریت کار و مشتری",
-                    fontSize = 19.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    lineHeight = 34.sp
                 )
                 Text(
                     "یادداشت‌ها و کارهای این بخش به‌صورت جداگانه و با برچسب «کسب‌وکار هوشمند» روی همین گوشی نگهداری می‌شوند.",
                     fontSize = 13.sp,
                     color = Color(0xFFD5E6DF),
-                    lineHeight = 22.sp
+                    lineHeight = 23.sp
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = Color.White.copy(alpha = 0.14f)) {
+                        Text(
+                            "یادداشت‌های کاری: ${entries.size}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                    Surface(shape = RoundedCornerShape(14.dp), color = Color.White.copy(alpha = 0.14f)) {
+                        Text(
+                            "روی همین گوشی",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionChip("🎟️ ظرفیت خالی امروز", Modifier.weight(1f)) { open(OpenSlotsTodayActivity::class.java) }
-                SectionChip("⭐ امتیاز و نظر مغازه", Modifier.weight(1f)) { open(ShopReviewsActivity::class.java) }
+        Text(
+            "دسترسی سریع کسب‌وکار",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF17352A)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessActionCard(
+                    "🎟️", "ظرفیت خالی امروز", "فرصت‌های نزدیک را زودتر ببین",
+                    listOf(Color(0xFFFFE3EC), Color(0xFFFFC9DA)), Modifier.weight(1f)
+                ) { open(OpenSlotsTodayActivity::class.java) }
+                BusinessActionCard(
+                    "⭐", "امتیاز و نظر مغازه", "نظر مشتری‌ها را دنبال کن",
+                    listOf(Color(0xFFFFF3CF), Color(0xFFFFE2A1)), Modifier.weight(1f)
+                ) { open(ShopReviewsActivity::class.java) }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionChip("🧩 انتخاب بخش‌ها", Modifier.weight(1f)) { open(ModulesActivity::class.java) }
-                SectionChip("🎙 فرمان صوتی", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessActionCard(
+                    "🧩", "انتخاب بخش‌ها", "فقط بخش‌های دلخواهت فعال باشد",
+                    listOf(Color(0xFFE5DCFF), Color(0xFFCFC0FF)), Modifier.weight(1f)
+                ) { open(ModulesActivity::class.java) }
+                BusinessActionCard(
+                    "🎙", "فرمان صوتی", "با صدا کارت را جلو ببر",
+                    listOf(Color(0xFFDFF3FF), Color(0xFFBFE6FF)), Modifier.weight(1f)
+                ) { open(VoiceActivity::class.java) }
             }
         }
 
@@ -639,6 +684,37 @@ private fun BusinessRoomContent(
 }
 
 @Composable
+private fun BusinessActionCard(
+    emoji: String,
+    title: String,
+    body: String,
+    colors: List<Color>,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier
+            .height(132.dp)
+            .shadow(6.dp, RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(26.dp))
+            .semantics { contentDescription = title; role = Role.Button }
+            .background(Brush.linearGradient(colors))
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 22.sp)
+        }
+        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A), lineHeight = 21.sp)
+        Text(body, fontSize = 11.sp, color = Color(0xFF3E5247), lineHeight = 18.sp)
+    }
+}
+
+@Composable
 private fun RoomNotesCard(
     room: AppRoom,
     entries: List<RoomEntry>,
@@ -651,9 +727,10 @@ private fun RoomNotesCard(
 ) {
     var draft by remember(room) { mutableStateOf("") }
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(26.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFF0B3D2E).copy(alpha = 0.14f)),
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, Color(0xFF0B3D2E).copy(alpha = 0.10f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -870,6 +947,7 @@ private fun BannerCarousel() {
 private fun QuickTool(emoji: String, label: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
+            .shadow(5.dp, RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             .background(Color.White)
             .semantics { contentDescription = label; role = Role.Button }
@@ -878,7 +956,12 @@ private fun QuickTool(emoji: String, label: String, modifier: Modifier, onClick:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(emoji, fontSize = 25.sp)
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFE1F3EC)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 24.sp)
+        }
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
     }
 }
@@ -894,7 +977,8 @@ private fun HomeCard(
 ) {
     Column(
         modifier
-            .height(140.dp)
+            .height(148.dp)
+            .shadow(6.dp, RoundedCornerShape(26.dp))
             .clip(RoundedCornerShape(26.dp))
             .semantics { contentDescription = title; role = Role.Button }
             .background(Brush.linearGradient(colors))
@@ -902,7 +986,12 @@ private fun HomeCard(
             .padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(emoji, fontSize = 34.sp)
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 26.sp)
+        }
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
         Text(body, fontSize = 12.sp, color = Color(0xFF3E5247), lineHeight = 20.sp)
     }
@@ -912,7 +1001,8 @@ private fun HomeCard(
 private fun SectionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
-            .height(48.dp)
+            .height(52.dp)
+            .shadow(3.dp, RoundedCornerShape(18.dp))
             .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
             .semantics { contentDescription = label; role = Role.Button }
@@ -942,8 +1032,9 @@ private fun BottomNav(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
+            .shadow(12.dp, RoundedCornerShape(28.dp))
             .clip(RoundedCornerShape(28.dp))
-            .background(Color(0xFF102F27))
+            .background(Brush.linearGradient(listOf(Color(0xFF06231B), Color(0xFF102F27))))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
