@@ -68,6 +68,11 @@ private val RemGold = Color(0xFFC9A227)
 private val RemSoftText = Color(0xFFD5E6DF)
 private val RemDone = Color(0xFF9EE6B8)
 
+/** Business reminders use the original toolbox purple; life reminders keep green. */
+internal fun reminderPaletteHex(business: Boolean): List<Long> =
+    if (business) listOf(0xFF171126, 0xFF261D39, 0xFF110D1D, 0xFFC9BBD7, 0xFFA78BFA)
+    else listOf(0xFF0B3D2E, 0xFF114C3A, 0xFF082E22, 0xFFD5E6DF, 0xFF9EE6B8)
+
 /**
  * Room-isolated Solar Hijri (شمسی) reminders screen.
  * Each space («زندگی هوشمند» / «کسب‌وکار هوشمند») shows strictly its own reminders.
@@ -136,16 +141,22 @@ private fun RoomRemindersScreen(
         }
     }
 
+    val palette = reminderPaletteHex(currentRoom == AppRoom.BUSINESS)
+    val remBg = Color(palette[0])
+    val remCard = Color(palette[1])
+    val remDeep = Color(palette[2])
+    val remSoftText = Color(palette[3])
+    val remDone = Color(palette[4])
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Color.White,
         unfocusedTextColor = Color.White,
         focusedBorderColor = RemGold,
-        unfocusedBorderColor = RemSoftText.copy(alpha = 0.6f),
+        unfocusedBorderColor = remSoftText.copy(alpha = 0.6f),
         focusedLabelColor = RemGold,
-        unfocusedLabelColor = RemSoftText
+        unfocusedLabelColor = remSoftText
     )
 
-    Surface(modifier = Modifier.fillMaxSize(), color = RemBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = remBg) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -169,7 +180,7 @@ private fun RoomRemindersScreen(
                     Text(
                         "تاریخ‌ها شمسی هستند و فقط در همین فضا ذخیره و دیده می‌شوند.",
                         fontSize = 12.sp,
-                        color = RemSoftText
+                        color = remSoftText
                     )
                 }
                 TextButton(onClick = onBack) {
@@ -182,7 +193,7 @@ private fun RoomRemindersScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(RemDeep)
+                        .background(remDeep)
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -206,7 +217,7 @@ private fun RoomRemindersScreen(
                                 room.titleFa,
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) RemBg else Color.White,
+                                color = if (selected) remBg else Color.White,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -231,7 +242,7 @@ private fun RoomRemindersScreen(
             feedback?.let { msg ->
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = RemDeep,
+                    color = remDeep,
                     border = BorderStroke(1.dp, RemGold.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -241,7 +252,7 @@ private fun RoomRemindersScreen(
 
             Card(
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = RemCard),
+                colors = CardDefaults.cardColors(containerColor = remCard),
                 border = BorderStroke(1.dp, RemGold.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -299,7 +310,7 @@ private fun RoomRemindersScreen(
                     ) {
                         Text(
                             "ذخیره در ${currentRoom.titleFa}",
-                            color = RemBg,
+                            color = remBg,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -309,13 +320,13 @@ private fun RoomRemindersScreen(
             if (reminders.isEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = RemCard,
+                    color = remCard,
                     border = BorderStroke(1.dp, RemGold.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         "هنوز یادآوری در «${currentRoom.titleFa}» ثبت نشده است.",
-                        color = RemSoftText,
+                        color = remSoftText,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(16.dp)
                     )
@@ -324,8 +335,8 @@ private fun RoomRemindersScreen(
                 reminders.forEach { item ->
                     Card(
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = RemCard),
-                        border = BorderStroke(1.dp, if (item.isDone) RemDone.copy(alpha = 0.6f) else RemGold.copy(alpha = 0.4f)),
+                        colors = CardDefaults.cardColors(containerColor = remCard),
+                        border = BorderStroke(1.dp, if (item.isDone) remDone.copy(alpha = 0.6f) else RemGold.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -338,7 +349,7 @@ private fun RoomRemindersScreen(
                                     item.title,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (item.isDone) RemSoftText else Color.White,
+                                    color = if (item.isDone) remSoftText else Color.White,
                                     textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -358,7 +369,7 @@ private fun RoomRemindersScreen(
                             Text(
                                 "تاریخ شمسی: ${item.dateLongFa} (${item.dateNumericFa}) • ساعت ${item.timeLabel}",
                                 fontSize = 12.sp,
-                                color = if (item.isDone) RemDone else RemSoftText
+                                color = if (item.isDone) remDone else remSoftText
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
@@ -366,12 +377,12 @@ private fun RoomRemindersScreen(
                                         store.toggleDone(currentRoom, item.id)
                                         reminders = store.reminders(currentRoom)
                                     },
-                                    border = BorderStroke(1.dp, RemDone.copy(alpha = 0.7f)),
+                                    border = BorderStroke(1.dp, remDone.copy(alpha = 0.7f)),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
                                         if (item.isDone) "برگرداندن" else "انجام شد",
-                                        color = RemDone,
+                                        color = remDone,
                                         fontSize = 12.sp
                                     )
                                 }
@@ -424,7 +435,7 @@ private fun RoomRemindersScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RemGold)
                 ) {
-                    Text("متوجه شدم", color = RemBg)
+                    Text("متوجه شدم", color = remBg)
                 }
             }
         )

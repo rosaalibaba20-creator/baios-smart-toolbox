@@ -97,6 +97,11 @@ import kotlinx.coroutines.launch
 internal fun nextBannerIndex(current: Int, count: Int): Int =
     if (count <= 0) 0 else (current + 1) % count
 
+/** Bottom panel colours: original toolbox purple while tools are open. */
+internal fun bottomPanelPaletteHex(showTools: Boolean): List<Long> =
+    if (showTools) listOf(0xFF261D39, 0xFF46385C, 0xFF483566, 0xFF543974, 0xFF342648)
+    else listOf(0xFF0F172A, 0xFF334155, 0xFF0D9488, 0xFF14B8A6, 0xFF0F766E)
+
 private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
 
 private val homeBanners = listOf(
@@ -238,7 +243,14 @@ class MainActivity : ComponentActivity() {
                         .padding(bottom = 62.dp)
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Color(0xFF14B8A6), Color(0xFF0F766E))))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(bottomPanelPaletteHex(showTools)[3]),
+                                    Color(bottomPanelPaletteHex(showTools)[4])
+                                )
+                            )
+                        )
                         .border(3.dp, Color(0xFF020617), CircleShape)
                         .semantics { contentDescription = "فرمان صوتی"; role = Role.Button }
                         .clickable(
@@ -1071,15 +1083,16 @@ private fun BottomNav(
                 .padding(horizontal = 14.dp, vertical = 10.dp)
                 .shadow(12.dp, RoundedCornerShape(28.dp))
                 .clip(RoundedCornerShape(28.dp))
-                .background(Color(0xFF0F172A))
-                .border(1.dp, Color(0xFF334155), RoundedCornerShape(28.dp))
+                .background(Color(bottomPanelPaletteHex(showTools)[0]))
+                .border(1.dp, Color(bottomPanelPaletteHex(showTools)[1]), RoundedCornerShape(28.dp))
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
                 "🧰", "جعبه ابزار", selected = showTools,
-                modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true, onClick = onTools
+                modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
+                selectedColor = Color(bottomPanelPaletteHex(showTools)[2]), onClick = onTools
             )
             NavItem("👛", "کیف من", selected = false, modifier = Modifier.weight(1f), onClick = onWallet)
             NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
@@ -1095,6 +1108,7 @@ private fun NavItem(
     modifier: Modifier,
     testTag: String? = null,
     alertDot: Boolean = false,
+    selectedColor: Color = Color(0xFF0D9488),
     onClick: () -> Unit
 ) {
     Column(
@@ -1106,7 +1120,7 @@ private fun NavItem(
             }
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) Color(0xFF0D9488) else Color.Transparent)
+            .background(if (selected) selectedColor else Color.Transparent)
             .clickable { onClick() }
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
