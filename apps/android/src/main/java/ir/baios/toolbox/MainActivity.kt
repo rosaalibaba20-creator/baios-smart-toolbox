@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +58,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -1028,83 +1031,63 @@ private fun BottomNav(
     onNeighborhood: () -> Unit,
     onWallet: () -> Unit
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .shadow(12.dp, RoundedCornerShape(28.dp))
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF06231B), Color(0xFF102F27))))
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        NavItem("⌂", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
-        // The red toolbox icon is the one entry to all tools.
-        Column(
+    // Fixed visual order on every phone: home on the right, toolbox last.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
             Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(19.dp))
-                .semantics {
-                    contentDescription = "جعبه ابزار"
-                    role = Role.Tab
-                    selected = showTools
-                }
-                .clickable { onTools() }
-                .padding(vertical = 4.dp)
-                .testTag("nav-toolbox"),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .shadow(12.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF06231B), Color(0xFF102F27))))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFD92B2B)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("🧰", fontSize = 24.sp)
-            }
-            Text(
-                "جعبه ابزار",
-                fontSize = 12.sp,
-                fontWeight = if (showTools) FontWeight.Bold else FontWeight.Normal,
-                color = if (showTools) Color(0xFFFFD873) else Color(0xFFB9D2C7)
+            NavItem(
+                "🧰", "جعبه ابزار", selected = showTools,
+                modifier = Modifier.weight(1f), testTag = "nav-toolbox", onClick = onTools
             )
+            NavItem("👛", "کیف من", selected = false, modifier = Modifier.weight(1f), onClick = onWallet)
+            NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
+            NavItem("🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
         }
-        NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
-        NavItem("👛", "کیف من", selected = false, modifier = Modifier.weight(1f), onClick = onWallet)
     }
 }
-
 @Composable
 private fun NavItem(
     emoji: String,
     label: String,
     selected: Boolean,
     modifier: Modifier,
+    testTag: String? = null,
     onClick: () -> Unit
 ) {
     Column(
         modifier
-            .clip(RoundedCornerShape(19.dp))
-            .background(if (selected) Color(0xFFFFD873) else Color.Transparent)
             .semantics {
                 contentDescription = label
                 role = Role.Tab
                 this.selected = selected
             }
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .clickable { onClick() }
-            .padding(vertical = 7.dp, horizontal = 2.dp),
+            .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(emoji, fontSize = 21.sp)
+        // Borderless PNG-style icon: same fixed size for all four, no frame or background.
+        Box(
+            Modifier.size(44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+        }
         Text(
             label,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) Color(0xFF17352A) else Color(0xFFB9D2C7)
+            color = if (selected) Color(0xFFFFD873) else Color(0xFFB9D2C7)
         )
     }
 }
