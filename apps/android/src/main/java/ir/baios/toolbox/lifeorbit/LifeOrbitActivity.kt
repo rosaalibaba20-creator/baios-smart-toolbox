@@ -33,6 +33,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -360,7 +361,12 @@ private fun OrbitIconImage(iconName: String, description: String, modifier: Modi
         }
     }
     if (bitmap != null) {
-        Image(bitmap = bitmap, contentDescription = description, modifier = modifier)
+        // Fit only: rosa's icons keep their exact proportions and colors;
+        // no tint, no crop, no stretch.
+        Image(
+            bitmap = bitmap, contentDescription = description,
+            modifier = modifier, contentScale = ContentScale.Fit
+        )
     } else {
         Box(modifier, contentAlignment = Alignment.Center) { Text("✦", color = Color.White) }
     }
@@ -869,10 +875,18 @@ private fun SubcategoryPage(
                                 else selected = sub
                             }.padding(14.dp)
                     ) {
-                        OrbitIconImage(
-                            sub.iconName, sub.titleFa,
-                            Modifier.size(52.dp).clip(CircleShape)
-                        )
+                        Box(
+                            Modifier.size(64.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFFF6F1E7))
+                                .padding(4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            OrbitIconImage(
+                                sub.iconName, sub.titleFa,
+                                Modifier.fillMaxSize()
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                         Text(
                             sub.titleFa, color = Color.White,
