@@ -69,6 +69,49 @@ object VoiceCommandParser {
         return ""
     }
 
+    /**
+     * The six phone shortcuts shown as chips (ShortcutRow.names).
+     * Rosa's phone test (2026-12-25): «ساعت», «تقویم» and
+     * «ماشین حساب» were understood, but bare «گالری», «تنظیمات» and
+     * «مخاطبین» were not, because only «برنامه … را باز کن» reached
+     * shortcut_open. So a bare shortcut name (and its common
+     * synonyms) now opens it too, with or without «را باز کن».
+     * Exact match after stripping the open-phrase, so a note like
+     * «یادت باشه گالری را ببینم» never opens the gallery.
+     * «ساعت» alone still tells the time and «تقویم» alone still
+     * opens the Jalali room calendar; those two need an explicit
+     * open-phrase («ساعت را باز کن», «برنامه تقویم گوشی را باز کن»).
+     */
+    private fun shortcutName(t: String): String? {
+        val explicitOpen = listOf(
+            "باز کن", "بازش کن", "بیار", "نشان بده", "برنامه", "اپ", "گوشی",
+        ).any { it in t }
+        var name = t.removePrefix("برنامه ").removePrefix("اپ ")
+        var changed = true
+        while (changed) {
+            changed = false
+            for (suffix in listOf(
+                " را باز کن", " رو باز کن", " را بازش کن", " بازش کن",
+                " را بیار", " بیار", " را نشان بده", " نشان بده",
+                " باز کن", " گوشی", " من",
+            )) {
+                if (name.endsWith(suffix)) {
+                    name = name.removeSuffix(suffix).trim()
+                    changed = true
+                }
+            }
+        }
+        return when (name) {
+            "ماشین حساب", "ماشینحساب" -> "ماشین حساب"
+            "گالری", "گالری عکس", "عکس ها", "عکسها", "آلبوم", "آلبوم عکس" -> "گالری"
+            "تنظیمات" -> "تنظیمات"
+            "مخاطبین", "مخاطب ها", "دفترچه تلفن", "دفتر تلفن" -> "مخاطبین"
+            "ساعت" -> if (explicitOpen) "ساعت" else null
+            "تقویم" -> if (explicitOpen) "تقویم" else null
+            else -> null
+        }
+    }
+
     fun parse(raw: String): VoiceCommand {
         val t = normalize(raw)
         if (t.isEmpty()) return VoiceCommand("unknown", VoiceRisk.GREEN, t)
@@ -80,6 +123,9 @@ object VoiceCommandParser {
         if (t == "بایوس") return VoiceCommand("session_prompt", VoiceRisk.GREEN, t)
         redPhrases.firstOrNull { it in t }?.let {
             return VoiceCommand("refused", VoiceRisk.RED, t, body = it)
+        }
+        shortcutName(t)?.let {
+            return VoiceCommand("shortcut_open", VoiceRisk.GREEN, t, target = it)
         }
         // Yellow: preview + touch confirmation, never automatic.
         if (Regex("(پیام|پیامک).*(بفرست|ارسال کن)").containsMatchIn(t) || t.startsWith("ارسال پیام به")) {
