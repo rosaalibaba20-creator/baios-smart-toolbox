@@ -52,5 +52,6 @@
         <activity android:name=".orders.OrderQueueActivity" android:exported="false"/>
         <activity android:name=".market.NeighborMarketActivity" android:exported="false"/>
         <activity android:name=".services.NeighborServiceActivity" android:exported="false"/>
+        <activity android:name=".lostfound.LostFoundActivity" android:exported="false"/>
     </application>
 </manifest>

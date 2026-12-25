@@ -619,6 +619,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.services.NeighborServiceActivity::class.java))
                 status = "صفحه خدمت همسایه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "lost_found_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.lostfound.LostFoundActivity::class.java))
+                status = "صفحه گمشده و پیداشده محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
