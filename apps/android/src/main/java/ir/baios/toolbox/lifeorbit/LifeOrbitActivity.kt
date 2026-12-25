@@ -10,7 +10,10 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
 import android.os.Bundle
@@ -25,6 +28,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,7 +116,8 @@ private val OrbitBg = Color(0xFF101E8F)
 private val OrbitDeep = Color(0xFF0B1466)
 private val OrbitCard = Color(0xFF1D3ED8)
 private val OrbitTeal = Color(0xFF0E7490)
-private val OrbitGold = Color(0xFFC9A227)
+private val OrbitGold = Color(0xFFD9A441)
+private val DeepGreen = Color(0xFF07332F)
 private val OrbitSoft = Color(0xFFC7D2FE)
 
 private enum class OrbitPage { HOME, MODULES, CALENDAR }
@@ -339,6 +349,52 @@ private fun OrbitNavItem(
 }
 
 @Composable
+private fun OrbitIconImage(iconName: String, description: String, modifier: Modifier) {
+    val bitmap = remember(iconName) {
+        OrbitIcons.byName[iconName]?.let { encoded ->
+            val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                ?.asImageBitmap()
+        }
+    }
+    if (bitmap != null) {
+        Image(bitmap = bitmap, contentDescription = description, modifier = modifier)
+    } else {
+        Box(modifier, contentAlignment = Alignment.Center) { Text("✦", color = Color.White) }
+    }
+}
+
+@Composable
+private fun GoldMic(size: Int, listening: Boolean = false) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(DeepGreen)
+            .border(if (listening) 4.dp else 2.dp, OrbitGold, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size((size * 0.45f).dp)) {
+            val w = this.size.width; val h = this.size.height
+            // Golden microphone, as in rosa's original design.
+            drawRoundRect(
+                color = OrbitGold,
+                topLeft = Offset(w * 0.36f, h * 0.05f),
+                size = androidx.compose.ui.geometry.Size(w * 0.28f, h * 0.52f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.14f, w * 0.14f)
+            )
+            drawArc(
+                color = OrbitGold, startAngle = 0f, sweepAngle = 180f, useCenter = false,
+                topLeft = Offset(w * 0.18f, h * 0.28f),
+                size = androidx.compose.ui.geometry.Size(w * 0.64f, h * 0.52f),
+                style = Stroke(width = w * 0.07f)
+            )
+            drawLine(
+                OrbitGold, Offset(w * 0.5f, h * 0.8f), Offset(w * 0.5f, h * 0.95f),
+                strokeWidth = w * 0.07f
+            )
+        }
+    }
+}
+
+@Composable
 private fun OrbitHome(
     context: android.content.Context,
     room: AppRoom,
@@ -346,32 +402,74 @@ private fun OrbitHome(
     onVoice: () -> Unit,
     onOpenModules: () -> Unit
 ) {
-    var tiles by remember { mutableStateOf(false) }
-    var selectedDomain by remember { mutableStateOf<LifeDomain?>(null) }
-    var spinTarget by remember { mutableStateOf(0f) }
+    var orbit by remember { mutableStateOf(true) }
+    var openDomain by remember { mutableStateOf<LifeDomain?>(null) }
+    var highlightDomain by remember { mutableStateOf<String?>(null) }
     var voiceStatus by remember { mutableStateOf<String?>(null) }
     var listening by remember { mutableStateOf(false) }
+    val rotation = remember { Animatable(0f) }
+    val shiftProgress = remember { Animatable(1f) }
+    var shifting by remember { mutableStateOf(false) }
+    var rotationPaused by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val shift = when {
+        shifting && orbit -> shiftProgress.value
+        shifting -> 1f - shiftProgress.value
+        orbit -> 1f
+        else -> 0f
+    }
+
+    // Slow continuous rotation: one revolution in 63 seconds, as designed.
+    LaunchedEffect(orbit, shifting, rotationPaused, highlightDomain, openDomain) {
+        if (orbit && !shifting && !rotationPaused && highlightDomain == null && openDomain == null) {
+            while (true) {
+                rotation.animateTo(
+                    rotation.value + 360f,
+                    tween(ORBIT_ROTATION_MS, easing = LinearEasing)
+                )
+                rotation.snapTo(rotation.value % 360f)
+            }
+        }
+    }
+
+    fun switchMode(value: Boolean) {
+        if (shifting || orbit == value) return
+        orbit = value
+        shifting = true
+        scope.launch {
+            shiftProgress.snapTo(0f)
+            shiftProgress.animateTo(1f, tween(ORBIT_SHIFT_MS))
+            shifting = false
+        }
+    }
 
     fun openByName(heard: String) {
         val text = heard.replace('ي', 'ی').replace('ك', 'ک')
-        val domain = LifeOrbitCatalog.domains.firstOrNull { text.contains(it.titleFa) }
-        val child = LifeOrbitCatalog.children.entries.firstNotNullOfOrNull { (id, kids) ->
-            kids.firstOrNull { text.contains(it.titleFa) }?.let { id to it }
+        val domain = LifeOrbitCatalog.domains.firstOrNull {
+            text.contains(it.titleFa) || text.contains(it.fullTitleFa)
         }
+        val sub = LifeOrbitCatalog.subcategories.firstOrNull { text.contains(it.titleFa) }
         when {
+            sub != null && domain == null -> {
+                openDomain = LifeOrbitCatalog.domains.firstOrNull { it.id == sub.domainId }
+                voiceStatus = "شنیدم: «$heard» — ${sub.titleFa} (${sub.status.labelFa})"
+                sub.route?.let { onOpenRoute(it, room) }
+            }
             domain != null -> {
-                val index = LifeOrbitCatalog.domains.indexOf(domain)
-                // منظومه می‌چرخد تا حوزه گفته‌شده بالا بیاید و لایه دومش باز شود.
-                spinTarget = -index * 36f
-                selectedDomain = domain
-                voiceStatus = "شنیدم: «$heard» — ${domain.titleFa} باز شد"
+                if (!orbit) switchMode(true)
+                highlightDomain = domain.id
+                voiceStatus = "شنیدم: «$heard» — منظومه می‌چرخد تا ${domain.titleFa} جلو بیاید"
+                scope.launch {
+                    val index = LifeOrbitCatalog.domains.indexOf(domain)
+                    rotation.animateTo(
+                        orbitRotationToFront(index, rotation.value), tween(900)
+                    )
+                    highlightDomain = null
+                    openDomain = domain
+                }
             }
-            child != null -> {
-                selectedDomain = LifeOrbitCatalog.domains.firstOrNull { it.id == child.first }
-                voiceStatus = "شنیدم: «$heard»"
-                onOpenRoute(child.second.route, room)
-            }
-            else -> voiceStatus = "شنیدم: «$heard» — اسم یکی از بخش‌ها را بگویید، مثل «سلامت» یا «مالی»"
+            else -> voiceStatus =
+                "شنیدم: «$heard» — اسم یکی از بخش‌ها را بگویید، مثل «سلامت» یا «مالی»"
         }
     }
 
@@ -430,343 +528,276 @@ private fun OrbitHome(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // «دنیای زندگی من» — ۱۰ حوزه، یک خانه — منظومه/کاشی‌ها
-        Surface(
-            shape = RoundedCornerShape(30.dp),
-            color = Color(0xFF0B3B5E),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        val domain = openDomain
+        if (domain != null) {
+            SubcategoryPage(
+                domain = domain,
+                onBack = { openDomain = null },
+                onOpenRoute = { route -> onOpenRoute(route, room) }
+            )
+        } else {
+            // «دنیای زندگی من» exactly as rosa designed it: cream tiles /
+            // deep-green orbit, her own icons, golden mic in the heart.
             Column(
-                Modifier.padding(18.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFFF6F1E7).copy(alpha = 1f - shift)
+                                    .compositeOver(DeepGreen),
+                                Color(0xFFEFE6D4).copy(alpha = 1f - shift)
+                                    .compositeOver(Color(0xFF0A2422))
+                            )
+                        )
+                    ).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "دنیای زندگی من",
-                    fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White
+                    "دنیای زندگی من", fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                    color = if (shift > 0.5f) Color.White else DeepGreen
                 )
-                Text("۱۰ حوزه، یک خانه", fontSize = 14.sp, color = Color(0xFFCFFAFE))
+                Text(
+                    "۱۰ حوزه، یک خانه",
+                    color = if (shift > 0.5f) Color(0xFFCFE8DF) else Color(0xFF5A6B66)
+                )
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp))
-                        .background(Color(0xFF155E75)).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                        .background(Color(0xFF123B37)).padding(4.dp)
                 ) {
-                    ViewToggleChip("کاشی‌ها", tiles, Modifier.weight(1f)) { tiles = true }
-                    ViewToggleChip("منظومه", !tiles, Modifier.weight(1f)) { tiles = false }
+                    listOf(false to "کاشی‌ها", true to "منظومه").forEach { (value, label) ->
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(50))
+                                .background(
+                                    if (orbit == value) Color(0xFFB9F2DF)
+                                    else Color.Transparent
+                                )
+                                .semantics {
+                                    contentDescription = label; role = Role.Tab
+                                    selected = orbit == value
+                                }
+                                .clickable { switchMode(value) }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                label, fontWeight = FontWeight.Bold,
+                                color = if (orbit == value) DeepGreen else Color.White
+                            )
+                        }
+                    }
                 }
-                if (tiles) {
+                if (listening) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Color(0xFF123B37)).padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "🎙️ گوش می‌دهم… بگویید: «مالی»",
+                            color = OrbitGold, fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                if (!orbit) {
                     TilesView(
-                        selected = selectedDomain,
-                        onSelect = { domain ->
-                            if (selectedDomain?.id == domain.id) {
-                                onOpenRoute(domain.route, room)
-                            } else {
-                                selectedDomain = domain
-                            }
-                        },
-                        onVoice = inPageVoice
+                        highlightDomain = highlightDomain,
+                        onSelect = { openDomain = it },
+                        onVoice = inPageVoice,
+                        listening = listening
                     )
                 } else {
                     OrbitView(
-                        spinTarget = spinTarget,
-                        selected = selectedDomain,
-                        onSelect = { domain ->
-                            if (selectedDomain?.id == domain.id) {
-                                onOpenRoute(domain.route, room)
-                            } else {
-                                selectedDomain = domain
-                            }
-                        },
-                        onVoice = inPageVoice
+                        rotationDegrees = rotation.value,
+                        highlightDomain = highlightDomain,
+                        listening = listening,
+                        onSelect = { openDomain = it },
+                        onVoice = inPageVoice,
+                        onTouchPause = { rotationPaused = it }
                     )
                 }
                 voiceStatus?.let { status ->
                     Text(
                         (if (listening) "🔴 " else "") + status,
-                        fontSize = 13.sp, color = Color(0xFFFFDF8A)
+                        fontSize = 13.sp,
+                        color = if (shift > 0.5f) Color(0xFFFFDF8A) else DeepGreen
                     )
                 }
-                selectedDomain?.let { domain ->
-                    // The little white bubble above the icon, as rosa designed it.
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            }
+
+            NightlyReportCard(context = context, room = room)
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "دسترسی سریع", fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    color = Color.White, modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "همه ماژول‌ها", fontSize = 13.sp, color = Color(0xFFFFDF8A),
+                    modifier = Modifier.clickable { onOpenModules() }
+                )
+            }
+            val quick = listOf(
+                Triple("📅", "یادآوری هوشمند", LifeRoute.REMINDERS),
+                Triple("✓", "عادت‌سازی", LifeRoute.PLAN_DAY),
+                Triple("❤️", "سلامت و سبک زندگی", LifeRoute.MY_WEEK),
+                Triple("💰", "دستیار مالی", LifeRoute.WALLET),
+                Triple("🔖", "حافظه شخصی", LifeRoute.SECOND_MEMORY),
+                Triple("🛒", "خرید هوشمند", LifeRoute.NEEDS)
+            )
+            quick.chunked(3).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowItems.forEach { (emoji, label, route) ->
+                        Column(
+                            Modifier.weight(1f).height(104.dp)
+                                .clip(RoundedCornerShape(24.dp)).background(OrbitCard)
+                                .semantics { contentDescription = label; role = Role.Button }
+                                .clickable { onOpenRoute(route, room) }
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(domain.emoji, fontSize = 30.sp)
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    domain.titleFa, fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold, color = Color(0xFF1E293B)
-                                )
-                                Text(domain.descriptionFa, fontSize = 13.sp, color = Color(0xFF475569))
-                            }
-                            Button(
-                                onClick = { onOpenRoute(domain.route, room) },
-                                colors = ButtonDefaults.buttonColors(containerColor = OrbitTeal),
-                                shape = RoundedCornerShape(14.dp)
-                            ) { Text("ورود", color = Color.White) }
-                        }
-                    }
-                    // لایه دوم: آیکون‌های همان حوزه با کلیک می‌آیند.
-                    val kids = LifeOrbitCatalog.children[domain.id].orEmpty()
-                    if (kids.isNotEmpty()) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            kids.forEach { kid ->
-                                Column(
-                                    Modifier.weight(1f)
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(Color.White)
-                                        .semantics { contentDescription = kid.titleFa; role = Role.Button }
-                                        .clickable { onOpenRoute(kid.route, room) }
-                                        .padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(kid.emoji, fontSize = 30.sp)
-                                    Text(
-                                        kid.titleFa, fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold, color = Color(0xFF1E293B)
-                                    )
-                                    Text(
-                                        kid.descriptionFa, fontSize = 11.sp,
-                                        color = Color(0xFF475569), lineHeight = 16.sp
-                                    )
-                                }
-                            }
+                            Text(emoji, fontSize = 26.sp)
+                            Text(
+                                label, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                color = Color.White, lineHeight = 20.sp
+                            )
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
-
-        NightlyReportCard(context = context, room = room)
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "دسترسی سریع", fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                color = Color.White, modifier = Modifier.weight(1f)
-            )
-            Text(
-                "همه ماژول‌ها", fontSize = 13.sp, color = Color(0xFFFFDF8A),
-                modifier = Modifier.clickable { onOpenModules() }
-            )
-        }
-        val quick = listOf(
-            Triple("📅", "یادآوری هوشمند", LifeRoute.REMINDERS),
-            Triple("✓", "عادت‌سازی", LifeRoute.PLAN_DAY),
-            Triple("❤️", "سلامت و سبک زندگی", LifeRoute.MY_WEEK),
-            Triple("💰", "دستیار مالی", LifeRoute.WALLET),
-            Triple("🔖", "حافظه شخصی", LifeRoute.SECOND_MEMORY),
-            Triple("🛒", "خرید هوشمند", LifeRoute.NEEDS)
-        )
-        quick.chunked(3).forEach { rowItems ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowItems.forEach { (emoji, label, route) ->
-                    Column(
-                        Modifier.weight(1f).height(104.dp)
-                            .clip(RoundedCornerShape(24.dp)).background(OrbitCard)
-                            .semantics { contentDescription = label; role = Role.Button }
-                            .clickable { onOpenRoute(route, room) }
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(emoji, fontSize = 26.sp)
-                        Text(
-                            label, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                            color = Color.White, lineHeight = 20.sp
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-    }
-}
-
-@Composable
-private fun ViewToggleChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.height(48.dp).clip(RoundedCornerShape(99.dp))
-            .background(if (selected) Color(0xFFCFFAFE) else Color.Transparent)
-            .semantics {
-                contentDescription = label; role = Role.Tab; this.selected = selected
-            }
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            label, fontSize = 15.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color(0xFF155E75) else Color.White
-        )
     }
 }
 
 @Composable
 private fun OrbitView(
-    spinTarget: Float,
-    selected: LifeDomain?,
+    rotationDegrees: Float,
+    highlightDomain: String?,
+    listening: Boolean,
     onSelect: (LifeDomain) -> Unit,
-    onVoice: () -> Unit
+    onVoice: () -> Unit,
+    onTouchPause: (Boolean) -> Unit
 ) {
-    val transition = rememberInfiniteTransition(label = "orbit")
-    val ringRotation by transition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(63000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ring"
-    )
-    val halo by transition.animateFloat(
-        initialValue = 1f, targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1600, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo"
-    )
-    val spin by animateFloatAsState(
-        targetValue = spinTarget,
-        animationSpec = tween(900, easing = LinearEasing),
-        label = "spin"
-    )
-    BoxWithConstraints(Modifier.fillMaxWidth().height(360.dp)) {
-        val size = minOf(maxWidth, 360.dp)
-        val center = size / 2
-        val radius = size / 2 - 44.dp
-        Canvas(
-            Modifier.size(size).align(Alignment.Center).rotate(ringRotation)
-        ) {
-            val c = Offset(this.size.width / 2, this.size.height / 2)
-            drawCircle(
-                color = Color.White.copy(alpha = 0.35f),
-                radius = this.size.minDimension / 2 - 44.dp.toPx(),
-                center = c, style = Stroke(width = 2f)
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.18f),
-                radius = this.size.minDimension / 2 - 78.dp.toPx(),
-                center = c, style = Stroke(width = 2f)
+    Box(
+        Modifier.fillMaxWidth().height(360.dp)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        onTouchPause(event.changes.any { it.pressed })
+                    }
+                }
+            }
+    ) {
+        listOf(300, 220).forEach { size ->
+            Box(
+                Modifier.size(size.dp).align(Alignment.Center)
+                    .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
             )
         }
         LifeOrbitCatalog.domains.forEachIndexed { index, domain ->
-            val angle = Math.toRadians(-90.0 + index * 36.0 + spin)
-            val x = center + radius * cos(angle).toFloat() - 34.dp
-            val y = center + radius * sin(angle).toFloat() - 34.dp
+            val angle = Math.toRadians(orbitAngleDegrees(index, rotationDegrees))
+            val x = (cos(angle) * 138).dp
+            val y = (sin(angle) * 138).dp
+            val highlighted = domain.id == highlightDomain
             Column(
-                Modifier.offset(x = x, y = y).width(68.dp),
+                Modifier.align(Alignment.Center).offset(x = x, y = y)
+                    .semantics { contentDescription = domain.titleFa; role = Role.Button }
+                    .clickable { onSelect(domain) },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
-                    Modifier.size(56.dp).clip(CircleShape)
-                        .background(Color(domain.colorHex))
+                    Modifier.size(if (highlighted) 84.dp else 56.dp)
+                        .clip(CircleShape).background(Color(domain.colorHex))
                         .border(
-                            if (selected?.id == domain.id) 3.dp else 0.dp,
-                            Color.White, CircleShape
-                        )
-                        .semantics { contentDescription = domain.titleFa; role = Role.Button }
-                        .clickable { onSelect(domain) },
+                            if (highlighted) 3.dp else 0.dp, OrbitGold, CircleShape
+                        ),
                     contentAlignment = Alignment.Center
-                ) { Text(domain.emoji, fontSize = 27.sp) }
+                ) {
+                    OrbitIconImage(
+                        domain.iconName, domain.fullTitleFa,
+                        Modifier.size(if (highlighted) 84.dp else 56.dp).clip(CircleShape)
+                    )
+                }
                 Text(
-                    domain.titleFa, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    color = Color.White, textAlign = TextAlign.Center, maxLines = 1
+                    domain.titleFa, color = Color.White, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1
                 )
             }
         }
-        // Golden microphone in the heart of the orbit: «دستیار هوشمند».
         Column(
-            Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.align(Alignment.Center)
+                .semantics { contentDescription = "دستیار هوشمند"; role = Role.Button }
+                .clickable { onVoice() },
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                Modifier.size(104.dp).scale(halo).clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF134E4A), Color(0xFF0F766E))
-                        )
-                    )
-                    .border(3.dp, OrbitGold, CircleShape)
-                    .semantics { contentDescription = "دستیار هوشمند"; role = Role.Button }
-                    .clickable { onVoice() },
-                contentAlignment = Alignment.Center
-            ) { Text("🎙️", fontSize = 48.sp) }
-            Text(
-                "دستیار هوشمند", fontSize = 17.sp,
-                fontWeight = FontWeight.Bold, color = Color.White
-            )
+            GoldMic(96, listening)
+            Text("دستیار هوشمند", color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 private fun TilesView(
-    selected: LifeDomain?,
+    highlightDomain: String?,
     onSelect: (LifeDomain) -> Unit,
-    onVoice: () -> Unit
+    onVoice: () -> Unit,
+    listening: Boolean
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = Color(0xFF134E4A),
-            modifier = Modifier.fillMaxWidth()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.verticalGradient(listOf(Color(0xFF0B4A42), DeepGreen))
+                )
                 .semantics { contentDescription = "دستیار هوشمند"; role = Role.Button }
-                .clickable { onVoice() }
+                .clickable { onVoice() }.padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    Modifier.size(84.dp).clip(CircleShape)
-                        .border(3.dp, OrbitGold, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) { Text("🎙️", fontSize = 40.sp) }
-                Text(
-                    "دستیار هوشمند", fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold, color = Color.White
-                )
-                Text(
-                    "قلب برنامه؛ برای شروع، میکروفون را بزنید و صحبت کنید",
-                    fontSize = 13.sp, color = Color(0xFFCFFAFE), textAlign = TextAlign.Center
-                )
-            }
+            GoldMic(84, listening)
+            Text(
+                "دستیار هوشمند", color = Color.White, fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "قلب برنامه؛ برای شروع، میکروفون را بزنید و صحبت کنید",
+                color = Color(0xFFCFE8DF), textAlign = TextAlign.Center
+            )
         }
         LifeOrbitCatalog.domains.chunked(2).forEach { rowItems ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowItems.forEach { domain ->
                     Column(
-                        Modifier.weight(1f).height(128.dp)
-                            .clip(RoundedCornerShape(26.dp))
+                        Modifier.weight(1f).height(TILE_HEIGHT_DP.dp)
+                            .clip(RoundedCornerShape(24.dp))
                             .background(Color(domain.colorHex))
                             .border(
-                                if (selected?.id == domain.id) 3.dp else 0.dp,
-                                Color.White, RoundedCornerShape(26.dp)
+                                if (domain.id == highlightDomain) 3.dp else 0.dp,
+                                OrbitGold, RoundedCornerShape(24.dp)
                             )
-                            .semantics { contentDescription = domain.titleFa; role = Role.Button }
+                            .semantics {
+                                contentDescription = domain.fullTitleFa; role = Role.Button
+                            }
                             .clickable { onSelect(domain) }
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(14.dp)
                     ) {
-                        Text(domain.emoji, fontSize = 34.sp)
+                        OrbitIconImage(
+                            domain.iconName, domain.fullTitleFa,
+                            Modifier.size(48.dp).clip(CircleShape)
+                        )
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            domain.titleFa, fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold, color = Color.White
+                            domain.fullTitleFa, color = Color.White,
+                            fontWeight = FontWeight.Bold, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.height(46.dp)
                         )
                         Text(
-                            domain.descriptionFa, fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.9f), lineHeight = 19.sp
+                            domain.subTitlesFa.joinToString(" · "),
+                            color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.height(34.dp)
                         )
                     }
                 }
@@ -774,6 +805,133 @@ private fun TilesView(
         }
     }
 }
+
+/** لایه دوم: ۱۰ زیرمجموعه هر حوزه با آیکون‌های رزا و وضعیت صادقانه. */
+@Composable
+private fun SubcategoryPage(
+    domain: LifeDomain,
+    onBack: () -> Unit,
+    onOpenRoute: (LifeRoute) -> Unit
+) {
+    var selected by remember(domain.id) {
+        mutableStateOf<LifeOrbitCatalog.Subcategory?>(null)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.verticalGradient(listOf(Color(domain.colorHex), DeepGreen))
+                ).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextButton(onClick = onBack) {
+                Text(
+                    "بازگشت به دنیای زندگی من", color = OrbitGold,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                OrbitIconImage(
+                    domain.iconName, domain.fullTitleFa,
+                    Modifier.size(72.dp).clip(CircleShape)
+                        .border(2.dp, OrbitGold, CircleShape)
+                )
+                Column {
+                    Text(
+                        domain.fullTitleFa, color = Color.White, fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("۱۰ زیرمجموعه؛ روی هر کدام بزنید", color = Color(0xFFCFE8DF))
+                }
+            }
+        }
+        LifeOrbitCatalog.subcategoriesOf(domain.id).chunked(2).forEach { rowItems ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rowItems.forEach { sub ->
+                    val soon = sub.status == LifeOrbitCatalog.SubStatus.SOON
+                    Column(
+                        Modifier.weight(1f).height(TILE_HEIGHT_DP.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                if (soon) Color(domain.colorHex).copy(alpha = 0.55f)
+                                else Color(domain.colorHex)
+                            )
+                            .semantics {
+                                contentDescription = sub.titleFa; role = Role.Button
+                            }
+                            .clickable {
+                                if (sub.route != null) onOpenRoute(sub.route)
+                                else selected = sub
+                            }.padding(14.dp)
+                    ) {
+                        OrbitIconImage(
+                            sub.iconName, sub.titleFa,
+                            Modifier.size(52.dp).clip(CircleShape)
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            sub.titleFa, color = Color.White,
+                            fontWeight = FontWeight.Bold, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.height(46.dp)
+                        )
+                        Box(
+                            Modifier.clip(RoundedCornerShape(50))
+                                .background(
+                                    if (soon) Color.White.copy(alpha = 0.25f)
+                                    else OrbitGold
+                                ).padding(horizontal = 10.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                sub.status.labelFa, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (soon) Color.White else DeepGreen
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    selected?.let { sub ->
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(sub.titleFa) },
+            text = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OrbitIconImage(
+                        sub.iconName, sub.titleFa,
+                        Modifier.size(84.dp).clip(CircleShape)
+                    )
+                    Text(
+                        "به‌زودی", fontWeight = FontWeight.Bold,
+                        color = Color(domain.colorHex)
+                    )
+                    Text(sub.descriptionFa, textAlign = TextAlign.Center)
+                    Text(
+                        "این قابلیت هنوز ساخته نشده است و در نوبت توسعه است.",
+                        textAlign = TextAlign.Center
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selected = null }) { Text("باشه") }
+            }
+        )
+    }
+}
+
+private fun Color.compositeOver(background: Color): Color = Color(
+    red = red * alpha + background.red * (1 - alpha),
+    green = green * alpha + background.green * (1 - alpha),
+    blue = blue * alpha + background.blue * (1 - alpha), alpha = 1f
+)
 
 @Composable
 private fun NightlyReportCard(context: android.content.Context, room: AppRoom) {

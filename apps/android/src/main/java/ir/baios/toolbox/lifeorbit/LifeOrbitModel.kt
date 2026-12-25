@@ -36,22 +36,25 @@ data class LifeDomain(
     val emoji: String,
     val descriptionFa: String,
     val colorHex: Long,
-    val route: LifeRoute
+    val route: LifeRoute,
+    val fullTitleFa: String = titleFa,
+    val iconName: String = "",
+    val subTitlesFa: List<String> = emptyList()
 )
 
 object LifeOrbitCatalog {
     /** The ten domains of «دنیای زندگی من» (۱۰ حوزه، یک خانه). */
     val domains: List<LifeDomain> = listOf(
-        LifeDomain("home", "خانه", "🏠", "کارهای خانه و محله، نزدیک و ساده", 0xFFA65D28, LifeRoute.NEIGHBORHOOD),
-        LifeDomain("work", "شغل", "💼", "کار و کسب‌وکار، با برنامه روشن", 0xFFB7522D, LifeRoute.PLAN_DAY),
-        LifeDomain("learning", "آموزش", "📚", "یادگیری روزانه و مهارت تازه", 0xFF3964BD, LifeRoute.MODULES),
-        LifeDomain("family", "خانواده", "👨‍👩‍👧", "عزیزان، مناسبت‌ها و خاطره‌ها", 0xFF784CC0, LifeRoute.CALENDAR),
-        LifeDomain("health", "سلامت", "❤️", "خواب، تحرک و سبک زندگی سالم", 0xFFC33D50, LifeRoute.MY_WEEK),
-        LifeDomain("money", "مالی", "💰", "طلب، بدهی، درآمد و هزینه", 0xFF12866A, LifeRoute.WALLET),
-        LifeDomain("innovation", "نوآوری", "💡", "ایده‌ها و دفتر ایده‌های تازه", 0xFFA85E12, LifeRoute.SECOND_MEMORY),
-        LifeDomain("daily", "روزمره", "📅", "برنامه روز، یادآورها و کارها", 0xFF137E82, LifeRoute.REMINDERS),
-        LifeDomain("community", "جامعه", "🌍", "محله، همسایه‌ها و فرصت‌های نزدیک", 0xFF137E94, LifeRoute.SLOTS),
-        LifeDomain("ai", "هوش مصنوعی", "🤖", "دستیار هوشمند، قلب برنامه", 0xFF51437F, LifeRoute.VOICE)
+        LifeDomain("daily", "روزمره", "📅", "برنامهٔ روز · یادآورها · کارهای من", 0xFF137E82, LifeRoute.REMINDERS, "مدیریت زندگی روزمره", "ic_domain_daily", listOf("برنامهٔ روز", "یادآورها", "کارهای من")),
+        LifeDomain("innovation", "نوآوری", "💡", "دفتر ایده‌ها · مرور ایده‌ها", 0xFFA85E12, LifeRoute.SECOND_MEMORY, "نوآوری‌های متمایز", "ic_domain_ideas", listOf("دفتر ایده‌ها", "مرور ایده‌ها")),
+        LifeDomain("money", "مالی", "💰", "دخل‌وخرج · بودجه · هدف پس‌انداز", 0xFF12866A, LifeRoute.WALLET, "اقتصاد و مدیریت مالی", "ic_domain_finance", listOf("دخل‌وخرج", "بودجه", "هدف پس‌انداز")),
+        LifeDomain("health", "سلامت", "❤️", "عادت‌های تندرستی · فعالیت", 0xFFC33D50, LifeRoute.MY_WEEK, "سلامت و تندرستی", "ic_domain_health", listOf("عادت‌های تندرستی", "فعالیت")),
+        LifeDomain("family", "خانواده", "👨‍👩‍👧", "قرارهای خانوادگی · یادآوری‌ها", 0xFF784CC0, LifeRoute.CALENDAR, "خانواده و روابط اجتماعی", "ic_domain_family", listOf("قرارهای خانوادگی", "یادآوری‌ها")),
+        LifeDomain("learning", "آموزش", "📚", "مسیر یادگیری · درخت مهارت", 0xFF3964BD, LifeRoute.MODULES, "آموزش و رشد فردی", "ic_domain_learn", listOf("مسیر یادگیری", "درخت مهارت")),
+        LifeDomain("work", "شغل", "💼", "پروژه‌ها · هدف‌های کاری", 0xFFB7522D, LifeRoute.PLAN_DAY, "شغل و کسب‌وکار", "ic_domain_work", listOf("پروژه‌ها", "هدف‌های کاری")),
+        LifeDomain("home", "خانه", "🏠", "فهرست خرید · کارهای خانه", 0xFFA65D28, LifeRoute.NEIGHBORHOOD, "خانه و خدمات زندگی", "ic_domain_home", listOf("فهرست خرید", "کارهای خانه")),
+        LifeDomain("ai", "هوش مصنوعی", "🤖", "گفت‌وگو با دستیار · راهنمای فرمان‌ها", 0xFF51437F, LifeRoute.VOICE, "هوش مصنوعی پیشرفته", "ic_domain_ai", listOf("گفت‌وگو با دستیار", "راهنمای فرمان‌ها")),
+        LifeDomain("community", "جامعه", "🌍", "مشارکت اجتماعی · هدف‌ها", 0xFF137E94, LifeRoute.SLOTS, "مسئولیت اجتماعی و بهبود کیفیت زندگی", "ic_domain_society", listOf("مشارکت اجتماعی", "هدف‌ها"))
     )
 
     data class LifeModule(
@@ -83,56 +86,142 @@ object LifeOrbitCatalog {
     )
 
 
-    data class DomainChild(val titleFa: String, val descriptionFa: String, val emoji: String, val route: LifeRoute)
+    enum class SubStatus(val labelFa: String) {
+        BUILT("موجود"), PARTIAL("بخشی موجود"), SOON("به‌زودی")
+    }
 
-    /** لایه دوم: آیکون‌های هر حوزه، همان فهرست طرح رزا. */
-    val children: Map<String, List<DomainChild>> = mapOf(
-        "daily" to listOf(
-            DomainChild("برنامهٔ روز", "زمان‌بندی امروز", "📅", LifeRoute.PLAN_DAY),
-            DomainChild("یادآورها", "کارهای زمان‌دار", "⏰", LifeRoute.REMINDERS),
-            DomainChild("کارهای من", "کارهای در دست انجام", "✅", LifeRoute.PLAN_DAY)
-        ),
-        "innovation" to listOf(
-            DomainChild("دفتر ایده‌ها", "یادداشت ایده‌های تازه", "💡", LifeRoute.SECOND_MEMORY),
-            DomainChild("مرور ایده‌ها", "برگشت به ایده‌های قبلی", "🧩", LifeRoute.SECOND_MEMORY)
-        ),
-        "money" to listOf(
-            DomainChild("دخل‌وخرج", "مرور درآمد، هزینه و مانده", "👛", LifeRoute.WALLET),
-            DomainChild("بودجه", "سقف هزینه و ماندهٔ بودجه", "📊", LifeRoute.WALLET),
-            DomainChild("هدف پس‌انداز", "گام‌های رسیدن به هدف", "🪙", LifeRoute.WALLET)
-        ),
-        "health" to listOf(
-            DomainChild("عادت‌های تندرستی", "عادت‌های روزانه", "🌱", LifeRoute.MY_WEEK),
-            DomainChild("فعالیت", "مرور حرکت و تحرک", "👟", LifeRoute.MY_WEEK)
-        ),
-        "family" to listOf(
-            DomainChild("قرارهای خانوادگی", "زمان با هم بودن", "📅", LifeRoute.CALENDAR),
-            DomainChild("یادآوری‌ها", "تاریخ‌ها و مناسبت‌ها", "🎁", LifeRoute.CALENDAR)
-        ),
-        "learning" to listOf(
-            DomainChild("مسیر یادگیری", "قدم بعدی برای یادگیری", "📚", LifeRoute.MODULES),
-            DomainChild("درخت مهارت", "مهارت‌ها و مسیر رشد", "🌳", LifeRoute.MODULES)
-        ),
-        "work" to listOf(
-            DomainChild("پروژه‌ها", "پروژه‌های در دست انجام", "💼", LifeRoute.PLAN_DAY),
-            DomainChild("هدف‌های کاری", "هدف‌ها و قدم بعدی", "🎯", LifeRoute.PLAN_DAY)
-        ),
-        "home" to listOf(
-            DomainChild("فهرست خرید", "خریدهای خانه", "🛒", LifeRoute.NEEDS),
-            DomainChild("کارهای خانه", "رسیدگی و نگهداری", "🛠️", LifeRoute.NEIGHBORHOOD)
-        ),
-        "ai" to listOf(
-            DomainChild("گفت‌وگو با دستیار", "ورود به گفت‌وگو", "💬", LifeRoute.VOICE),
-            DomainChild("راهنمای فرمان‌ها", "نمونهٔ فرمان‌های فارسی", "🎙️", LifeRoute.VOICE)
-        ),
-        "community" to listOf(
-            DomainChild("مشارکت اجتماعی", "ایده‌های اثرگذاری", "🤝", LifeRoute.NEIGHBORHOOD),
-            DomainChild("هدف‌ها", "هدف‌های کیفیت زندگی", "🌍", LifeRoute.SLOTS)
-        )
+    data class Subcategory(
+        val id: Int, val domainId: String, val titleFa: String, val iconName: String,
+        val status: SubStatus, val descriptionFa: String, val route: LifeRoute?
     )
+
+    /** لایه دوم واقعی: ۱۰۰ زیرمجموعه با آیکون‌های طراحی‌شده رزا و وضعیت صادقانه. */
+    val subcategories: List<Subcategory> = listOf(
+        Subcategory(1, "daily", "مدیر هوشمند روز", "ic_sub_001", SubStatus.BUILT, "موجود — مدیر هوشمند روز (۱۱٫۵)", LifeRoute.VOICE),
+        Subcategory(2, "daily", "گزارش صبحگاهی", "ic_sub_002", SubStatus.BUILT, "موجود — گزارش صبحگاهی (۱۱٫۵)", LifeRoute.VOICE),
+        Subcategory(3, "daily", "حافظه دوم انسان", "ic_sub_003", SubStatus.BUILT, "موجود — تکمیل حافظه دوم (۱۱٫۶)", LifeRoute.SECOND_MEMORY),
+        Subcategory(4, "daily", "صندوق ورودی زندگی", "ic_sub_004", SubStatus.BUILT, "موجود — صندوق ورودی زندگی (۱۱٫۶)", LifeRoute.SECOND_MEMORY),
+        Subcategory(5, "daily", "یادآوری موقعیت‌محور", "ic_sub_005", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(6, "daily", "مدیر کارهای فراموش‌شده", "ic_sub_006", SubStatus.BUILT, "موجود — مدیر کارهای فراموش‌شده (۱۱٫۶)", LifeRoute.VOICE),
+        Subcategory(7, "daily", "دستیار تصمیم‌گیری", "ic_sub_007", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(8, "daily", "برنامه‌ریزی تطبیقی", "ic_sub_008", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(9, "daily", "مدیر زمان‌های مرده", "ic_sub_009", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(10, "daily", "گزارش شبانه زندگی", "ic_sub_010", SubStatus.BUILT, "موجود — گزارش شبانه (۱۱٫۵)", LifeRoute.VOICE),
+        Subcategory(11, "innovation", "دوقلوی دیجیتال انسان", "ic_sub_011", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(12, "innovation", "شبیه‌ساز آینده زندگی", "ic_sub_012", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(13, "innovation", "هیئت مشاوران شخصی", "ic_sub_013", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(14, "innovation", "ماشین زمان زندگی", "ic_sub_014", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(15, "innovation", "رادار فرصت‌های زندگی", "ic_sub_015", SubStatus.PARTIAL, "بخشی موجود — زیرساخت رادار هست، بررسی خودکار غیرفعال است", LifeRoute.SLOTS),
+        Subcategory(16, "innovation", "میراث دیجیتال انسان", "ic_sub_016", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(17, "innovation", "بازی زندگی واقعی", "ic_sub_017", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(18, "innovation", "موتور کشف استعداد", "ic_sub_018", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(19, "innovation", "سیستم هشدار فرصت ازدست‌رفته", "ic_sub_019", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(20, "innovation", "دستیار پیش‌دستانه", "ic_sub_020", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(21, "money", "مدیر مالی شخصی", "ic_sub_021", SubStatus.PARTIAL, "بخشی موجود — درآمد، هزینه و گزارش طلب/بدهی", LifeRoute.WALLET),
+        Subcategory(22, "money", "شکارچی هزینه‌های پنهان", "ic_sub_022", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(23, "money", "دستیار خرید هوشمند", "ic_sub_023", SubStatus.PARTIAL, "بخشی موجود — فهرست خرید، بدون مقایسه قیمت", LifeRoute.NEEDS),
+        Subcategory(24, "money", "مدیر اشتراک‌ها", "ic_sub_024", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(25, "money", "برنامه‌ریز پس‌انداز", "ic_sub_025", SubStatus.PARTIAL, "بخشی موجود — هشدار بودجه", LifeRoute.WALLET),
+        Subcategory(26, "money", "مدیر اقساط و بدهی‌ها", "ic_sub_026", SubStatus.PARTIAL, "بخشی موجود — طلب/بدهی و پرداخت جزئی، بدون اقساط سررسیدی", LifeRoute.WALLET),
+        Subcategory(27, "money", "شبیه‌ساز تصمیمات مالی", "ic_sub_027", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(28, "money", "کشف منابع درآمد جدید", "ic_sub_028", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(29, "money", "دستیار مقابله با کلاهبرداری", "ic_sub_029", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(30, "money", "مدیر اقتصاد خانواده", "ic_sub_030", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(31, "health", "پرونده سلامت شخصی", "ic_sub_031", SubStatus.PARTIAL, "بخشی موجود — ثبت آب، وعده و وزن", LifeRoute.MY_WEEK),
+        Subcategory(32, "health", "مدیر داروها", "ic_sub_032", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(33, "health", "مربی خواب", "ic_sub_033", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(34, "health", "مربی تغذیه", "ic_sub_034", SubStatus.PARTIAL, "بخشی موجود — ثبت وعده غذایی", LifeRoute.MY_WEEK),
+        Subcategory(35, "health", "مربی فعالیت بدنی", "ic_sub_035", SubStatus.PARTIAL, "بخشی موجود — عادت‌ها", LifeRoute.MY_WEEK),
+        Subcategory(36, "health", "دفترچه احساسات", "ic_sub_036", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(37, "health", "دستیار مدیریت استرس", "ic_sub_037", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(38, "health", "مدیر مراقبت‌های پیشگیرانه", "ic_sub_038", SubStatus.PARTIAL, "بخشی موجود — یادآور سالانه تقویم", LifeRoute.CALENDAR),
+        Subcategory(39, "health", "دستیار مراقبت از سالمندان", "ic_sub_039", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(40, "health", "همراه مراجعه به پزشک", "ic_sub_040", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(41, "family", "دستیار مشترک خانواده", "ic_sub_041", SubStatus.PARTIAL, "بخشی موجود — مناسبت‌های خانواده", LifeRoute.MODULES),
+        Subcategory(42, "family", "مدیر مناسبت‌ها", "ic_sub_042", SubStatus.BUILT, "موجود — مناسبت‌ها و یادآور سالانه تقویم", LifeRoute.CALENDAR),
+        Subcategory(43, "family", "پیشنهاددهنده هدیه", "ic_sub_043", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(44, "family", "مربی فرزندپروری", "ic_sub_044", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(45, "family", "مدیر آموزش فرزندان", "ic_sub_045", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(46, "family", "دستیار حل اختلاف", "ic_sub_046", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(47, "family", "برنامه‌ریز تفریح خانوادگی", "ic_sub_047", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(48, "family", "دفتر خاطرات خانوادگی", "ic_sub_048", SubStatus.PARTIAL, "بخشی موجود — حافظه شخصی", LifeRoute.SECOND_MEMORY),
+        Subcategory(49, "family", "مدیر روابط اجتماعی", "ic_sub_049", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(50, "family", "دستیار شرایط اضطراری خانواده", "ic_sub_050", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(51, "learning", "معلم خصوصی هوشمند", "ic_sub_051", SubStatus.PARTIAL, "بخشی موجود — آموزش و مرور کلمه", LifeRoute.MODULES),
+        Subcategory(52, "learning", "دانشگاه شخصی", "ic_sub_052", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(53, "learning", "مربی زبان خارجی", "ic_sub_053", SubStatus.PARTIAL, "بخشی موجود — بانک کلمه انگلیسی و آزمون", LifeRoute.MODULES),
+        Subcategory(54, "learning", "کتابخانه هوشمند", "ic_sub_054", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(55, "learning", "مربی حافظه", "ic_sub_055", SubStatus.BUILT, "موجود — مرور فاصله‌دار آموزش", LifeRoute.MODULES),
+        Subcategory(56, "learning", "دستیار یادگیری پنج‌دقیقه‌ای", "ic_sub_056", SubStatus.PARTIAL, "بخشی موجود — کلمه روز در موضوع‌ها", LifeRoute.MODULES),
+        Subcategory(57, "learning", "نقشه مهارت‌های فردی", "ic_sub_057", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(58, "learning", "مربی خلاقیت", "ic_sub_058", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(59, "learning", "آزمایشگاه مجازی یادگیری", "ic_sub_059", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(60, "learning", "مربی تحقق اهداف", "ic_sub_060", SubStatus.PARTIAL, "بخشی موجود — برنامه‌ساز زندگی پس از تأیید کاربر", LifeRoute.PLAN_DAY),
+        Subcategory(61, "work", "مدیر مسیر شغلی", "ic_sub_061", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(62, "work", "شکارچی فرصت شغلی", "ic_sub_062", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(63, "work", "سازنده رزومه هوشمند", "ic_sub_063", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(64, "work", "شبیه‌ساز مصاحبه", "ic_sub_064", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(65, "work", "دستیار راه‌اندازی کسب‌وکار", "ic_sub_065", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(66, "work", "مشاور کسب‌وکار خانگی", "ic_sub_066", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(67, "work", "مدیر پروژه شخصی", "ic_sub_067", SubStatus.PARTIAL, "بخشی موجود — برنامه و یادآورها", LifeRoute.PLAN_DAY),
+        Subcategory(68, "work", "منشی هوشمند", "ic_sub_068", SubStatus.PARTIAL, "بخشی موجود — یادآور و پیام‌های موضوعی", LifeRoute.MODULES),
+        Subcategory(69, "work", "کارمند دیجیتال شخصی", "ic_sub_069", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(70, "work", "موتور کشف ایده‌های تجاری", "ic_sub_070", SubStatus.PARTIAL, "بخشی موجود — زیرساخت رادار، بررسی خودکار غیرفعال", LifeRoute.SLOTS),
+        Subcategory(71, "home", "مدیر موجودی خانه", "ic_sub_071", SubStatus.PARTIAL, "بخشی موجود — فهرست خرید", LifeRoute.NEEDS),
+        Subcategory(72, "home", "آشپز هوشمند", "ic_sub_072", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(73, "home", "مدیر تاریخ انقضا", "ic_sub_073", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(74, "home", "مدیر تعمیرات منزل", "ic_sub_074", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(75, "home", "مدیر مصرف انرژی", "ic_sub_075", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(76, "home", "دستیار خرید محلی", "ic_sub_076", SubStatus.PARTIAL, "بخشی موجود — فهرست خرید، بدون یافتن کالا/خدمت", LifeRoute.NEEDS),
+        Subcategory(77, "home", "مدیر خودرو", "ic_sub_077", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(78, "home", "برنامه‌ریز سفر", "ic_sub_078", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(79, "home", "دستیار امور اداری", "ic_sub_079", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(80, "home", "مدیر اسناد و ضمانت‌نامه‌ها", "ic_sub_080", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(81, "ai", "دستیار صوتی طبیعی", "ic_sub_081", SubStatus.PARTIAL, "بخشی موجود — گفتار فارسی پایه، نه گفت‌وگوی پیوسته کامل", LifeRoute.VOICE),
+        Subcategory(82, "ai", "دستیار بینایی", "ic_sub_082", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(83, "ai", "مترجم هم‌زمان", "ic_sub_083", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(84, "ai", "دستیار آفلاین", "ic_sub_084", SubStatus.BUILT, "موجود پایه — کارکردهای اصلی روی گوشی و بدون اینترنت", LifeRoute.VOICE),
+        Subcategory(85, "ai", "انتخاب هوشمند مدل AI", "ic_sub_085", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(86, "ai", "حافظه چندلایه", "ic_sub_086", SubStatus.PARTIAL, "بخشی موجود — حافظه شخصی", LifeRoute.SECOND_MEMORY),
+        Subcategory(87, "ai", "موتور خودکارسازی شخصی", "ic_sub_087", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(88, "ai", "بازارچه مهارت‌های دستیار", "ic_sub_088", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(89, "ai", "سازنده دستیار اختصاصی", "ic_sub_089", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(90, "ai", "موتور هماهنگی چندعاملی", "ic_sub_090", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(91, "community", "دستیار کاهش فقر", "ic_sub_091", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(92, "community", "دستیار دسترس‌پذیری", "ic_sub_092", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(93, "community", "همراه سالمندان", "ic_sub_093", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(94, "community", "دستیار حقوق شهروندی", "ic_sub_094", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(95, "community", "رادار حمایت‌های اجتماعی", "ic_sub_095", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(96, "community", "مدیر فعالیت‌های داوطلبانه", "ic_sub_096", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(97, "community", "بانک مهارت‌های اجتماعی", "ic_sub_097", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(98, "community", "سپر حریم خصوصی", "ic_sub_098", SubStatus.PARTIAL, "بخشی موجود — داده روی گوشی و پشتیبان رمزنگاری‌شده", LifeRoute.MODULES),
+        Subcategory(99, "community", "نگهبان امنیت دیجیتال", "ic_sub_099", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(100, "community", "داشبورد کیفیت زندگی", "ic_sub_100", SubStatus.PARTIAL, "بخشی موجود — داشبورد خانه، بدون ارزیابی کیفیت زندگی", LifeRoute.PLAN_DAY)
+    )
+
+    fun subcategoriesOf(domainId: String): List<Subcategory> =
+        subcategories.filter { it.domainId == domainId }
 
     val activeModuleCount: Int get() = modules.count { it.active }
     val soonModuleCount: Int get() = modules.count { !it.active }
+}
+
+
+/** One full orbit revolution, as in rosa's original design (63 seconds). */
+const val ORBIT_ROTATION_MS = 63_000
+const val ORBIT_SHIFT_MS = 650
+const val TILE_HEIGHT_DP = 168
+
+fun orbitAngleDegrees(index: Int, rotationDegrees: Float): Double =
+    -90.0 + index * 36.0 + rotationDegrees
+
+/** Shortest turn bringing planet [index] to the front (top). */
+fun orbitRotationToFront(index: Int, currentRotation: Float): Float {
+    val target = -index * 36f
+    var delta = (target - currentRotation) % 360f
+    if (delta > 180f) delta -= 360f
+    if (delta < -180f) delta += 360f
+    return currentRotation + delta
 }
 
 /** Greeting exactly as on rosa's phone: «بایوس · شب بخیر». */
