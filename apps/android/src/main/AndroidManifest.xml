@@ -49,5 +49,6 @@
         <activity android:name=".goals.ShoppingGoalActivity" android:exported="false"/>
         <activity android:name=".discover.DiscoverNewShopActivity" android:exported="false"/>
         <activity android:name=".calendar.NeighborhoodCalendarActivity" android:exported="false"/>
+        <activity android:name=".orders.OrderQueueActivity" android:exported="false"/>
     </application>
 </manifest>

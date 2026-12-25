@@ -212,6 +212,16 @@ class VoiceCommandTest {
         assertEquals("neighborhood_map_open", VoiceCommandParser.parse("بایوس نقشه محله").action)
         assertEquals("event_prepare", VoiceCommandParser.parse("رویداد جلسه فردا").action)
     }
+    @Test fun orderQueueOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس صف سفارش")
+        assertEquals("order_queue_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("order_queue_open", VoiceCommandParser.parse("صف سفارش محله").action)
+        // Generic order preparation must remain YELLOW order_prepare.
+        val genericOrder = VoiceCommandParser.parse("سفارش نان")
+        assertEquals("order_prepare", genericOrder.action)
+        assertEquals(VoiceRisk.YELLOW, genericOrder.risk)
+    }
 
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
