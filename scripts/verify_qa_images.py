@@ -1,0 +1,27 @@
+"""Reject missing, blank or non-PNG screenshot evidence; no dependencies."""
+from pathlib import Path
+import struct
+import zlib
+
+names = ["home", "search", "stopwatch", "length-result", "text-result"]
+for name in names:
+    path = Path("qa-screenshots") / (name + ".png")
+    raw = path.read_bytes()
+    assert len(raw) > 1024 and raw[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid screenshot: {path}"
+    assert raw[12:16] == b"IHDR", f"No PNG header: {path}"
+    width, height = struct.unpack(">II", raw[16:24])
+    assert width >= 320 and height >= 480, f"Unexpected dimensions: {path}"
+    offset = 8
+    seen = []
+    while offset + 12 <= len(raw):
+        length, kind = struct.unpack(">I4s", raw[offset:offset+8])
+        assert offset + 12 + length <= len(raw), f"Truncated PNG: {path}"
+        data = raw[offset+8:offset+8+length]
+        crc, = struct.unpack(">I", raw[offset+8+length:offset+12+length])
+        assert zlib.crc32(kind + data) & 0xffffffff == crc, f"CRC mismatch: {path}"
+        seen.append(kind)
+        offset += 12 + length
+        if kind == b"IEND":
+            break
+    assert seen[-1:] == [b"IEND"] and b"IDAT" in seen and offset == len(raw), f"Incomplete PNG: {path}"
+    print(f"Verified {path}: {width}x{height}, {len(raw)} bytes")

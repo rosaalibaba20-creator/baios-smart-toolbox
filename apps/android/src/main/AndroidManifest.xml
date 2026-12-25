@@ -1,4 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Voice command center: vibrate needs no runtime prompt; the
+         microphone is requested only when the user taps the mic button.
+         Torch via CameraManager needs no CAMERA permission. No call or
+         SMS permission: dialer/messaging open pre-filled for the user. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <!-- Without this, Android 11+ package visibility can hide the
+             text-to-speech engine and spoken answers stay silent. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+    </queries>
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
@@ -11,5 +29,36 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".voice.VoiceActivity" android:exported="false"/>
+        <activity android:name=".modules.ModulesActivity" android:exported="false"/>
+        <activity android:name=".local.WalletActivity" android:exported="false"/>
+        <activity android:name=".local.NeighborhoodActivity" android:exported="false"/>
+        <activity android:name=".deals.NeedsActivity" android:exported="false"/>
+        <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
+        <activity android:name=".today.PlanMyDayActivity" android:exported="false"/>
+        <activity android:name=".reviews.ShopReviewsActivity" android:exported="false"/>
+        <activity android:name=".trust.TrustReceiptsActivity" android:exported="false"/>
+        <activity android:name=".trust.NeighborhoodMapActivity" android:exported="false"/>
+        <activity android:name=".tickets.CapacityTicketActivity" android:exported="false"/>
+        <activity android:name=".privacy.WhyThisMessageActivity" android:exported="false"/>
+        <activity android:name=".week.MyWeekActivity" android:exported="false"/>
+        <activity android:name=".visibility.ShopVisibilityActivity" android:exported="false"/>
+        <activity android:name=".slots.OpenSlotsTodayActivity" android:exported="false"/>
+        <activity android:name=".baskets.NeighborBasketsActivity" android:exported="false"/>
+        <activity android:name=".partners.PartnerShopsActivity" android:exported="false"/>
+        <activity android:name=".goals.ShoppingGoalActivity" android:exported="false"/>
+        <activity android:name=".discover.DiscoverNewShopActivity" android:exported="false"/>
+        <activity android:name=".calendar.NeighborhoodCalendarActivity" android:exported="false"/>
+        <activity android:name=".orders.OrderQueueActivity" android:exported="false"/>
+        <activity android:name=".market.NeighborMarketActivity" android:exported="false"/>
+        <activity android:name=".services.NeighborServiceActivity" android:exported="false"/>
+        <activity android:name=".lostfound.LostFoundActivity" android:exported="false"/>
+        <activity android:name=".carpool.NeighborhoodCarpoolActivity" android:exported="false"/>
+        <activity android:name=".classes.NeighborhoodClassesActivity" android:exported="false"/>
+        <activity android:name=".sports.NeighborhoodSportsActivity" android:exported="false"/>
+        <activity android:name=".reminders.RoomRemindersActivity" android:exported="false"/>
+        <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
+        <activity android:name=".secondmemory.SecondMemoryActivity" android:exported="false"/>
+        <activity android:name=".lifeorbit.LifeOrbitActivity" android:exported="false"/>
     </application>
 </manifest>

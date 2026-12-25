@@ -1,29 +1,1215 @@
 package ir.baios.toolbox
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
-import ir.baios.toolbox.ui.ToolboxApp
-import ir.baios.toolbox.ui.ToolboxTheme
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.deals.GroupBuyActivity
+import ir.baios.toolbox.deals.NeedsActivity
+import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
+import ir.baios.toolbox.local.NeighborhoodActivity
+import ir.baios.toolbox.local.WalletActivity
+import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.reminders.RoomRemindersActivity
+import ir.baios.toolbox.roomcalendar.RoomCalendarActivity
+import ir.baios.toolbox.reviews.ShopReviewsActivity
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.AppRoomOps
+import ir.baios.toolbox.rooms.LocalRoomStateStore
+import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
+import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
+import ir.baios.toolbox.rooms.ROOM_LIFE_HEADER_TITLE
+import ir.baios.toolbox.rooms.RoomDataStore
+import ir.baios.toolbox.rooms.RoomEntry
+import ir.baios.toolbox.rooms.RoomState
+import ir.baios.toolbox.secondmemory.SecondMemoryActivity
+import ir.baios.toolbox.slots.OpenSlotsTodayActivity
+import ir.baios.toolbox.today.PlanMyDayActivity
+import ir.baios.toolbox.ui.ToolboxRoute
+import ir.baios.toolbox.voice.VoiceActivity
+import ir.baios.toolbox.week.MyWeekActivity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Pure banner rotation so it can be unit-tested without a device. */
+internal fun nextBannerIndex(current: Int, count: Int): Int =
+    if (count <= 0) 0 else (current + 1) % count
+
+/** Bottom panel colours: original toolbox purple while tools are open. */
+internal fun bottomPanelPaletteHex(showTools: Boolean): List<Long> =
+    if (showTools) listOf(0xFF261D39, 0xFF46385C, 0xFF483566, 0xFF543974, 0xFF342648)
+    else listOf(0xFF0F172A, 0xFF334155, 0xFF0D9488, 0xFF14B8A6, 0xFF0F766E)
+
+private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
+
+private val homeBanners = listOf(
+    HomeBanner(
+        "بایوس؛ دستیار هوشمند زندگی و محله",
+        "ابزارهای سریع گوشی، باشگاه مغازه‌های محله و پیشنهادهای مفید، همه در یک اپ.",
+        "🌿",
+        listOf(Color(0xFF083C2F), Color(0xFF159A73))
+    ),
+    HomeBanner(
+        "پیشنهاد درست، نزدیک تو، بدون مزاحمت",
+        "فقط پیشنهادهایی که خودت انتخاب کرده‌ای؛ با دلیل روشن و برچسب مشخص.",
+        "🎁",
+        listOf(Color(0xFF7A2D12), Color(0xFFE06A2C))
+    ),
+    HomeBanner(
+        "۲۰۰ ابزار دم دست توست",
+        "از یادداشت و تقویم تا ابزار عکس و سند؛ برای باز کردنشان آیکون قرمز پایین را بزن.",
+        "🧰",
+        listOf(Color(0xFF3B2A7A), Color(0xFF7A5CFF))
+    ),
+    HomeBanner(
+        "باشگاه مشتریان محله‌ات",
+        "مغازه‌های همسایه را دنبال کن و ظرفیت خالی و تخفیف‌هایشان را زودتر ببین.",
+        "🏘️",
+        listOf(Color(0xFF8A1450), Color(0xFFE0457B))
+    )
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
+            )
         )
         setContent {
-            ToolboxTheme {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    ToolboxApp()
+            val roomStore = remember { RoomDataStore.fromContext(this@MainActivity) }
+            var roomState by remember { mutableStateOf(LocalRoomStateStore.load(this@MainActivity)) }
+            var lifeEntries by remember { mutableStateOf(roomStore.entries(AppRoom.LIFE)) }
+            var businessEntries by remember { mutableStateOf(roomStore.entries(AppRoom.BUSINESS)) }
+            var showActivateDialog by remember { mutableStateOf(false) }
+            var showBusinessNotice by remember { mutableStateOf(false) }
+            var dontShowNoticeAgain by remember { mutableStateOf(false) }
+            var showTools by rememberSaveable { mutableStateOf(false) }
+
+            fun updateRoomState(next: RoomState) {
+                roomState = next
+                LocalRoomStateStore.save(this@MainActivity, next)
+            }
+
+            fun requestSwitchRoom(target: AppRoom) {
+                val (next, shouldShowNotice) = AppRoomOps.switchTo(roomState, target)
+                updateRoomState(next)
+                if (shouldShowNotice) {
+                    dontShowNoticeAgain = false
+                    showBusinessNotice = true
+                }
+            }
+
+            BackHandler(enabled = showTools) { showTools = false }
+            Box(
+                Modifier.fillMaxSize().background(
+                    if (!showTools && roomState.businessActivated && roomState.activeRoom == AppRoom.BUSINESS)
+                        Color(0xFF020617) else Color(0xFFF7F3EA)
+                )
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (showTools) {
+                            ToolboxRoute()
+                        } else {
+                            HomeScreen(
+                                roomState = roomState,
+                                lifeEntries = lifeEntries,
+                                businessEntries = businessEntries,
+                                onOpenTools = { showTools = true },
+                                onRequestActivateBusiness = { showActivateDialog = true },
+                                onSwitchRoom = { target -> requestSwitchRoom(target) },
+                                onAddRoomEntry = { room, text ->
+                                    if (roomStore.addEntry(room, text) != null) {
+                                        if (room == AppRoom.LIFE) {
+                                            lifeEntries = roomStore.entries(AppRoom.LIFE)
+                                        } else {
+                                            businessEntries = roomStore.entries(AppRoom.BUSINESS)
+                                        }
+                                    }
+                                },
+                                onClearRoomEntries = { room ->
+                                    roomStore.clear(room)
+                                    if (room == AppRoom.LIFE) {
+                                        lifeEntries = emptyList()
+                                    } else {
+                                        businessEntries = emptyList()
+                                    }
+                                },
+                                onOpenReminders = { room ->
+                                    startActivity(
+                                        Intent(this@MainActivity, RoomRemindersActivity::class.java)
+                                            .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
+                                    )
+                                },
+                                onOpenCalendar = { room ->
+                                    startActivity(
+                                        Intent(this@MainActivity, RoomCalendarActivity::class.java)
+                                            .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+                                    )
+                                },
+                                onOpenSecondMemory = { room ->
+                                    startActivity(
+                                        Intent(this@MainActivity, SecondMemoryActivity::class.java)
+                                            .putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id)
+                                    )
+                                },
+                                open = { cls -> startActivity(Intent(this@MainActivity, cls)) }
+                            )
+                        }
+                    }
+                    BottomNav(
+                        showTools = showTools,
+                        onHome = { showTools = false },
+                        onTools = { showTools = true },
+                        onNeighborhood = {
+                            startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
+                        },
+                        onWallet = {
+                            startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                        }
+                    )
+                }
+                // Golden microphone, always within reach above the bottom nav.
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 62.dp)
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(bottomPanelPaletteHex(showTools)[3]),
+                                    Color(bottomPanelPaletteHex(showTools)[4])
+                                )
+                            )
+                        )
+                        .border(3.dp, Color(0xFF020617), CircleShape)
+                        .semantics { contentDescription = "فرمان صوتی"; role = Role.Button }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = false, radius = 40.dp)
+                        ) {
+                            startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
+                        }
+                        .testTag("home-mic"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("🎙️", fontSize = 24.sp)
+                }
+            }
+
+            if (showActivateDialog) {
+                AlertDialog(
+                    onDismissRequest = { showActivateDialog = false },
+                    title = { Text("فعال‌سازی کسب‌وکار هوشمند") },
+                    text = {
+                        Text(
+                            "می‌خواهید بخش «کسب‌وکار هوشمند» در همین برنامه فعال شود؟\n\n" +
+                                "اطلاعات این بخش جدا از «زندگی هوشمند» نگهداری می‌شود و نیازی به رمز جداگانه نیست."
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showActivateDialog = false
+                                val activated = AppRoomOps.activateBusiness(roomState)
+                                val (switched, shouldShowNotice) = AppRoomOps.switchTo(activated, AppRoom.BUSINESS)
+                                updateRoomState(switched)
+                                if (shouldShowNotice) {
+                                    dontShowNoticeAgain = false
+                                    showBusinessNotice = true
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E))
+                        ) {
+                            Text("فعال‌سازی و ورود", color = Color.White)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showActivateDialog = false }) {
+                            Text("انصراف")
+                        }
+                    }
+                )
+            }
+
+            if (showBusinessNotice) {
+                AlertDialog(
+                    onDismissRequest = {
+                        updateRoomState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowNoticeAgain))
+                        showBusinessNotice = false
+                    },
+                    title = { Text(AppRoom.BUSINESS.titleFa) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                ROOM_BUSINESS_ENTRY_MESSAGE,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF17352A)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { dontShowNoticeAgain = !dontShowNoticeAgain }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Checkbox(
+                                    checked = dontShowNoticeAgain,
+                                    onCheckedChange = { dontShowNoticeAgain = it }
+                                )
+                                Text(ROOM_DONT_SHOW_AGAIN_LABEL, fontSize = 14.sp)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                updateRoomState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowNoticeAgain))
+                                showBusinessNotice = false
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E))
+                        ) {
+                            Text("متوجه شدم", color = Color.White)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    roomState: RoomState,
+    lifeEntries: List<RoomEntry>,
+    businessEntries: List<RoomEntry>,
+    onOpenTools: () -> Unit,
+    onRequestActivateBusiness: () -> Unit,
+    onSwitchRoom: (AppRoom) -> Unit,
+    onAddRoomEntry: (AppRoom, String) -> Unit,
+    onClearRoomEntries: (AppRoom) -> Unit,
+    onOpenReminders: (AppRoom) -> Unit,
+    onOpenCalendar: (AppRoom) -> Unit,
+    onOpenSecondMemory: (AppRoom) -> Unit,
+    open: (Class<*>) -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Modern green header box containing ONLY the centered title.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .shadow(10.dp, RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF06231B), Color(0xFF0B3D2E), Color(0xFF159A73))))
+                .padding(horizontal = 16.dp, vertical = 18.dp)
+                .testTag("home-green-header"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                ROOM_LIFE_HEADER_TITLE,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Room switcher stays hidden until the business room is activated inside the app.
+        if (roomState.businessActivated) {
+            RoomSwitcher(
+                activeRoom = roomState.activeRoom,
+                onSelect = onSwitchRoom
+            )
+        }
+
+        // «دنیای زندگی من» restored: منظومه، دستیار صوتی، ماژول‌ها،
+        // گزارش شبانه، تقویم و اوقات شرعی — nothing else removed.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .shadow(12.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF0B1466), Color(0xFF101E8F), Color(0xFF0E7490))))
+                .semantics { contentDescription = "دنیای زندگی من"; role = Role.Button }
+                .clickable { open(LifeOrbitActivity::class.java) }
+                .padding(20.dp)
+                .testTag("home-life-orbit")
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("🪐 دنیای زندگی من", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(
+                    "منظومه زندگی با دستیار صوتی در قلب آن؛ ۱۰ حوزه، ماژول‌ها، گزارش شبانه، تقویم و اوقات شرعی همدان",
+                    fontSize = 13.sp, color = Color(0xFFCFFAFE), lineHeight = 22.sp
+                )
+            }
+        }
+
+        if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
+            BusinessRoomContent(
+                entries = businessEntries,
+                onBackToLife = { onSwitchRoom(AppRoom.LIFE) },
+                onAddEntry = { text -> onAddRoomEntry(AppRoom.BUSINESS, text) },
+                onClearEntries = { onClearRoomEntries(AppRoom.BUSINESS) },
+                onOpenReminders = { onOpenReminders(AppRoom.BUSINESS) },
+                onOpenCalendar = { onOpenCalendar(AppRoom.BUSINESS) },
+                onOpenSecondMemory = { onOpenSecondMemory(AppRoom.BUSINESS) },
+                open = open
+            )
+        } else {
+            BannerCarousel()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickTool("🔦", "چراغ‌قوه", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                QuickTool("🕰️", "ساعت", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                QuickTool("🔋", "باتری", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                QuickTool("📳", "ویبره", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "امروز برای تو",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF17352A),
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "همه ابزارها ←",
+                    fontSize = 13.sp,
+                    color = Color(0xFF0E7A5B),
+                    modifier = Modifier.clickable { onOpenTools() }
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeCard(
+                        "🌅", "امروزم را بچین", "سه کار مهم امروز، ساده و روشن",
+                        listOf(Color(0xFFFFF3CF), Color(0xFFFFE2A1)), Modifier.weight(1f)
+                    ) { open(PlanMyDayActivity::class.java) }
+                    HomeCard(
+                        "👛", "کیف عضویت", "مغازه‌های محله و پیشنهادهای ذخیره‌شده",
+                        listOf(Color(0xFFDFF3FF), Color(0xFFBFE6FF)), Modifier.weight(1f)
+                    ) { open(WalletActivity::class.java) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeCard(
+                        "🎟️", "ظرفیت خالی امروز", "فرصت‌های نزدیک، بدون مزاحمت",
+                        listOf(Color(0xFFFFE3EC), Color(0xFFFFC9DA)), Modifier.weight(1f)
+                    ) { open(OpenSlotsTodayActivity::class.java) }
+                    HomeCard(
+                        "🌿", "هفته من", "علاقه‌ها و انتخاب‌های خودت",
+                        listOf(Color(0xFFE5DCFF), Color(0xFFCFC0FF)), Modifier.weight(1f)
+                    ) { open(MyWeekActivity::class.java) }
+                }
+            }
+            // The remaining sections stay reachable, as small colourful chips.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionChip("🧩 انتخاب بخش‌ها", Modifier.weight(1f)) { open(ModulesActivity::class.java) }
+                    SectionChip("محله من", Modifier.weight(1f)) { open(NeighborhoodActivity::class.java) }
+                    SectionChip("اعلام نیاز", Modifier.weight(1f)) { open(NeedsActivity::class.java) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionChip("خرید گروهی", Modifier.weight(1f)) { open(GroupBuyActivity::class.java) }
+                    SectionChip("امتیاز و نظر مغازه", Modifier.weight(1f)) { open(ShopReviewsActivity::class.java) }
+                    SectionChip("🎙 فرمان صوتی", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                }
+            }
+
+            RoomNotesCard(
+                room = AppRoom.LIFE,
+                entries = lifeEntries,
+                placeholder = "یک یادداشت برای زندگی هوشمند بنویس...",
+                onAdd = { text -> onAddRoomEntry(AppRoom.LIFE, text) },
+                onClear = { onClearRoomEntries(AppRoom.LIFE) },
+                onOpenReminders = { onOpenReminders(AppRoom.LIFE) },
+                onOpenCalendar = { onOpenCalendar(AppRoom.LIFE) },
+                onOpenSecondMemory = { onOpenSecondMemory(AppRoom.LIFE) }
+            )
+
+            if (!roomState.businessActivated) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFC9A227).copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("activate-business-card")
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "کسب‌وکار هوشمند",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF17352A)
+                        )
+                        Text(
+                            "اگر مغازه یا کار خودت را داری، می‌توانی فضای جداگانه کسب‌وکار را همین‌جا فعال کنی.",
+                            fontSize = 12.sp,
+                            color = Color(0xFF4A5C53),
+                            lineHeight = 20.sp
+                        )
+                        Button(
+                            onClick = onRequestActivateBusiness,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E)),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("درخواست فعال‌سازی کسب‌وکار هوشمند", color = Color.White, fontSize = 13.sp)
+                        }
+                    }
                 }
             }
         }
+        Spacer(Modifier.height(56.dp))
+    }
+}
+
+@Composable
+private fun RoomSwitcher(activeRoom: AppRoom, onSelect: (AppRoom) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .shadow(4.dp, RoundedCornerShape(18.dp))
+            .background(Color.White)
+            .padding(4.dp)
+            .testTag("room-switcher"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        AppRoom.entries.forEach { room ->
+            val selected = activeRoom == room
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (selected) Color(0xFF0B3D2E) else Color.Transparent)
+                    .semantics {
+                        contentDescription = room.titleFa
+                        role = Role.Tab
+                        this.selected = selected
+                    }
+                    .clickable { onSelect(room) }
+                    .testTag("room-tab-${room.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    room.titleFa,
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) Color.White else Color(0xFF17352A),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BusinessRoomContent(
+    entries: List<RoomEntry>,
+    onBackToLife: () -> Unit,
+    onAddEntry: (String) -> Unit,
+    onClearEntries: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenSecondMemory: () -> Unit,
+    open: (Class<*>) -> Unit
+) {
+    // Graphic shell given by rosa (2026-12-25) mounted on the existing logic:
+    // every button, note save and page switch keeps its previous connection.
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.testTag("business-room-content")) {
+        // Hero banner: navy-900 -> #0b2936 -> teal-700, teal badge.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .shadow(12.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF0F172A), Color(0xFF0B2936), Color(0xFF0F766E))
+                    )
+                )
+                .border(1.dp, Color(0xFF14B8A6).copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                .padding(20.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(99.dp),
+                    color = Color(0xFF14B8A6).copy(alpha = 0.18f)
+                ) {
+                    Text(
+                        AppRoom.BUSINESS.titleFa,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF2DD4BF),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
+                }
+                Text(
+                    "فضای ساده مدیریت کار و مشتری",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    lineHeight = 32.sp
+                )
+                Text(
+                    "یادداشت‌ها و کارهای این بخش به‌صورت جداگانه و با برچسب «کسب‌وکار هوشمند» روی همین گوشی نگهداری می‌شوند.",
+                    fontSize = 13.sp,
+                    color = Color(0xFFCBD5E1),
+                    lineHeight = 23.sp
+                )
+            }
+        }
+
+        // Quick access 2x2 tiles, same order and destinations as the shell.
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessQuickTile(
+                    "⭐", "امتیاز و نظر مغازه", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ShopReviewsActivity::class.java) }
+                BusinessQuickTile(
+                    "🎟️", "ظرفیت خالی امروز", alert = true, modifier = Modifier.weight(1f)
+                ) { open(OpenSlotsTodayActivity::class.java) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessQuickTile(
+                    "🎙", "فرمان صوتی", alert = false, modifier = Modifier.weight(1f)
+                ) { open(VoiceActivity::class.java) }
+                BusinessQuickTile(
+                    "🧩", "انتخاب بخش‌ها", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ModulesActivity::class.java) }
+            }
+        }
+
+        RoomNotesCard(
+            room = AppRoom.BUSINESS,
+            entries = entries,
+            placeholder = "یک یادداشت کاری برای کسب‌وکار هوشمند بنویس...",
+            onAdd = onAddEntry,
+            onClear = onClearEntries,
+            onOpenReminders = onOpenReminders,
+            onOpenCalendar = onOpenCalendar,
+            onOpenSecondMemory = onOpenSecondMemory,
+            darkShell = true
+        )
+
+        OutlinedButton(
+            onClick = onBackToLife,
+            border = BorderStroke(1.dp, Color(0xFF475569)),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp)
+        ) {
+            Text("بازگشت به زندگی هوشمند", color = Color(0xFFCBD5E1), fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun BusinessQuickTile(
+    emoji: String,
+    title: String,
+    alert: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier
+            .height(64.dp)
+            .shadow(4.dp, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFF1E293B))
+            .border(1.dp, Color(0xFF334155), RoundedCornerShape(18.dp))
+            .semantics { contentDescription = title; role = Role.Button }
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    if (alert) Color(0xFFEF4444).copy(alpha = 0.16f)
+                    else Color(0xFF14B8A6).copy(alpha = 0.16f)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 17.sp)
+        }
+        Text(
+            title,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            lineHeight = 20.sp
+        )
+    }
+}
+
+@Composable
+private fun RoomNotesCard(
+    room: AppRoom,
+    entries: List<RoomEntry>,
+    placeholder: String,
+    onAdd: (String) -> Unit,
+    onClear: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenSecondMemory: () -> Unit,
+    darkShell: Boolean = false
+) {
+    var draft by remember(room) { mutableStateOf("") }
+    // Colours only: the note logic, saving and destinations are unchanged.
+    val cardColor = if (darkShell) Color(0xFF0F172A) else Color.White
+    val titleColor = if (darkShell) Color.White else Color(0xFF17352A)
+    val mutedColor = if (darkShell) Color(0xFF94A3B8) else Color(0xFF5C6B63)
+    val accentColor = if (darkShell) Color(0xFF0D9488) else Color(0xFF0B3D2E)
+    val outlineColor = if (darkShell) Color(0xFF475569) else Color(0xFF0B3D2E).copy(alpha = 0.5f)
+    val outlineText = if (darkShell) Color(0xFFE2E8F0) else Color(0xFF0B3D2E)
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = cardColor,
+        shadowElevation = 6.dp,
+        border = BorderStroke(
+            1.dp,
+            if (darkShell) Color(0xFF14B8A6).copy(alpha = 0.40f)
+            else Color(0xFF0B3D2E).copy(alpha = 0.10f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "یادداشت‌های ${room.titleFa}",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor
+                )
+                Surface(
+                    shape = RoundedCornerShape(99.dp),
+                    color = when {
+                        darkShell -> Color(0xFF14B8A6).copy(alpha = 0.18f)
+                        room == AppRoom.LIFE -> Color(0xFFE1F3EC)
+                        else -> Color(0xFFFFF2CC)
+                    }
+                ) {
+                    Text(
+                        room.titleFa,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            darkShell -> Color(0xFF2DD4BF)
+                            room == AppRoom.LIFE -> Color(0xFF0E5C46)
+                            else -> Color(0xFF6B5000)
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text(placeholder, fontSize = 12.sp, color = mutedColor) },
+                singleLine = !darkShell,
+                minLines = if (darkShell) 3 else 1,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    if (draft.isNotBlank()) {
+                        onAdd(draft)
+                        draft = ""
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text("ذخیره در همین بخش", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            if (entries.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = onClear,
+                    border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.65f)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("پاک کردن یادداشت‌ها", color = Color(0xFFEF4444), fontSize = 12.sp)
+                }
+            }
+            if (entries.isEmpty()) {
+                Text(
+                    "هنوز یادداشتی در «${room.titleFa}» ثبت نشده است.",
+                    fontSize = 12.sp,
+                    color = mutedColor,
+                    textAlign = if (darkShell) TextAlign.Center else TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                entries.forEach { entry ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (darkShell) Color(0xFF1E293B) else Color(0xFFF4F1E6),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                entry.text,
+                                fontSize = 13.sp,
+                                color = titleColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                entry.roomLabel,
+                                fontSize = 10.sp,
+                                color = if (darkShell) Color(0xFF2DD4BF) else Color(0xFF0E5C46),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onOpenCalendar,
+                    border = BorderStroke(1.dp, outlineColor),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text(
+                        "تقویم شمسی",
+                        color = outlineText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                OutlinedButton(
+                    onClick = onOpenReminders,
+                    border = BorderStroke(1.dp, outlineColor),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text(
+                        "یادآور شمسی",
+                        color = outlineText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = onOpenSecondMemory,
+                border = BorderStroke(1.dp, outlineColor),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Text(
+                    "حافظه دوم",
+                    color = outlineText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BannerCarousel() {
+    val pagerState = rememberPagerState(pageCount = { homeBanners.size })
+    val scope = rememberCoroutineScope()
+    var paused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(pagerState.currentPage, paused) {
+        if (paused) return@LaunchedEffect
+        delay(3500)
+        val next = nextBannerIndex(pagerState.currentPage, homeBanners.size)
+        pagerState.animateScrollToPage(next)
+    }
+    Box(Modifier.fillMaxWidth().testTag("home-banners")) {
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
+            val banner = homeBanners[page]
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(190.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(Brush.linearGradient(banner.colors))
+                    .padding(22.dp)
+            ) {
+                Column(Modifier.fillMaxWidth(0.78f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        banner.title,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        lineHeight = 34.sp
+                    )
+                    Text(banner.body, fontSize = 14.sp, color = Color.White, lineHeight = 28.sp)
+                }
+                Text(
+                    banner.emoji,
+                    fontSize = 64.sp,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                )
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = 8.dp)
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.25f))
+                .semantics {
+                    contentDescription = if (paused) "پخش خودکار بنرها" else "توقف ورق خوردن بنرها"
+                    role = Role.Button
+                }
+                .clickable { paused = !paused }
+                .testTag("banner-pause"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (paused) "▶" else "⏸", fontSize = 18.sp, color = Color.White)
+        }
+        Row(
+            Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            homeBanners.indices.forEach { index ->
+                val selected = pagerState.currentPage == index
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .semantics {
+                            contentDescription = "بنر ${index + 1} از ${homeBanners.size}"
+                            role = Role.Button
+                            this.selected = selected
+                        }
+                        .clickable { scope.launch { pagerState.animateScrollToPage(index) } },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .height(8.dp)
+                            .width(if (selected) 22.dp else 8.dp)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (selected) Color(0xFFFFD873) else Color.White.copy(alpha = 0.4f))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickTool(emoji: String, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .shadow(5.dp, RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White)
+            .semantics { contentDescription = label; role = Role.Button }
+            .clickable { onClick() }
+            .padding(vertical = 13.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFE1F3EC)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 24.sp)
+        }
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
+    }
+}
+
+@Composable
+private fun HomeCard(
+    emoji: String,
+    title: String,
+    body: String,
+    colors: List<Color>,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier
+            .height(148.dp)
+            .shadow(6.dp, RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(26.dp))
+            .semantics { contentDescription = title; role = Role.Button }
+            .background(Brush.linearGradient(colors))
+            .clickable { onClick() }
+            .padding(17.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 26.sp)
+        }
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
+        Text(body, fontSize = 12.sp, color = Color(0xFF3E5247), lineHeight = 20.sp)
+    }
+}
+
+@Composable
+private fun SectionChip(label: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(52.dp)
+            .shadow(3.dp, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White)
+            .semantics { contentDescription = label; role = Role.Button }
+            .clickable { onClick() }
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF0E5C46),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun BottomNav(
+    showTools: Boolean,
+    onHome: () -> Unit,
+    onTools: () -> Unit,
+    onNeighborhood: () -> Unit,
+    onWallet: () -> Unit
+) {
+    // Fixed visual order on every phone: home on the right, toolbox last.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .shadow(12.dp, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(28.dp))
+                .background(Color(bottomPanelPaletteHex(showTools)[0]))
+                .border(1.dp, Color(bottomPanelPaletteHex(showTools)[1]), RoundedCornerShape(28.dp))
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NavItem(
+                "🧰", "جعبه ابزار", selected = showTools,
+                modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
+                selectedColor = Color(bottomPanelPaletteHex(showTools)[2]), onClick = onTools
+            )
+            NavItem(
+                "", "کیف من", selected = false, modifier = Modifier.weight(1f),
+                walletIcon = true, onClick = onWallet
+            )
+            NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
+            NavItem("🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
+        }
+    }
+}
+@Composable
+private fun NavItem(
+    emoji: String,
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    testTag: String? = null,
+    alertDot: Boolean = false,
+    selectedColor: Color = Color(0xFF0D9488),
+    walletIcon: Boolean = false,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier
+            .semantics {
+                contentDescription = label
+                role = Role.Tab
+                this.selected = selected
+            }
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) selectedColor else Color.Transparent)
+            .clickable { onClick() }
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        // Borderless PNG-style icon: same fixed size for all four, no frame or background.
+        Box(
+            Modifier.size(44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (walletIcon) WalletNavIcon() else Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+            if (alertDot) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 2.dp, end = 4.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEF4444))
+                )
+            }
+        }
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) Color.White else Color(0xFF94A3B8)
+        )
+    }
+}
+
+/** Clear borderless wallet: purple body, visible card and gold clasp. */
+@Composable
+private fun WalletNavIcon() {
+    Canvas(Modifier.size(38.dp)) {
+        val w = size.width
+        val h = size.height
+        // Card peeking from the top of the wallet.
+        drawRoundRect(
+            color = Color(0xFFF1CE74),
+            topLeft = Offset(w * 0.18f, h * 0.08f),
+            size = Size(w * 0.58f, h * 0.34f),
+            cornerRadius = CornerRadius(w * 0.08f, w * 0.08f)
+        )
+        drawLine(
+            color = Color(0xFF8966CC),
+            start = Offset(w * 0.25f, h * 0.20f),
+            end = Offset(w * 0.68f, h * 0.20f),
+            strokeWidth = w * 0.045f
+        )
+        // Wallet body.
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(Color(0xFF8966CC), Color(0xFF543974))),
+            topLeft = Offset(w * 0.06f, h * 0.28f),
+            size = Size(w * 0.88f, h * 0.60f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f)
+        )
+        drawRoundRect(
+            color = Color(0xFFC9BBD7),
+            topLeft = Offset(w * 0.06f, h * 0.28f),
+            size = Size(w * 0.88f, h * 0.60f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
+            style = Stroke(width = w * 0.035f)
+        )
+        // Flap and gold clasp.
+        drawRoundRect(
+            color = Color(0xFF342648),
+            topLeft = Offset(w * 0.58f, h * 0.45f),
+            size = Size(w * 0.36f, h * 0.28f),
+            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f)
+        )
+        drawCircle(
+            color = Color(0xFFF1CE74),
+            radius = w * 0.075f,
+            center = Offset(w * 0.76f, h * 0.59f)
+        )
+        drawCircle(
+            color = Color(0xFF543974),
+            radius = w * 0.032f,
+            center = Offset(w * 0.76f, h * 0.59f)
+        )
     }
 }
