@@ -1,5 +1,10 @@
 package ir.baios.toolbox.today
 
+import ir.baios.toolbox.nava.GlassScreen
+import ir.baios.toolbox.nava.GlassVoiceBar
+import ir.baios.toolbox.voice.VoiceActivity
+import android.content.Intent
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -41,11 +46,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val TodayBg = Color(0xFF0B3D2E)
-private val TodayCardBg = Color(0xFF114C3A)
-private val TodayDeep = Color(0xFF082E22)
-private val TodayGold = Color(0xFFC9A227)
-private val TodaySoftText = Color(0xFFD5E6DF)
+private val TodayBg = Color(0xFF1A1015)
+private val TodayCardBg = Color(0xE6271D21)
+private val TodayDeep = Color(0xCC150B10)
+private val TodayGold = Color(0xFFB8E933)
+private val TodaySoftText = Color(0xFFF1DDE4)
 private val PersonalTint = Color(0xFF81D4FA)
 private val BusinessTint = Color(0xFFFFCC80)
 
@@ -57,7 +62,7 @@ class PlanMyDayActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 PlanMyDayScreen(
                     context = this,
                     onBack = { finish() }
@@ -82,7 +87,7 @@ private fun PlanMyDayScreen(
         d == CardDecision.SNOOZED || d == CardDecision.DISMISSED
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = TodayBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -113,6 +118,10 @@ private fun PlanMyDayScreen(
                     Text("بازگشت", color = TodayGold, fontSize = 15.sp)
                 }
             }
+
+            GlassVoiceBar(onVoice = {
+                context.startActivity(Intent(context, VoiceActivity::class.java))
+            })
 
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -301,7 +310,7 @@ private fun TodayItemCard(
                 Text(
                     "وضعیت: قبول‌شده برای امروز (ذخیره محلی)",
                     fontSize = 12.sp,
-                    color = Color(0xFF9EE6B8),
+                    color = Color(0xFFE5FFA4),
                     fontWeight = FontWeight.Medium
                 )
             }

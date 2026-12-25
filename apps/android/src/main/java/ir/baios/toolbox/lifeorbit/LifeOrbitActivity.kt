@@ -1,5 +1,8 @@
 package ir.baios.toolbox.lifeorbit
 
+import ir.baios.toolbox.nava.GlassScreen
+import ir.baios.toolbox.nava.Nava
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -115,13 +118,13 @@ import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val OrbitBg = Color(0xFF101E8F)
-private val OrbitDeep = Color(0xFF0B1466)
-private val OrbitCard = Color(0xFF1D3ED8)
-private val OrbitTeal = Color(0xFF0E7490)
+private val OrbitBg = Color(0xFF1A1015)
+private val OrbitDeep = Color(0xE6271D21)
+private val OrbitCard = Color(0xE6271D21)
+private val OrbitTeal = Color(0xE632272C)
 private val OrbitGold = Color(0xFFD9A441)
 private val DeepGreen = Color(0xFF07332F)
-private val OrbitSoft = Color(0xFFC7D2FE)
+private val OrbitSoft = Color(0xFFF1DDE4)
 
 /** Previous «دنیای زندگی من» container colours: cream from tiles, deep green from orbit. */
 internal fun subcategoryPaletteHex(fromOrbit: Boolean): Pair<Long, Long> =
@@ -173,7 +176,7 @@ class LifeOrbitActivity : ComponentActivity() {
             else -> OrbitPage.HOME
         }
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 LifeOrbitScreen(
                     context = this,
                     startPage = startPage,
@@ -216,7 +219,7 @@ private fun LifeOrbitScreen(
     val todayJalali = remember { JalaliCalendar.today() }
     val greeting = remember { lifeGreetingFa(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
 
-    Surface(Modifier.fillMaxSize(), color = OrbitBg) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             // Header: «بایوس · شب بخیر» + Jalali date + شخصی/کسب‌وکار, as on rosa's phone.
             Row(
@@ -231,7 +234,7 @@ private fun LifeOrbitScreen(
                     Text(todayJalali.formatNumericFa(), fontSize = 13.sp, color = OrbitSoft)
                 }
                 Box(
-                    Modifier.size(52.dp).clip(CircleShape).background(Color.White)
+                    Modifier.size(52.dp).clip(CircleShape).background(Nava.PrimaryContainer)
                         .semantics { contentDescription = "دستیار صوتی"; role = Role.Button }
                         .clickable { onVoice() },
                     contentAlignment = Alignment.Center
@@ -315,7 +318,7 @@ private fun LifeOrbitScreen(
 private fun RoomToggleChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier.height(48.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Color(0xFF8A7A1F) else Color.Transparent)
+            .background(if (selected) Nava.PrimaryContainer else Color.Transparent)
             .border(1.dp, if (selected) Color.Transparent else OrbitSoft, RoundedCornerShape(16.dp))
             .semantics {
                 contentDescription = label; role = Role.Tab; this.selected = selected
@@ -326,7 +329,7 @@ private fun RoomToggleChip(label: String, selected: Boolean, modifier: Modifier,
         Text(
             label, fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = Color.White
+            color = if (selected) Nava.OnPrimaryContainer else Color.White
         )
     }
 }
@@ -337,7 +340,7 @@ private fun OrbitNavItem(
 ) {
     Column(
         modifier.clip(RoundedCornerShape(18.dp))
-            .background(if (selected) Color(0xFF8A7A1F) else Color.Transparent)
+            .background(if (selected) Nava.PrimaryContainer else Color.Transparent)
             .semantics {
                 contentDescription = label; role = Role.Tab; this.selected = selected
             }
@@ -350,7 +353,7 @@ private fun OrbitNavItem(
         Text(
             label, fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = Color.White
+            color = if (selected) Nava.OnPrimaryContainer else Color.White
         )
     }
 }

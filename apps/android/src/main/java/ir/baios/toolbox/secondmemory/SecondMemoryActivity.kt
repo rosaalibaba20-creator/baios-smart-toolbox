@@ -1,5 +1,7 @@
 package ir.baios.toolbox.secondmemory
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -60,11 +62,11 @@ import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
 import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
 import ir.baios.toolbox.rooms.RoomState
 
-private val SmBg = Color(0xFF0B3D2E)
-private val SmCard = Color(0xFF114C3A)
-private val SmDeep = Color(0xFF082E22)
-private val SmGold = Color(0xFFC9A227)
-private val SmSoftText = Color(0xFFD5E6DF)
+private val SmBg = Color(0xFF1A1015)
+private val SmCard = Color(0xE6271D21)
+private val SmDeep = Color(0xCC150B10)
+private val SmGold = Color(0xFFB8E933)
+private val SmSoftText = Color(0xFFF1DDE4)
 
 /**
  * Room-isolated second memory («حافظه دوم») screen.
@@ -80,7 +82,7 @@ class SecondMemoryActivity : ComponentActivity() {
         )
         val requestedRoom = intent?.getStringExtra(EXTRA_ROOM_ID)?.let { AppRoom.fromId(it) }
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 SecondMemoryScreen(
                     context = this,
                     requestedRoom = requestedRoom,
@@ -149,7 +151,7 @@ private fun SecondMemoryScreen(
         unfocusedLabelColor = SmSoftText
     )
 
-    Surface(modifier = Modifier.fillMaxSize(), color = SmBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

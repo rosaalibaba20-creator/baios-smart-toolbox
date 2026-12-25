@@ -1,5 +1,7 @@
 package ir.baios.toolbox.reminders
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -61,17 +63,17 @@ import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
 import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
 import ir.baios.toolbox.rooms.RoomState
 
-private val RemBg = Color(0xFF0B3D2E)
-private val RemCard = Color(0xFF114C3A)
-private val RemDeep = Color(0xFF082E22)
-private val RemGold = Color(0xFFC9A227)
-private val RemSoftText = Color(0xFFD5E6DF)
-private val RemDone = Color(0xFF9EE6B8)
+private val RemBg = Color(0xFF1A1015)
+private val RemCard = Color(0xE6271D21)
+private val RemDeep = Color(0xCC150B10)
+private val RemGold = Color(0xFFB8E933)
+private val RemSoftText = Color(0xFFF1DDE4)
+private val RemDone = Color(0xFFE5FFA4)
 
-/** Business reminders use the original toolbox purple; life reminders keep green. */
+/** Glass shell: business reminders keep the original toolbox purple glass; life reminders use plum glass with lime. */
 internal fun reminderPaletteHex(business: Boolean): List<Long> =
-    if (business) listOf(0xFF171126, 0xFF261D39, 0xFF110D1D, 0xFFC9BBD7, 0xFFA78BFA)
-    else listOf(0xFF0B3D2E, 0xFF114C3A, 0xFF082E22, 0xFFD5E6DF, 0xFF9EE6B8)
+    if (business) listOf(0xFF171126, 0xE6261D39, 0xCC110D1D, 0xFFC9BBD7, 0xFFA78BFA)
+    else listOf(0xFF1A1015, 0xE6271D21, 0xCC150B10, 0xFFF1DDE4, 0xFFE5FFA4)
 
 /**
  * Room-isolated Solar Hijri (شمسی) reminders screen.
@@ -87,7 +89,7 @@ class RoomRemindersActivity : ComponentActivity() {
         )
         val requestedRoom = intent?.getStringExtra(EXTRA_ROOM_ID)?.let { AppRoom.fromId(it) }
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 RoomRemindersScreen(
                     context = this,
                     requestedRoom = requestedRoom,
@@ -156,7 +158,7 @@ private fun RoomRemindersScreen(
         unfocusedLabelColor = remSoftText
     )
 
-    Surface(modifier = Modifier.fillMaxSize(), color = remBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

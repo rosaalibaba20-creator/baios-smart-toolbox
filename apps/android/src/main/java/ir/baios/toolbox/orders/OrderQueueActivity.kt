@@ -1,5 +1,7 @@
 package ir.baios.toolbox.orders
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -46,13 +48,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val OrdBg = Color(0xFF0B3D2E)
-private val OrdCard = Color(0xFF114C3A)
-private val OrdDeep = Color(0xFF082E22)
-private val OrdGold = Color(0xFFC9A227)
-private val OrdSoftText = Color(0xFFD5E6DF)
+private val OrdBg = Color(0xFF1A1015)
+private val OrdCard = Color(0xE6271D21)
+private val OrdDeep = Color(0xCC150B10)
+private val OrdGold = Color(0xFFB8E933)
+private val OrdSoftText = Color(0xFFF1DDE4)
 private val OrdPreparing = Color(0xFFFFD180)
-private val OrdReady = Color(0xFF9EE6B8)
+private val OrdReady = Color(0xFFE5FFA4)
 private val OrdDelivered = Color(0xFFB3C7BF)
 
 /**
@@ -69,7 +71,7 @@ class OrderQueueActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 OrderQueueScreen(
                     context = this,
                     onBack = { finish() }
@@ -97,7 +99,7 @@ private fun OrderQueueScreen(
         OrderQueueOps.filterOrders(allOrders, selectedFilter)
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = OrdBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

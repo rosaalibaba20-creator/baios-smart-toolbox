@@ -1,5 +1,7 @@
 package ir.baios.toolbox.modules
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -47,11 +49,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val DeepGreen = Color(0xFF0B3D2E)
-private val PanelGreen = Color(0xFF114C3A)
-private val Gold = Color(0xFFC9A227)
+private val DeepGreen = Color(0xFF1A1015)
+private val PanelGreen = Color(0xE6271D21)
+private val Gold = Color(0xFFB8E933)
 private val Pearl = Color(0xFFF5EFE0)
-private val Muted = Color(0xFFB9C4BC)
+private val Muted = Color(0xFFC4C9AF)
 
 /** «انتخاب بخش‌ها» — the modular choice page with the trust ledger.
  *  Every section starts off, each one switches separately, choices stay
@@ -61,10 +63,8 @@ class ModulesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    ModulesScreen(onBack = { finish() })
-                }
+            GlassScreen {
+                ModulesScreen(onBack = { finish() })
             }
         }
     }
@@ -93,7 +93,7 @@ class ModulesActivity : ComponentActivity() {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(DeepGreen)
+                .background(Color.Transparent)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

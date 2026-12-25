@@ -1,5 +1,7 @@
 package ir.baios.toolbox.trust
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -55,11 +57,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val MapBg = Color(0xFF0B3D2E)
-private val MapCard = Color(0xFF114C3A)
-private val MapDeep = Color(0xFF082E22)
-private val MapGold = Color(0xFFC9A227)
-private val MapSoftText = Color(0xFFD5E6DF)
+private val MapBg = Color(0xFF1A1015)
+private val MapCard = Color(0xE6271D21)
+private val MapDeep = Color(0xCC150B10)
+private val MapGold = Color(0xFFB8E933)
+private val MapSoftText = Color(0xFFF1DDE4)
 private val MapPark = Color(0xFF1C6B4D)
 private val MapStreet = Color(0xFF285F4D)
 
@@ -71,7 +73,7 @@ class NeighborhoodMapActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 NeighborhoodMapScreen(
                     onBack = { finish() },
                     onOpenReceipts = {
@@ -93,7 +95,7 @@ private fun NeighborhoodMapScreen(
     var selectedPinId by remember { mutableStateOf(TrustDemoCatalog.mapPins.first().id) }
     val activePin = visiblePins.firstOrNull { it.id == selectedPinId } ?: visiblePins.first()
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MapBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -235,7 +237,7 @@ private fun NeighborhoodMapScreen(
                     }
                     Text("${activePin.category} • بخش ${activePin.zone} (نمایشی)", fontSize = 12.sp, color = MapSoftText)
                     Text("فاصله تقریبی: ${activePin.distanceHint}", fontSize = 13.sp, color = MapGold)
-                    Text("وضعیت: ${activePin.statusLabel}", fontSize = 12.sp, color = Color(0xFF9EE6B8))
+                    Text("وضعیت: ${activePin.statusLabel}", fontSize = 12.sp, color = Color(0xFFE5FFA4))
                     Text("پیشنهاد: ${activePin.offerHint}", fontSize = 12.sp, color = Color(0xFFFFE082))
                 }
             }

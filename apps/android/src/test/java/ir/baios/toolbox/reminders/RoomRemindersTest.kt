@@ -24,12 +24,12 @@ class RoomRemindersTest {
     }
 
     @Test
-    fun businessRemindersUseOriginalPurpleAndLifeKeepsGreen() {
+    fun businessRemindersUseOriginalPurpleGlassAndLifeUsesPlumGlass() {
         assertEquals(
-            listOf(0xFF171126L, 0xFF261D39L, 0xFF110D1DL, 0xFFC9BBD7L, 0xFFA78BFAL),
+            listOf(0xFF171126L, 0xE6261D39L, 0xCC110D1DL, 0xFFC9BBD7L, 0xFFA78BFAL),
             reminderPaletteHex(business = true)
         )
-        assertEquals(0xFF0B3D2EL, reminderPaletteHex(business = false).first())
+        assertEquals(0xFF1A1015L, reminderPaletteHex(business = false).first())
     }
 
     @Test

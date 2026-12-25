@@ -1,5 +1,7 @@
 package ir.baios.toolbox.tickets
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -44,11 +46,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val CapBg = Color(0xFF0B3D2E)
-private val CapCard = Color(0xFF114C3A)
-private val CapDeep = Color(0xFF082E22)
-private val CapGold = Color(0xFFC9A227)
-private val CapSoftText = Color(0xFFD5E6DF)
+private val CapBg = Color(0xFF1A1015)
+private val CapCard = Color(0xE6271D21)
+private val CapDeep = Color(0xCC150B10)
+private val CapGold = Color(0xFFB8E933)
+private val CapSoftText = Color(0xFFF1DDE4)
 private val CapWarn = Color(0xFFFFD180)
 
 class CapacityTicketActivity : ComponentActivity() {
@@ -59,7 +61,7 @@ class CapacityTicketActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 CapacityTicketScreen(
                     context = this,
                     onBack = { finish() }
@@ -95,7 +97,7 @@ private fun CapacityTicketScreen(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = CapBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -234,7 +236,7 @@ private fun CapacityTicketScreen(
                                         )
                                         Text(
                                             "زمان باقی‌مانده نگه‌داری: ${CapacityTicketOps.formatCountdown(leftSec)} — ذخیره فقط روی گوشی",
-                                            color = Color(0xFF9EE6B8),
+                                            color = Color(0xFFE5FFA4),
                                             fontSize = 12.sp
                                         )
                                     }

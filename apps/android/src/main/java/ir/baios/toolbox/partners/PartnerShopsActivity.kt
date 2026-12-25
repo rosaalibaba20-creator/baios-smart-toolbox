@@ -1,5 +1,7 @@
 package ir.baios.toolbox.partners
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -40,11 +42,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val PartBg = Color(0xFF0B3D2E)
-private val PartCard = Color(0xFF114C3A)
-private val PartDeep = Color(0xFF082E22)
-private val PartGold = Color(0xFFC9A227)
-private val PartSoftText = Color(0xFFD5E6DF)
+private val PartBg = Color(0xFF1A1015)
+private val PartCard = Color(0xE6271D21)
+private val PartDeep = Color(0xCC150B10)
+private val PartGold = Color(0xFFB8E933)
+private val PartSoftText = Color(0xFFF1DDE4)
 private val PartWarn = Color(0xFFFFD180)
 
 class PartnerShopsActivity : ComponentActivity() {
@@ -55,7 +57,7 @@ class PartnerShopsActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 PartnerShopsScreen(
                     context = this,
                     onBack = { finish() }
@@ -75,7 +77,7 @@ private fun PartnerShopsScreen(
     var pendingRemove by remember { mutableStateOf<PartnerShopPair?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = PartBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -192,7 +194,7 @@ private fun PartnerShopsScreen(
                             Text(
                                 "ذخیره‌شده روی گوشی (نمایشی).",
                                 fontSize = 12.sp,
-                                color = Color(0xFF9EE6B8),
+                                color = Color(0xFFE5FFA4),
                                 fontWeight = FontWeight.Medium
                             )
                             OutlinedButton(
