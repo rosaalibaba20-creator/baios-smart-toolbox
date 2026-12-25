@@ -113,6 +113,205 @@ object JalaliCalendar {
     }
 }
 
+/** One occasion of a Jalali month; [isHoliday] marks official holidays. */
+data class CalendarOccasion(
+    val day: Int,
+    val titleFa: String,
+    val isHoliday: Boolean
+)
+
+/**
+ * Month view helpers for the شمسی calendar page: Gregorian equivalent,
+ * weekday, official holidays (red) and occasions listed under the grid.
+ * Fixed solar holidays are exact; lunar occasions use the arithmetic
+ * Islamic calendar, so they may differ by one day from the official
+ * moon-sighting calendar — the page says so honestly.
+ */
+object JalaliMonthCalendar {
+    val weekdayNamesFa: List<String> = listOf(
+        "شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"
+    )
+
+    private val gregorianMonthNamesFa = listOf(
+        "ژانویه", "فوریه", "مارس", "آوریل", "مه", "ژوئن",
+        "ژوئیه", "اوت", "سپتامبر", "اکتبر", "نوامبر", "دسامبر"
+    )
+
+    /** Jalali -> Gregorian (year, month, day), inverse of [JalaliCalendar.fromGregorian]. */
+    fun toGregorian(date: JalaliDate): Triple<Int, Int, Int> {
+        val jy = date.year + 1595
+        var days = -355668 + (365 * jy) + ((jy / 33) * 8) + (((jy % 33) + 3) / 4) +
+            date.day + if (date.month < 7) (date.month - 1) * 31 else (date.month - 7) * 30 + 186
+        var gy = 400 * (days / 146097)
+        days %= 146097
+        if (days > 36524) {
+            gy += 100 * (--days / 36524)
+            days %= 36524
+            if (days >= 365) days++
+        }
+        gy += 4 * (days / 1461)
+        days %= 1461
+        if (days > 365) {
+            gy += (days - 1) / 365
+            days = (days - 1) % 365
+        }
+        val leap = (gy % 4 == 0 && gy % 100 != 0) || gy % 400 == 0
+        val monthDays = intArrayOf(31, if (leap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+        var gm = 0
+        while (gm < 12 && days >= monthDays[gm]) {
+            days -= monthDays[gm]
+            gm++
+        }
+        return Triple(gy, gm + 1, days + 1)
+    }
+
+    /** 0 = شنبه ... 6 = جمعه, matching [weekdayNamesFa]. */
+    fun weekdayIndex(date: JalaliDate): Int {
+        val (gy, gm, gd) = toGregorian(date)
+        val cal = Calendar.getInstance()
+        cal.clear()
+        cal.set(gy, gm - 1, gd)
+        // Calendar: SUNDAY=1 .. SATURDAY=7 -> شنبه=0 .. جمعه=6
+        return (cal.get(Calendar.DAY_OF_WEEK) + 1) % 7
+    }
+
+    fun weekdayNameFa(date: JalaliDate): String = weekdayNamesFa[weekdayIndex(date)]
+
+    fun isFriday(date: JalaliDate): Boolean = weekdayIndex(date) == 6
+
+    /** «۲۵ دسامبر ۲۰۲۶» for the Gregorian equivalent of a Jalali date. */
+    fun gregorianLabelFa(date: JalaliDate): String {
+        val (gy, gm, gd) = toGregorian(date)
+        return NeighborhoodCalendarOps.toPersianDigits(
+            "$gd ${gregorianMonthNamesFa[gm - 1]} $gy"
+        )
+    }
+
+    /** Arithmetic Islamic (Hijri) date: (year, month, day). */
+    fun toHijri(date: JalaliDate): Triple<Int, Int, Int> {
+        val (gy, gm, gd) = toGregorian(date)
+        val a = (14 - gm) / 12
+        val y2 = gy + 4800 - a
+        val m2 = gm + 12 * a - 3
+        val jdn = gd + (153 * m2 + 2) / 5 + 365 * y2 + y2 / 4 - y2 / 100 + y2 / 400 - 32045
+        var l = jdn - 1948440 + 10632
+        val n = (l - 1) / 10631
+        l = l - 10631 * n + 354
+        val j = ((10985 - l) / 5316) * ((50 * l) / 17719) + (l / 5670) * ((43 * l) / 15238)
+        l = l - ((30 - j) / 15) * ((17719 * j) / 50) - (j / 16) * ((15238 * j) / 43) + 29
+        val month = (24 * l) / 709
+        val day = l - (709 * month) / 24
+        val year = 30 * n + j - 30
+        return Triple(year, month, day)
+    }
+
+    // Fixed solar (Jalali) official holidays: (month, day) -> title
+    private val solarHolidays: Map<Pair<Int, Int>, String> = mapOf(
+        (1 to 1) to "جشن نوروز، آغاز سال نو",
+        (1 to 2) to "عید نوروز",
+        (1 to 3) to "عید نوروز",
+        (1 to 4) to "عید نوروز",
+        (1 to 12) to "روز جمهوری اسلامی ایران",
+        (1 to 13) to "روز طبیعت",
+        (3 to 14) to "رحلت امام خمینی (ره)",
+        (3 to 15) to "قیام ۱۵ خرداد",
+        (11 to 22) to "پیروزی انقلاب اسلامی ایران",
+        (12 to 29) to "روز ملی شدن صنعت نفت ایران"
+    )
+
+    // Fixed solar occasions (not official holidays)
+    private val solarOccasions: Map<Pair<Int, Int>, String> = mapOf(
+        (1 to 1) to "آغاز بهار",
+        (2 to 1) to "روز بزرگداشت سعدی",
+        (2 to 10) to "روز ملی خلیج فارس",
+        (3 to 3) to "فتح خرمشهر",
+        (4 to 7) to "شهادت آیت‌الله بهشتی و روز قوه قضائیه",
+        (5 to 14) to "صدور فرمان مشروطیت",
+        (5 to 26) to "بازگشت آزادگان به میهن",
+        (6 to 1) to "روز بزرگداشت ابوعلی سینا و روز پزشک",
+        (7 to 8) to "روز بزرگداشت مولوی",
+        (7 to 20) to "روز بزرگداشت حافظ",
+        (8 to 13) to "روز دانش‌آموز",
+        (9 to 16) to "روز دانشجو",
+        (9 to 30) to "شب یلدا",
+        (10 to 1) to "آغاز زمستان، جشن خرم‌روز",
+        (10 to 13) to "شهادت سردار حاج قاسم سلیمانی",
+        (10 to 19) to "قیام خونین مردم قم",
+        (11 to 12) to "بازگشت امام خمینی (ره) به ایران",
+        (12 to 25) to "روز بزرگداشت پروین اعتصامی"
+    )
+
+    // Lunar official holidays: (Hijri month, day) -> title
+    private val lunarHolidays: Map<Pair<Int, Int>, String> = mapOf(
+        (1 to 9) to "تاسوعای حسینی",
+        (1 to 10) to "عاشورای حسینی",
+        (2 to 20) to "اربعین حسینی",
+        (2 to 28) to "رحلت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع)",
+        (2 to 29) to "شهادت امام رضا (ع)",
+        (3 to 8) to "شهادت امام حسن عسکری (ع)",
+        (3 to 17) to "ولادت رسول اکرم (ص) و امام جعفر صادق (ع)",
+        (6 to 3) to "شهادت حضرت فاطمه زهرا (س)",
+        (7 to 13) to "ولادت امام علی (ع) و روز پدر",
+        (7 to 27) to "مبعث رسول اکرم (ص)",
+        (8 to 15) to "ولادت حضرت قائم (عج) و روز جهانی مستضعفان",
+        (9 to 21) to "شهادت امام علی (ع)",
+        (10 to 1) to "عید سعید فطر",
+        (10 to 2) to "تعطیل به مناسبت عید سعید فطر",
+        (10 to 25) to "شهادت امام جعفر صادق (ع)",
+        (12 to 10) to "عید سعید قربان",
+        (12 to 18) to "عید سعید غدیر خم"
+    )
+
+    // Lunar occasions (not official holidays)
+    private val lunarOccasions: Map<Pair<Int, Int>, String> = mapOf(
+        (1 to 1) to "آغاز سال هجری قمری",
+        (7 to 15) to "وفات حضرت زینب (س)",
+        (7 to 25) to "شهادت امام موسی کاظم (ع)",
+        (8 to 3) to "ولادت امام حسین (ع) و روز پاسدار",
+        (8 to 4) to "ولادت حضرت ابوالفضل العباس (ع) و روز جانباز",
+        (8 to 5) to "ولادت امام زین‌العابدین (ع)",
+        (8 to 11) to "ولادت حضرت علی‌اکبر (ع) و روز جوان",
+        (9 to 19) to "ضربت خوردن امام علی (ع)",
+        (12 to 9) to "روز عرفه"
+    )
+
+    /** All occasions of one Jalali month, sorted by day; holidays flagged. */
+    fun occasionsOfMonth(year: Int, month: Int): List<CalendarOccasion> {
+        val result = mutableListOf<CalendarOccasion>()
+        val days = JalaliCalendar.daysInMonth(year, month)
+        for (day in 1..days) {
+            val date = JalaliDate(year, month, day)
+            solarHolidays[month to day]?.let {
+                result += CalendarOccasion(day, it, isHoliday = true)
+            }
+            solarOccasions[month to day]?.let {
+                if (solarHolidays[month to day] == null) {
+                    result += CalendarOccasion(day, it, isHoliday = false)
+                }
+            }
+            val (_, hm, hd) = toHijri(date)
+            lunarHolidays[hm to hd]?.let {
+                result += CalendarOccasion(day, it, isHoliday = true)
+            }
+            lunarOccasions[hm to hd]?.let {
+                result += CalendarOccasion(day, it, isHoliday = false)
+            }
+            val (_, gm, gd) = toGregorian(date)
+            if (gm == 12 && gd == 25) {
+                result += CalendarOccasion(day, "ولادت حضرت عیسی مسیح (ع) و کریسمس", false)
+            }
+            if (gm == 1 && gd == 1) {
+                result += CalendarOccasion(day, "آغاز سال نو میلادی", false)
+            }
+        }
+        return result.sortedWith(compareBy({ it.day }, { !it.isHoliday }))
+    }
+
+    fun isHoliday(date: JalaliDate): Boolean =
+        isFriday(date) || occasionsOfMonth(date.year, date.month)
+            .any { it.day == date.day && it.isHoliday }
+}
+
 data class NeighborhoodEvent(
     val id: String,
     val title: String,
