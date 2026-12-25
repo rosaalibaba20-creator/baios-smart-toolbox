@@ -173,6 +173,9 @@ object VoiceCommandParser {
         if ("همسفری محله" in t || "همسفری" in t || "همسفر محله" in t) {
             return VoiceCommand("carpool_open", VoiceRisk.GREEN, t)
         }
+        if ("کلاس محله" in t || "کلاس و آموزش محله" in t || "آموزش محله" in t) {
+            return VoiceCommand("neighborhood_classes_open", VoiceRisk.GREEN, t)
+        }
         if ("نقشه" in t || "مسیر" in t || "چطور برم" in t) {
             val q = after(t, "نقشه", "مسیر", "چطور برم به", "چطور برم")
                 .removeSuffix("را نشان بده").removeSuffix("را").trim()
