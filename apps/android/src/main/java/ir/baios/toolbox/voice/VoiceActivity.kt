@@ -599,6 +599,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.discover.DiscoverNewShopActivity::class.java))
                 status = "صفحه کشف مغازه تازه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "neighborhood_calendar_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.calendar.NeighborhoodCalendarActivity::class.java))
+                status = "صفحه تقویم زنده محله (شمسی، نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
