@@ -15,12 +15,39 @@ class LifeOrbitTest {
     fun tenDomainsAndModulesRestored() {
         assertEquals(10, LifeOrbitCatalog.domains.size)
         assertEquals(
-            listOf("خانه", "شغل", "آموزش", "خانواده", "سلامت", "مالی", "نوآوری", "روزمره", "جامعه", "هوش مصنوعی"),
+            listOf("روزمره", "نوآوری", "مالی", "سلامت", "خانواده", "آموزش", "شغل", "خانه", "هوش مصنوعی", "جامعه"),
             LifeOrbitCatalog.domains.map { it.titleFa }
         )
         assertEquals(13, LifeOrbitCatalog.activeModuleCount)
         assertEquals(1, LifeOrbitCatalog.soonModuleCount)
         assertTrue(LifeOrbitCatalog.modules.filter { it.active }.all { it.route != null })
+    }
+
+    @Test
+    fun secondLayerHasHundredSubcategoriesWithRosaIcons() {
+        assertEquals(100, LifeOrbitCatalog.subcategories.size)
+        LifeOrbitCatalog.domains.forEach { domain ->
+            assertEquals(10, LifeOrbitCatalog.subcategoriesOf(domain.id).size)
+            assertTrue(OrbitIcons.byName.containsKey(domain.iconName))
+        }
+        assertTrue(LifeOrbitCatalog.subcategories.all {
+            OrbitIcons.byName.containsKey(it.iconName)
+        })
+        assertTrue(LifeOrbitCatalog.subcategories.any {
+            it.status == LifeOrbitCatalog.SubStatus.BUILT && it.route != null
+        })
+        assertTrue(LifeOrbitCatalog.subcategories
+            .filter { it.status == LifeOrbitCatalog.SubStatus.SOON }
+            .all { it.route == null })
+    }
+
+    @Test
+    fun orbitRotationMatchesOriginalDesign() {
+        assertEquals(63_000, ORBIT_ROTATION_MS)
+        assertEquals(-90.0, orbitAngleDegrees(0, 0f), 0.001)
+        // Shortest turn brings the spoken planet to the front.
+        assertEquals(-36f, orbitRotationToFront(1, 0f), 0.001f)
+        assertEquals(36f, orbitRotationToFront(9, 0f), 0.001f)
     }
 
     @Test
