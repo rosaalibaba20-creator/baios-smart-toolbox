@@ -172,7 +172,7 @@ object JalaliMonthCalendar {
         cal.clear()
         cal.set(gy, gm - 1, gd)
         // Calendar: SUNDAY=1 .. SATURDAY=7 -> شنبه=0 .. جمعه=6
-        return (cal.get(Calendar.DAY_OF_WEEK) + 1) % 7
+        return cal.get(Calendar.DAY_OF_WEEK) % 7
     }
 
     fun weekdayNameFa(date: JalaliDate): String = weekdayNamesFa[weekdayIndex(date)]
