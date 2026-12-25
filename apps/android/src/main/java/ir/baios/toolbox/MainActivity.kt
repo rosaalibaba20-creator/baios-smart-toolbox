@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,7 +59,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
@@ -1094,7 +1099,10 @@ private fun BottomNav(
                 modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
                 selectedColor = Color(bottomPanelPaletteHex(showTools)[2]), onClick = onTools
             )
-            NavItem("👛", "کیف من", selected = false, modifier = Modifier.weight(1f), onClick = onWallet)
+            NavItem(
+                "", "کیف من", selected = false, modifier = Modifier.weight(1f),
+                walletIcon = true, onClick = onWallet
+            )
             NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
             NavItem("🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
         }
@@ -1109,6 +1117,7 @@ private fun NavItem(
     testTag: String? = null,
     alertDot: Boolean = false,
     selectedColor: Color = Color(0xFF0D9488),
+    walletIcon: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -1131,7 +1140,7 @@ private fun NavItem(
             Modifier.size(44.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+            if (walletIcon) WalletNavIcon() else Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
             if (alertDot) {
                 Box(
                     Modifier
@@ -1148,6 +1157,59 @@ private fun NavItem(
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) Color.White else Color(0xFF94A3B8)
+        )
+    }
+}
+
+/** Clear borderless wallet: purple body, visible card and gold clasp. */
+@Composable
+private fun WalletNavIcon() {
+    Canvas(Modifier.size(38.dp)) {
+        val w = size.width
+        val h = size.height
+        // Card peeking from the top of the wallet.
+        drawRoundRect(
+            color = Color(0xFFF1CE74),
+            topLeft = Offset(w * 0.18f, h * 0.08f),
+            size = Size(w * 0.58f, h * 0.34f),
+            cornerRadius = CornerRadius(w * 0.08f, w * 0.08f)
+        )
+        drawLine(
+            color = Color(0xFF8966CC),
+            start = Offset(w * 0.25f, h * 0.20f),
+            end = Offset(w * 0.68f, h * 0.20f),
+            strokeWidth = w * 0.045f
+        )
+        // Wallet body.
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(Color(0xFF8966CC), Color(0xFF543974))),
+            topLeft = Offset(w * 0.06f, h * 0.28f),
+            size = Size(w * 0.88f, h * 0.60f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f)
+        )
+        drawRoundRect(
+            color = Color(0xFFC9BBD7),
+            topLeft = Offset(w * 0.06f, h * 0.28f),
+            size = Size(w * 0.88f, h * 0.60f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
+            style = Stroke(width = w * 0.035f)
+        )
+        // Flap and gold clasp.
+        drawRoundRect(
+            color = Color(0xFF342648),
+            topLeft = Offset(w * 0.58f, h * 0.45f),
+            size = Size(w * 0.36f, h * 0.28f),
+            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f)
+        )
+        drawCircle(
+            color = Color(0xFFF1CE74),
+            radius = w * 0.075f,
+            center = Offset(w * 0.76f, h * 0.59f)
+        )
+        drawCircle(
+            color = Color(0xFF543974),
+            radius = w * 0.032f,
+            center = Offset(w * 0.76f, h * 0.59f)
         )
     }
 }
