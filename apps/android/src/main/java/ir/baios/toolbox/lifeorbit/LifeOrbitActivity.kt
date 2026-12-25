@@ -345,7 +345,7 @@ private fun OrbitHome(
         // «دنیای زندگی من» — ۱۰ حوزه، یک خانه — منظومه/کاشی‌ها
         Surface(
             shape = RoundedCornerShape(30.dp),
-            color = OrbitTeal,
+            color = Color(0xFF0B3B5E),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
