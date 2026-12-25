@@ -161,6 +161,9 @@ object VoiceCommandParser {
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
         }
+        if ("بازارچه همسایه" in t || "بازارچه محله" in t) {
+            return VoiceCommand("neighbor_market_open", VoiceRisk.GREEN, t)
+        }
         if ("خدمت همسایه" in t || "خدمات همسایه" in t || "خدمت محله" in t) {
             return VoiceCommand("neighbor_service_open", VoiceRisk.GREEN, t)
         }
