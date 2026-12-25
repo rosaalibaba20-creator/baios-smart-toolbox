@@ -89,4 +89,25 @@ class NeighborhoodCalendarTest {
         assertTrue(removed)
         assertTrue(afterRemove.isEmpty())
     }
+
+    @Test
+    fun monthCalendarGregorianWeekdayAndDey1405Occasions() {
+        val today = JalaliDate(1405, 10, 4)
+        assertEquals(Triple(2026, 12, 25), JalaliMonthCalendar.toGregorian(today))
+        assertEquals("۲۵ دسامبر ۲۰۲۶", JalaliMonthCalendar.gregorianLabelFa(today))
+        assertEquals("جمعه", JalaliMonthCalendar.weekdayNameFa(today))
+        assertTrue(JalaliMonthCalendar.isFriday(today))
+        assertEquals("سه‌شنبه", JalaliMonthCalendar.weekdayNameFa(JalaliDate(1405, 10, 1)))
+        assertEquals(Triple(1448, 7, 15), JalaliMonthCalendar.toHijri(today))
+
+        val occasions = JalaliMonthCalendar.occasionsOfMonth(1405, 10)
+        val holidays = occasions.filter { it.isHoliday }.map { it.day }
+        assertTrue("۲ دی روز پدر تعطیل است", 2 in holidays)
+        assertTrue("۱۶ دی مبعث تعطیل است", 16 in holidays)
+        assertTrue(occasions.any { it.day == 4 && it.titleFa.contains("کریسمس") })
+        assertTrue(occasions.any { it.day == 13 && it.titleFa.contains("سلیمانی") })
+        assertTrue(JalaliMonthCalendar.isHoliday(JalaliDate(1405, 10, 2)))
+        assertFalse(JalaliMonthCalendar.isHoliday(JalaliDate(1405, 10, 5)))
+        assertEquals(30, JalaliCalendar.daysInMonth(1405, 10))
+    }
 }
