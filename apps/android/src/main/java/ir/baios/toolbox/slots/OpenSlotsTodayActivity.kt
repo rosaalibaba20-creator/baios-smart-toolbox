@@ -1,5 +1,7 @@
 package ir.baios.toolbox.slots
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -40,11 +42,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SlotBg = Color(0xFF0B3D2E)
-private val SlotCard = Color(0xFF114C3A)
-private val SlotDeep = Color(0xFF082E22)
-private val SlotGold = Color(0xFFC9A227)
-private val SlotSoftText = Color(0xFFD5E6DF)
+private val SlotBg = Color(0xFF1A1015)
+private val SlotCard = Color(0xE6271D21)
+private val SlotDeep = Color(0xCC150B10)
+private val SlotGold = Color(0xFFB8E933)
+private val SlotSoftText = Color(0xFFF1DDE4)
 private val SlotWarn = Color(0xFFFFD180)
 
 class OpenSlotsTodayActivity : ComponentActivity() {
@@ -55,7 +57,7 @@ class OpenSlotsTodayActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 OpenSlotsTodayScreen(
                     context = this,
                     onBack = { finish() }
@@ -79,7 +81,7 @@ private fun OpenSlotsTodayScreen(
         selectedInterests = selectedInterests
     )
 
-    Surface(modifier = Modifier.fillMaxSize(), color = SlotBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -215,7 +217,7 @@ private fun OpenSlotCard(slot: OpenSlotOffer) {
             Text(
                 "ظرفیت خالی امروز: ${slot.openSeats} نفر (نمایشی)",
                 fontSize = 13.sp,
-                color = Color(0xFF9EE6B8),
+                color = Color(0xFFE5FFA4),
                 fontWeight = FontWeight.Medium
             )
             Surface(

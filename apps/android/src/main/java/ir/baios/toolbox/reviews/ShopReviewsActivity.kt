@@ -1,5 +1,7 @@
 package ir.baios.toolbox.reviews
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -45,11 +47,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RevBg = Color(0xFF0B3D2E)
-private val RevCard = Color(0xFF114C3A)
-private val RevDeep = Color(0xFF082E22)
-private val RevGold = Color(0xFFC9A227)
-private val RevSoftText = Color(0xFFD5E6DF)
+private val RevBg = Color(0xFF1A1015)
+private val RevCard = Color(0xE6271D21)
+private val RevDeep = Color(0xCC150B10)
+private val RevGold = Color(0xFFB8E933)
+private val RevSoftText = Color(0xFFF1DDE4)
 private val RevWarn = Color(0xFFFFD180)
 
 class ShopReviewsActivity : ComponentActivity() {
@@ -60,7 +62,7 @@ class ShopReviewsActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 ShopReviewsScreen(
                     context = this,
                     onBack = { finish() }
@@ -86,7 +88,7 @@ private fun ShopReviewsScreen(
     val avg = ShopReviewsOps.averageStars(activeShop, userReviews)
     val totalCount = ShopReviewsOps.reviewCount(activeShop, userReviews)
 
-    Surface(modifier = Modifier.fillMaxSize(), color = RevBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

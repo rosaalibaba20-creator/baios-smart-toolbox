@@ -1,5 +1,7 @@
 package ir.baios.toolbox.privacy
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -46,11 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
 
-private val WhyBg = Color(0xFF0B3D2E)
-private val WhyCard = Color(0xFF114C3A)
-private val WhyDeep = Color(0xFF082E22)
-private val WhyGold = Color(0xFFC9A227)
-private val WhySoftText = Color(0xFFD5E6DF)
+private val WhyBg = Color(0xFF1A1015)
+private val WhyCard = Color(0xE6271D21)
+private val WhyDeep = Color(0xCC150B10)
+private val WhyGold = Color(0xFFB8E933)
+private val WhySoftText = Color(0xFFF1DDE4)
 private val WhyWarn = Color(0xFFFFD180)
 
 class WhyThisMessageActivity : ComponentActivity() {
@@ -61,7 +63,7 @@ class WhyThisMessageActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 WhyThisMessageScreen(
                     context = this,
                     onBack = { finish() }
@@ -89,7 +91,7 @@ private fun WhyThisMessageScreen(
         feedback = message
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = WhyBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -162,7 +164,7 @@ private fun WhyThisMessageScreen(
                             "وضعیت فعلی: بیرون از ساعت سکوت (سکوت تنظیم‌شده: از ${state.quietFromHour}:۰۰ تا ${state.quietToHour}:۰۰)."
                         },
                         fontSize = 12.sp,
-                        color = if (quietNow) Color(0xFF9EE6B8) else WhyWarn
+                        color = if (quietNow) Color(0xFFE5FFA4) else WhyWarn
                     )
 
                     Text("شروع ساعت سکوت:", fontSize = 12.sp, color = WhySoftText)

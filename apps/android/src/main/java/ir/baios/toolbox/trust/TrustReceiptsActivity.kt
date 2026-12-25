@@ -1,5 +1,7 @@
 package ir.baios.toolbox.trust
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -40,11 +42,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val TrustBg = Color(0xFF0B3D2E)
-private val TrustCard = Color(0xFF114C3A)
-private val TrustDeep = Color(0xFF082E22)
-private val TrustGold = Color(0xFFC9A227)
-private val TrustSoftText = Color(0xFFD5E6DF)
+private val TrustBg = Color(0xFF1A1015)
+private val TrustCard = Color(0xE6271D21)
+private val TrustDeep = Color(0xCC150B10)
+private val TrustGold = Color(0xFFB8E933)
+private val TrustSoftText = Color(0xFFF1DDE4)
 
 class TrustReceiptsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,7 +56,7 @@ class TrustReceiptsActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 TrustReceiptsScreen(
                     context = this,
                     onBack = { finish() },
@@ -76,7 +78,7 @@ private fun TrustReceiptsScreen(
     var receipts by remember { mutableStateOf(LocalTrustReceiptsStore.loadReceipts(context)) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = TrustBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

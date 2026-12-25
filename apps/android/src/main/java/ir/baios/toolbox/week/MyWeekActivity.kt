@@ -1,5 +1,7 @@
 package ir.baios.toolbox.week
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -44,11 +46,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val WeekBg = Color(0xFF0B3D2E)
-private val WeekCard = Color(0xFF114C3A)
-private val WeekDeep = Color(0xFF082E22)
-private val WeekGold = Color(0xFFC9A227)
-private val WeekSoftText = Color(0xFFD5E6DF)
+private val WeekBg = Color(0xFF1A1015)
+private val WeekCard = Color(0xE6271D21)
+private val WeekDeep = Color(0xCC150B10)
+private val WeekGold = Color(0xFFB8E933)
+private val WeekSoftText = Color(0xFFF1DDE4)
 private val WeekWarn = Color(0xFFFFD180)
 
 class MyWeekActivity : ComponentActivity() {
@@ -59,7 +61,7 @@ class MyWeekActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 MyWeekScreen(
                     context = this,
                     onBack = { finish() }
@@ -81,7 +83,7 @@ private fun MyWeekScreen(
     var editText by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = WeekBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
