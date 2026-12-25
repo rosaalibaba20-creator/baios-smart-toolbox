@@ -92,6 +92,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.baios.toolbox.MainActivity
 import ir.baios.toolbox.calendar.JalaliCalendar
+import ir.baios.toolbox.calendar.JalaliDate
+import ir.baios.toolbox.calendar.JalaliMonthCalendar
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
@@ -1083,6 +1085,118 @@ private fun CountChip(label: String) {
     }
 }
 
+/**
+ * Full شمسی month grid for the calendar page: every day of the current
+ * month, Fridays and official holidays in red, today bold inside a golden
+ * circle, and the month's occasions listed right under the grid.
+ */
+@Composable
+private fun JalaliMonthGrid(today: JalaliDate) {
+    val occasions = remember(today.year, today.month) {
+        JalaliMonthCalendar.occasionsOfMonth(today.year, today.month)
+    }
+    val holidayDays = remember(occasions) {
+        occasions.filter { it.isHoliday }.map { it.day }.toSet()
+    }
+    val daysInMonth = JalaliCalendar.daysInMonth(today.year, today.month)
+    val firstWeekday = JalaliMonthCalendar.weekdayIndex(JalaliDate(today.year, today.month, 1))
+    val cells: List<Int?> = List(firstWeekday) { null } + (1..daysInMonth).toList()
+    val red = Color(0xFFF87171)
+
+    Surface(
+        shape = RoundedCornerShape(28.dp), color = OrbitCard,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                "${today.monthNameFa()} ${NightlyReport.fa(today.year)}",
+                fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White
+            )
+            Row(Modifier.fillMaxWidth()) {
+                JalaliMonthCalendar.weekdayNamesFa.forEachIndexed { index, name ->
+                    Text(
+                        name, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        color = if (index == 6) red else OrbitSoft,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            cells.chunked(7).forEach { week ->
+                Row(Modifier.fillMaxWidth()) {
+                    week.forEachIndexed { index, day ->
+                        Box(
+                            Modifier.weight(1f).height(42.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (day != null) {
+                                val isToday = day == today.day
+                                val isHoliday = index == 6 || day in holidayDays
+                                Box(
+                                    Modifier.size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isToday) OrbitGold else Color.Transparent
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        NightlyReport.fa(day),
+                                        fontSize = 15.sp,
+                                        fontWeight = if (isToday || isHoliday) {
+                                            FontWeight.Bold
+                                        } else {
+                                            FontWeight.Normal
+                                        },
+                                        color = when {
+                                            isToday -> Color(0xFF422006)
+                                            isHoliday -> red
+                                            else -> Color.White
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Text(
+                "مناسبت‌های ${today.monthNameFa()}",
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White
+            )
+            if (occasions.isEmpty()) {
+                Text(
+                    "این ماه مناسبت ثبت‌شده‌ای ندارد.",
+                    fontSize = 13.sp, color = OrbitSoft
+                )
+            } else {
+                occasions.forEach { occasion ->
+                    Text(
+                        "${NightlyReport.fa(occasion.day)} ${today.monthNameFa()} — " +
+                            occasion.titleFa +
+                            if (occasion.isHoliday) " (تعطیل)" else "",
+                        fontSize = 13.sp, lineHeight = 22.sp,
+                        fontWeight = if (occasion.isHoliday) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Normal
+                        },
+                        color = if (occasion.isHoliday) red else OrbitSoft
+                    )
+                }
+            }
+            Text(
+                "جمعه‌ها و تعطیل‌های رسمی قرمزند. مناسبت‌های قمری ممکن است با تقویم رسمی یک روز تفاوت داشته باشند.",
+                fontSize = 12.sp, color = OrbitSoft, lineHeight = 20.sp
+            )
+        }
+    }
+}
+
 @Composable
 private fun OrbitCalendar(
     context: android.content.Context,
@@ -1120,9 +1234,15 @@ private fun OrbitCalendar(
             "تقویم", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White
         )
         Text(
-            "امروز: ${todayJalali.formatLongFa()} (${todayJalali.formatNumericFa()})",
+            "امروز: ${JalaliMonthCalendar.weekdayNameFa(todayJalali)} " +
+                todayJalali.formatLongFa(),
+            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White
+        )
+        Text(
+            "برابر با ${JalaliMonthCalendar.gregorianLabelFa(todayJalali)} میلادی",
             fontSize = 14.sp, color = OrbitSoft
         )
+        JalaliMonthGrid(todayJalali)
         Button(
             onClick = onOpenRoomCalendar,
             colors = ButtonDefaults.buttonColors(containerColor = OrbitGold),
