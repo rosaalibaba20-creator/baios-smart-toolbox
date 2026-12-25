@@ -349,6 +349,33 @@ class VoiceCommandTest {
         assertEquals("second_memory_open", VoiceCommandParser.parse("حافظه دوم").action)
     }
 
+    @Test fun omidBatchOneAppsVolumeCameraMusic() {
+        // Open named apps, bare or with «را باز کن».
+        assertEquals("تلگرام", VoiceCommandParser.parse("تلگرام را باز کن").target)
+        assertEquals("app_open", VoiceCommandParser.parse("بایوس اینستاگرام").action)
+        assertEquals("ایتا", VoiceCommandParser.parse("پیام رسان ایتا را باز کن").target)
+        assertEquals("ایمیل", VoiceCommandParser.parse("ایمیل").target)
+        assertEquals("مرورگر", VoiceCommandParser.parse("مرورگر اینترنت را باز کن").target)
+        // A note mentioning an app must not open it.
+        assertEquals("note_add", VoiceCommandParser.parse("یادت باشه تلگرام را ببینم").action)
+        assertEquals("vpn_open", VoiceCommandParser.parse("فیلترشکن ها را نشان بده").action)
+        // Volume synonyms.
+        assertEquals("volume_up", VoiceCommandParser.parse("صدا را بلندتر کن").action)
+        assertEquals("volume_down", VoiceCommandParser.parse("صدا را آهسته تر کن").action)
+        // Camera synonyms.
+        assertEquals("camera_open", VoiceCommandParser.parse("عکس بنداز").action)
+        assertEquals("camera_selfie", VoiceCommandParser.parse("سلفی بگیر").action)
+        // Music: resume, random, named song/artist, next/prev kept.
+        assertEquals("music_play", VoiceCommandParser.parse("ادامه پخش").action)
+        assertEquals("music_random", VoiceCommandParser.parse("آهنگ تصادفی بزن").action)
+        val named = VoiceCommandParser.parse("آهنگ گل پامچال را پخش کن")
+        assertEquals("music_search", named.action)
+        assertEquals("گل پامچال", named.body)
+        assertEquals("music_next", VoiceCommandParser.parse("آهنگ بعدی را پخش کن").action)
+        assertEquals("music_prev", VoiceCommandParser.parse("آهنگ قبلی").action)
+        assertEquals("music_pause", VoiceCommandParser.parse("موسیقی را قطع کن").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

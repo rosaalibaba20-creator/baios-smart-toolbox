@@ -127,6 +127,27 @@ object VoiceCommandParser {
         shortcutName(t)?.let {
             return VoiceCommand("shortcut_open", VoiceRisk.GREEN, t, target = it)
         }
+        // Omid batch 1 (17 idea photos): open named apps by voice,
+        // bare name or with «را باز کن». Exact-name match only, so a
+        // note mentioning Telegram never opens it.
+        run {
+            var name = t.removePrefix("برنامه ").removePrefix("اپ ")
+            for (suffix in listOf(" را باز کن", " رو باز کن", " را بیار", " باز کن", " را نشان بده")) {
+                if (name.endsWith(suffix)) name = name.removeSuffix(suffix).trim()
+            }
+            val app = when (name) {
+                "تلگرام" -> "تلگرام"
+                "اینستاگرام", "اینستا" -> "اینستاگرام"
+                "ایتا", "پیام رسان ایتا" -> "ایتا"
+                "ایمیل", "پست الکترونیک", "جی میل", "جیمیل" -> "ایمیل"
+                "مرورگر", "مرورگر اینترنت", "اینترنت" -> "مرورگر"
+                else -> null
+            }
+            if (app != null) return VoiceCommand("app_open", VoiceRisk.GREEN, t, target = app)
+        }
+        if ("فیلترشکن" in t || "وی پی ان" in t) {
+            return VoiceCommand("vpn_open", VoiceRisk.GREEN, t)
+        }
         // Yellow: preview + touch confirmation, never automatic.
         if (Regex("(پیام|پیامک).*(بفرست|ارسال کن)").containsMatchIn(t) || t.startsWith("ارسال پیام به")) {
             return VoiceCommand("message_prepare", VoiceRisk.YELLOW, t,
@@ -242,8 +263,8 @@ object VoiceCommandParser {
         }
         if ("چراغ صفحه" in t || "نور صفحه" in t) return VoiceCommand("screen_light", VoiceRisk.GREEN, t)
         if ("ویبره" in t || "لرزش" in t) return VoiceCommand("vibrate", VoiceRisk.GREEN, t)
-        if (Regex("(صدا|ولوم).*(زیاد|بالا|بیشتر)").containsMatchIn(t)) return VoiceCommand("volume_up", VoiceRisk.GREEN, t)
-        if (Regex("(صدا|ولوم).*(کم|پایین|کمتر)").containsMatchIn(t)) return VoiceCommand("volume_down", VoiceRisk.GREEN, t)
+        if (Regex("(صدا|ولوم).*(زیاد|بالا|بیشتر|بلندتر|بلند تر)").containsMatchIn(t)) return VoiceCommand("volume_up", VoiceRisk.GREEN, t)
+        if (Regex("(صدا|ولوم).*(کم|پایین|کمتر|آهسته تر|آهستهتر|یواش تر)").containsMatchIn(t)) return VoiceCommand("volume_down", VoiceRisk.GREEN, t)
         if ("بی صدا" in t || "سایلنت" in t) return VoiceCommand("volume_mute", VoiceRisk.GREEN, t)
         if ("باتری" in t) return VoiceCommand("battery", VoiceRisk.GREEN, t)
         if ("قطب نما" in t) return VoiceCommand("compass", VoiceRisk.GREEN, t)
@@ -252,7 +273,21 @@ object VoiceCommandParser {
         if ("ذره بین" in t) return VoiceCommand("magnifier", VoiceRisk.GREEN, t)
         if ("صوت سنج" in t || "شدت صدا" in t) return VoiceCommand("sound_level", VoiceRisk.GREEN, t)
         if ("سلفی" in t) return VoiceCommand("camera_selfie", VoiceRisk.GREEN, t)
-        if ("عکس بگیر" in t || "دوربین" in t) return VoiceCommand("camera_open", VoiceRisk.GREEN, t)
+        if ("عکس بگیر" in t || "عکس بنداز" in t || "دوربین" in t) return VoiceCommand("camera_open", VoiceRisk.GREEN, t)
+        if ("ادامه پخش" in t || "پخش را ادامه" in t || "ادامه بده" in t && "آهنگ" in t) {
+            return VoiceCommand("music_play", VoiceRisk.GREEN, t)
+        }
+        if (Regex("(آهنگ|موسیقی).*(تصادفی|شانسی)").containsMatchIn(t) || "یه آهنگ بزن" in t || "یک آهنگ بزن" in t) {
+            return VoiceCommand("music_random", VoiceRisk.GREEN, t)
+        }
+        if (("آهنگ" in t || "خواننده" in t) && ("پخش کن" in t || "بزن" in t)) {
+            val q = after(t, "آهنگ", "خواننده").removeSuffix("را پخش کن")
+                .removeSuffix("پخش کن").removeSuffix("را بزن").removeSuffix("بزن")
+                .removeSuffix("را").trim()
+            if (q.isNotBlank() && q !in listOf("بعدی", "قبلی")) {
+                return VoiceCommand("music_search", VoiceRisk.GREEN, t, body = q)
+            }
+        }
         if (Regex("(آهنگ|موسیقی).*بعدی").containsMatchIn(t)) return VoiceCommand("music_next", VoiceRisk.GREEN, t)
         if (Regex("(آهنگ|موسیقی).*قبلی").containsMatchIn(t)) return VoiceCommand("music_prev", VoiceRisk.GREEN, t)
         if (Regex("(آهنگ|موسیقی).*(ادامه|پخش کن|بزن)").containsMatchIn(t)) return VoiceCommand("music_play", VoiceRisk.GREEN, t)

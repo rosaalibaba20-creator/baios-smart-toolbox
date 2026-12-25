@@ -284,6 +284,49 @@ class PhoneTools(private val context: Context) {
         context.startActivity(intent); true
     } catch (e: Exception) { false }
 
+    /** Omid batch 1: open a named app (Telegram, Instagram, Eitaa,
+     *  email, browser). Known packages first, standard intent
+     *  fallback; false when nothing on the phone can open it. */
+    fun openNamedApp(name: String): Boolean {
+        val packages = when (name) {
+            "تلگرام" -> listOf("org.telegram.messenger", "org.telegram.messenger.web")
+            "اینستاگرام" -> listOf("com.instagram.android")
+            "ایتا" -> listOf("ir.eitaa.messenger")
+            "ایمیل" -> listOf("com.google.android.gm")
+            else -> emptyList()
+        }
+        for (pkg in packages) if (openApp(pkg)) return true
+        val fallback: Intent? = when (name) {
+            "ایمیل" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_EMAIL)
+            "مرورگر" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+            else -> null
+        }
+        if (fallback != null) {
+            return try {
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(fallback); true
+            } catch (e: Exception) { false }
+        }
+        return false
+    }
+
+    /** Show the phone VPN settings (Omid: «فیلترشکن‌ها را نشان بده»). */
+    fun openVpnSettings(): Boolean = try {
+        val intent = Intent(Settings.ACTION_VPN_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent); true
+    } catch (e: Exception) { false }
+
+    /** Play a named song/artist through the phone music player. */
+    fun playMusicSearch(query: String): Boolean = try {
+        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            putExtra(android.app.SearchManager.QUERY, query)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent); true
+    } catch (e: Exception) { false }
+
     /** Open an app the user picked as a shortcut; false when not installed. */
     fun openApp(packageName: String): Boolean {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)
