@@ -12,6 +12,15 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    # Signing secrets must be visible to EVERY Gradle step (build, instrumented
+    # compile and emulator tests). Step-level env only reaches that one step,
+    # while BAIOS_KEYSTORE_PATH persists via GITHUB_ENV — that mismatch made
+    # later steps see the key file with an empty password and fail.
+    env:
+      BAIOS_KEYSTORE_PASSWORD: ${{ secrets.BAIOS_KEYSTORE_PASSWORD }}
+      BAIOS_KEY_ALIAS: ${{ secrets.BAIOS_KEY_ALIAS }}
+      BAIOS_KEY_PASSWORD: ${{ secrets.BAIOS_KEY_PASSWORD }}
+      BAIOS_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,11 +43,6 @@ jobs:
             echo "BAIOS_KEYSTORE_PATH=$RUNNER_TEMP/baios-toolbox.p12" >> "$GITHUB_ENV"
           fi
       - name: Build, test and lint
-        env:
-          BAIOS_KEYSTORE_PASSWORD: ${{ secrets.BAIOS_KEYSTORE_PASSWORD }}
-          BAIOS_KEY_ALIAS: ${{ secrets.BAIOS_KEY_ALIAS }}
-          BAIOS_KEY_PASSWORD: ${{ secrets.BAIOS_KEY_PASSWORD }}
-          BAIOS_VERSION_CODE: ${{ github.run_number }}
         run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :modules:toolbox-ui:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :modules:toolbox-ui:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
       - name: Keep debug APK
         uses: actions/upload-artifact@v4
