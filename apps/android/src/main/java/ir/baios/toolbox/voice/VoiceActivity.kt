@@ -471,6 +471,26 @@ class VoiceActivity : ComponentActivity() {
                     }
                 }
             }
+            "app_open" -> {
+                endSession(speak = false)
+                status = if (tools.openNamedApp(cmd.target)) "برنامه ${cmd.target} باز شد؛ جلسه گفت‌وگو بسته شد."
+                    else "برنامه ${cmd.target} روی این گوشی پیدا نشد؛ نصبش کن یا با لمس بازش کن."
+            }
+            "vpn_open" -> {
+                endSession(speak = false)
+                status = if (tools.openVpnSettings()) "تنظیمات فیلترشکن باز شد؛ جلسه گفت‌وگو بسته شد."
+                    else "تنظیمات فیلترشکن روی این گوشی باز نشد."
+            }
+            "music_random" -> {
+                tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT)
+                tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY)
+                say("آهنگ دیگری پخش شد.")
+            }
+            "music_search" -> {
+                endSession(speak = false)
+                status = if (tools.playMusicSearch(cmd.body)) "پخش «${cmd.body}» به برنامه موسیقی سپرده شد؛ جلسه گفت‌وگو بسته شد."
+                    else "برنامه موسیقی روی این گوشی پیدا نشد."
+            }
             "music_open" -> {
                 endSession(speak = false)
                 status = if (tools.openMusicApp()) "برنامه موسیقی باز شد؛ جلسه گفت‌وگو بسته شد."
