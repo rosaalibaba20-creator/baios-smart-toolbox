@@ -247,6 +247,9 @@ object VoiceCommandParser {
             return VoiceCommand("reminder_minutes", VoiceRisk.GREEN, t, minutes = minutes,
                 body = after(t, "یادم بنداز", "خبرم کن", "یادآوری کن").trim())
         }
+        if ("یادآور" in t) {
+            return VoiceCommand("room_reminders_open", VoiceRisk.GREEN, t)
+        }
         if (minutes != null && ("تایمر" in t || "شمارش معکوس" in t)) {
             return VoiceCommand("timer_minutes", VoiceRisk.GREEN, t, minutes = minutes)
         }

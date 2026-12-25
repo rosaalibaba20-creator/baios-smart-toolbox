@@ -66,6 +66,7 @@ import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.reminders.RoomRemindersActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.rooms.AppRoomOps
@@ -182,6 +183,12 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         businessEntries = emptyList()
                                     }
+                                },
+                                onOpenReminders = { room ->
+                                    startActivity(
+                                        Intent(this@MainActivity, RoomRemindersActivity::class.java)
+                                            .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
+                                    )
                                 },
                                 open = { cls -> startActivity(Intent(this@MainActivity, cls)) }
                             )
@@ -313,6 +320,7 @@ private fun HomeScreen(
     onSwitchRoom: (AppRoom) -> Unit,
     onAddRoomEntry: (AppRoom, String) -> Unit,
     onClearRoomEntries: (AppRoom) -> Unit,
+    onOpenReminders: (AppRoom) -> Unit,
     open: (Class<*>) -> Unit
 ) {
     Column(
@@ -356,6 +364,7 @@ private fun HomeScreen(
                 onBackToLife = { onSwitchRoom(AppRoom.LIFE) },
                 onAddEntry = { text -> onAddRoomEntry(AppRoom.BUSINESS, text) },
                 onClearEntries = { onClearRoomEntries(AppRoom.BUSINESS) },
+                onOpenReminders = { onOpenReminders(AppRoom.BUSINESS) },
                 open = open
             )
         } else {
@@ -422,7 +431,8 @@ private fun HomeScreen(
                 entries = lifeEntries,
                 placeholder = "یک یادداشت برای زندگی هوشمند بنویس...",
                 onAdd = { text -> onAddRoomEntry(AppRoom.LIFE, text) },
-                onClear = { onClearRoomEntries(AppRoom.LIFE) }
+                onClear = { onClearRoomEntries(AppRoom.LIFE) },
+                onOpenReminders = { onOpenReminders(AppRoom.LIFE) }
             )
 
             if (!roomState.businessActivated) {
@@ -512,6 +522,7 @@ private fun BusinessRoomContent(
     onBackToLife: () -> Unit,
     onAddEntry: (String) -> Unit,
     onClearEntries: () -> Unit,
+    onOpenReminders: () -> Unit,
     open: (Class<*>) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("business-room-content")) {
@@ -566,7 +577,8 @@ private fun BusinessRoomContent(
             entries = entries,
             placeholder = "یک یادداشت کاری برای کسب‌وکار هوشمند بنویس...",
             onAdd = onAddEntry,
-            onClear = onClearEntries
+            onClear = onClearEntries,
+            onOpenReminders = onOpenReminders
         )
 
         OutlinedButton(
@@ -586,7 +598,8 @@ private fun RoomNotesCard(
     entries: List<RoomEntry>,
     placeholder: String,
     onAdd: (String) -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    onOpenReminders: () -> Unit
 ) {
     var draft by remember(room) { mutableStateOf("") }
     Surface(
@@ -672,6 +685,19 @@ private fun RoomNotesCard(
                         }
                     }
                 }
+            }
+            OutlinedButton(
+                onClick = onOpenReminders,
+                border = BorderStroke(1.dp, Color(0xFF0B3D2E).copy(alpha = 0.5f)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "یادآورهای شمسی ${room.titleFa}",
+                    color = Color(0xFF0B3D2E),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
