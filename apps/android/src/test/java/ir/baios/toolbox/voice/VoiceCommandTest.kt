@@ -72,6 +72,48 @@ class VoiceCommandTest {
         assertTrue(r.body.contains("آب"))
     }
 
+    @Test fun everyShortcutNameOpensByVoice() {
+        // Rosa's phone test (2026-12-25): bare «گالری», «تنظیمات»
+        // and «مخاطبین» were not understood; the chips worked by tap.
+        val cases = mapOf(
+            "گالری" to "گالری",
+            "بایوس گالری را باز کن" to "گالری",
+            "عکس‌ها را باز کن" to "گالری",
+            "تنظیمات" to "تنظیمات",
+            "تنظیمات گوشی را باز کن" to "تنظیمات",
+            "مخاطبین" to "مخاطبین",
+            "دفترچه تلفن را باز کن" to "مخاطبین",
+            "ماشین حساب" to "ماشین حساب",
+            "ماشین‌حساب را باز کن" to "ماشین حساب",
+            "ساعت را باز کن" to "ساعت",
+            "برنامه ساعت را باز کن" to "ساعت",
+            "برنامه تقویم گوشی را باز کن" to "تقویم",
+            "تقویم گوشی" to "تقویم",
+        )
+        for ((phrase, target) in cases) {
+            val cmd = VoiceCommandParser.parse(phrase)
+            assertEquals(phrase, "shortcut_open", cmd.action)
+            assertEquals(phrase, target, cmd.target)
+            assertEquals(phrase, VoiceRisk.GREEN, cmd.risk)
+        }
+        // Arabic ي/ك from speech recognition normalize to Persian.
+        assertEquals("گالری", VoiceCommandParser.parse("گالري").target)
+        assertEquals("مخاطبین", VoiceCommandParser.parse("مخاطبين").target)
+    }
+
+    @Test fun bareClockAndCalendarKeepTheirMeanings() {
+        assertEquals("time_now", VoiceCommandParser.parse("ساعت").action)
+        assertEquals("time_now", VoiceCommandParser.parse("بایوس ساعت چنده").action)
+        assertEquals("room_calendar_open", VoiceCommandParser.parse("بایوس تقویم").action)
+        assertEquals("neighborhood_calendar_open",
+            VoiceCommandParser.parse("بایوس تقویم محله").action)
+        // A note mentioning a shortcut never opens it.
+        assertEquals("note_add",
+            VoiceCommandParser.parse("یادت باشه گالری را ببینم").action)
+        assertEquals(VoiceRisk.YELLOW,
+            VoiceCommandParser.parse("با مریم تماس بگیر").risk)
+    }
+
     @Test fun shortcutsMusicAndClubAreGreen() {
         assertEquals("shortcut_open", VoiceCommandParser.parse("برنامه ساعت را باز کن").action)
         assertEquals("music_open", VoiceCommandParser.parse("موسیقی را باز کن").action)
