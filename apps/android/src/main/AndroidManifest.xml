@@ -55,5 +55,6 @@
         <activity android:name=".lostfound.LostFoundActivity" android:exported="false"/>
         <activity android:name=".carpool.NeighborhoodCarpoolActivity" android:exported="false"/>
         <activity android:name=".classes.NeighborhoodClassesActivity" android:exported="false"/>
+        <activity android:name=".sports.NeighborhoodSportsActivity" android:exported="false"/>
     </application>
 </manifest>
