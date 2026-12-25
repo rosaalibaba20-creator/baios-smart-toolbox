@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,7 +59,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
@@ -96,6 +101,11 @@ import kotlinx.coroutines.launch
 /** Pure banner rotation so it can be unit-tested without a device. */
 internal fun nextBannerIndex(current: Int, count: Int): Int =
     if (count <= 0) 0 else (current + 1) % count
+
+/** Bottom panel colours: original toolbox purple while tools are open. */
+internal fun bottomPanelPaletteHex(showTools: Boolean): List<Long> =
+    if (showTools) listOf(0xFF261D39, 0xFF46385C, 0xFF483566, 0xFF543974, 0xFF342648)
+    else listOf(0xFF0F172A, 0xFF334155, 0xFF0D9488, 0xFF14B8A6, 0xFF0F766E)
 
 private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
 
@@ -238,7 +248,14 @@ class MainActivity : ComponentActivity() {
                         .padding(bottom = 62.dp)
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Color(0xFF14B8A6), Color(0xFF0F766E))))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(bottomPanelPaletteHex(showTools)[3]),
+                                    Color(bottomPanelPaletteHex(showTools)[4])
+                                )
+                            )
+                        )
                         .border(3.dp, Color(0xFF020617), CircleShape)
                         .semantics { contentDescription = "فرمان صوتی"; role = Role.Button }
                         .clickable(
@@ -1071,17 +1088,21 @@ private fun BottomNav(
                 .padding(horizontal = 14.dp, vertical = 10.dp)
                 .shadow(12.dp, RoundedCornerShape(28.dp))
                 .clip(RoundedCornerShape(28.dp))
-                .background(Color(0xFF0F172A))
-                .border(1.dp, Color(0xFF334155), RoundedCornerShape(28.dp))
+                .background(Color(bottomPanelPaletteHex(showTools)[0]))
+                .border(1.dp, Color(bottomPanelPaletteHex(showTools)[1]), RoundedCornerShape(28.dp))
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
                 "🧰", "جعبه ابزار", selected = showTools,
-                modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true, onClick = onTools
+                modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
+                selectedColor = Color(bottomPanelPaletteHex(showTools)[2]), onClick = onTools
             )
-            NavItem("👛", "کیف من", selected = false, modifier = Modifier.weight(1f), onClick = onWallet)
+            NavItem(
+                "", "کیف من", selected = false, modifier = Modifier.weight(1f),
+                walletIcon = true, onClick = onWallet
+            )
             NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
             NavItem("🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
         }
@@ -1095,6 +1116,8 @@ private fun NavItem(
     modifier: Modifier,
     testTag: String? = null,
     alertDot: Boolean = false,
+    selectedColor: Color = Color(0xFF0D9488),
+    walletIcon: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -1106,7 +1129,7 @@ private fun NavItem(
             }
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) Color(0xFF0D9488) else Color.Transparent)
+            .background(if (selected) selectedColor else Color.Transparent)
             .clickable { onClick() }
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1117,7 +1140,7 @@ private fun NavItem(
             Modifier.size(44.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+            if (walletIcon) WalletNavIcon() else Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
             if (alertDot) {
                 Box(
                     Modifier
@@ -1134,6 +1157,59 @@ private fun NavItem(
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) Color.White else Color(0xFF94A3B8)
+        )
+    }
+}
+
+/** Clear borderless wallet: purple body, visible card and gold clasp. */
+@Composable
+private fun WalletNavIcon() {
+    Canvas(Modifier.size(38.dp)) {
+        val w = size.width
+        val h = size.height
+        // Card peeking from the top of the wallet.
+        drawRoundRect(
+            color = Color(0xFFF1CE74),
+            topLeft = Offset(w * 0.18f, h * 0.08f),
+            size = Size(w * 0.58f, h * 0.34f),
+            cornerRadius = CornerRadius(w * 0.08f, w * 0.08f)
+        )
+        drawLine(
+            color = Color(0xFF8966CC),
+            start = Offset(w * 0.25f, h * 0.20f),
+            end = Offset(w * 0.68f, h * 0.20f),
+            strokeWidth = w * 0.045f
+        )
+        // Wallet body.
+        drawRoundRect(
+            brush = Brush.linearGradient(listOf(Color(0xFF8966CC), Color(0xFF543974))),
+            topLeft = Offset(w * 0.06f, h * 0.28f),
+            size = Size(w * 0.88f, h * 0.60f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f)
+        )
+        drawRoundRect(
+            color = Color(0xFFC9BBD7),
+            topLeft = Offset(w * 0.06f, h * 0.28f),
+            size = Size(w * 0.88f, h * 0.60f),
+            cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
+            style = Stroke(width = w * 0.035f)
+        )
+        // Flap and gold clasp.
+        drawRoundRect(
+            color = Color(0xFF342648),
+            topLeft = Offset(w * 0.58f, h * 0.45f),
+            size = Size(w * 0.36f, h * 0.28f),
+            cornerRadius = CornerRadius(w * 0.14f, w * 0.14f)
+        )
+        drawCircle(
+            color = Color(0xFFF1CE74),
+            radius = w * 0.075f,
+            center = Offset(w * 0.76f, h * 0.59f)
+        )
+        drawCircle(
+            color = Color(0xFF543974),
+            radius = w * 0.032f,
+            center = Offset(w * 0.76f, h * 0.59f)
         )
     }
 }

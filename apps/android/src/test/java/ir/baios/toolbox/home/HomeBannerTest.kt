@@ -1,5 +1,6 @@
 package ir.baios.toolbox.home
 
+import ir.baios.toolbox.bottomPanelPaletteHex
 import ir.baios.toolbox.nextBannerIndex
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -10,5 +11,13 @@ class HomeBannerTest {
         assertEquals(3, nextBannerIndex(2, 4))
         assertEquals(0, nextBannerIndex(3, 4))
         assertEquals(0, nextBannerIndex(0, 0))
+    }
+
+    @Test fun toolboxBottomPanelUsesOriginalPurple() {
+        assertEquals(
+            listOf(0xFF261D39L, 0xFF46385CL, 0xFF483566L, 0xFF543974L, 0xFF342648L),
+            bottomPanelPaletteHex(showTools = true)
+        )
+        assertEquals(0xFF0F172AL, bottomPanelPaletteHex(showTools = false).first())
     }
 }

@@ -123,6 +123,10 @@ private val OrbitGold = Color(0xFFD9A441)
 private val DeepGreen = Color(0xFF07332F)
 private val OrbitSoft = Color(0xFFC7D2FE)
 
+/** Previous «دنیای زندگی من» container colours: cream from tiles, deep green from orbit. */
+internal fun subcategoryPaletteHex(fromOrbit: Boolean): Pair<Long, Long> =
+    if (fromOrbit) 0xFF07332F to 0xFF0A2422 else 0xFFF6F1E7 to 0xFFEFE6D4
+
 private enum class OrbitPage { HOME, MODULES, CALENDAR }
 
 /**
@@ -412,6 +416,7 @@ private fun OrbitHome(
 ) {
     var orbit by remember { mutableStateOf(true) }
     var openDomain by remember { mutableStateOf<LifeDomain?>(null) }
+    var openFromOrbit by remember { mutableStateOf(true) }
     var highlightDomain by remember { mutableStateOf<String?>(null) }
     var voiceStatus by remember { mutableStateOf<String?>(null) }
     var listening by remember { mutableStateOf(false) }
@@ -459,6 +464,7 @@ private fun OrbitHome(
         val sub = LifeOrbitCatalog.subcategories.firstOrNull { text.contains(it.titleFa) }
         when {
             sub != null && domain == null -> {
+                openFromOrbit = orbit
                 openDomain = LifeOrbitCatalog.domains.firstOrNull { it.id == sub.domainId }
                 voiceStatus = "شنیدم: «$heard» — ${sub.titleFa} (${sub.status.labelFa})"
                 sub.route?.let { onOpenRoute(it, room) }
@@ -473,6 +479,7 @@ private fun OrbitHome(
                         orbitRotationToFront(index, rotation.value), tween(900)
                     )
                     highlightDomain = null
+                    openFromOrbit = true
                     openDomain = domain
                 }
             }
@@ -540,6 +547,7 @@ private fun OrbitHome(
         if (domain != null) {
             SubcategoryPage(
                 domain = domain,
+                fromOrbit = openFromOrbit,
                 onBack = { openDomain = null },
                 onOpenRoute = { route -> onOpenRoute(route, room) }
             )
@@ -610,7 +618,7 @@ private fun OrbitHome(
                 if (!orbit) {
                     TilesView(
                         highlightDomain = highlightDomain,
-                        onSelect = { openDomain = it },
+                        onSelect = { openFromOrbit = false; openDomain = it },
                         onVoice = inPageVoice,
                         listening = listening
                     )
@@ -619,7 +627,7 @@ private fun OrbitHome(
                         rotationDegrees = rotation.value,
                         highlightDomain = highlightDomain,
                         listening = listening,
-                        onSelect = { openDomain = it },
+                        onSelect = { openFromOrbit = true; openDomain = it },
                         onVoice = inPageVoice,
                         onTouchPause = { rotationPaused = it }
                     )
@@ -818,13 +826,21 @@ private fun TilesView(
 @Composable
 private fun SubcategoryPage(
     domain: LifeDomain,
+    fromOrbit: Boolean,
     onBack: () -> Unit,
     onOpenRoute: (LifeRoute) -> Unit
 ) {
     var selected by remember(domain.id) {
         mutableStateOf<LifeOrbitCatalog.Subcategory?>(null)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val palette = subcategoryPaletteHex(fromOrbit)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.verticalGradient(listOf(Color(palette.first), Color(palette.second)))
+            ).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
                 .background(
