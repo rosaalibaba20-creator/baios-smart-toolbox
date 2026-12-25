@@ -3,15 +3,36 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val baiosKeystorePath = System.getenv("BAIOS_KEYSTORE_PATH")
 android {
+    signingConfigs {
+        if (!baiosKeystorePath.isNullOrBlank()) {
+            create("baios") {
+                storeFile = file(baiosKeystorePath)
+                storePassword = System.getenv("BAIOS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BAIOS_KEY_ALIAS") ?: "baios-toolbox"
+                keyPassword = System.getenv("BAIOS_KEY_PASSWORD") ?: System.getenv("BAIOS_KEYSTORE_PASSWORD")
+                storeType = "PKCS12"
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (!baiosKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("baios")
+        }
+        release {
+            if (!baiosKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("baios")
+        }
+    }
     namespace = "ir.baios.toolbox"
     compileSdk = 36
     defaultConfig {
         applicationId = "ir.baios.toolbox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.9.0"
+        versionCode = System.getenv("BAIOS_VERSION_CODE")?.toIntOrNull() ?: 10
+        versionName = "0.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
