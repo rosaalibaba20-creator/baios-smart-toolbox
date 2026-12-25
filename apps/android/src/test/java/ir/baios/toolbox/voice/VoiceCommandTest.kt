@@ -300,6 +300,13 @@ class VoiceCommandTest {
         assertEquals("neighborhood_calendar_open", VoiceCommandParser.parse("بایوس تقویم محله").action)
     }
 
+    @Test fun secondMemoryOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس حافظه دوم")
+        assertEquals("second_memory_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("second_memory_open", VoiceCommandParser.parse("حافظه دوم").action)
+    }
+
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
     }

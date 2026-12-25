@@ -158,6 +158,9 @@ object VoiceCommandParser {
         if ("مغازه تازه" in t || "کشف مغازه" in t) {
             return VoiceCommand("discover_new_shop_open", VoiceRisk.GREEN, t)
         }
+        if ("حافظه دوم" in t) {
+            return VoiceCommand("second_memory_open", VoiceRisk.GREEN, t)
+        }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
         }
