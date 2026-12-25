@@ -1,6 +1,18 @@
 package ir.baios.toolbox.lifeorbit
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -336,6 +348,82 @@ private fun OrbitHome(
 ) {
     var tiles by remember { mutableStateOf(false) }
     var selectedDomain by remember { mutableStateOf<LifeDomain?>(null) }
+    var spinTarget by remember { mutableStateOf(0f) }
+    var voiceStatus by remember { mutableStateOf<String?>(null) }
+    var listening by remember { mutableStateOf(false) }
+
+    fun openByName(heard: String) {
+        val text = heard.replace('ي', 'ی').replace('ك', 'ک')
+        val domain = LifeOrbitCatalog.domains.firstOrNull { text.contains(it.titleFa) }
+        val child = LifeOrbitCatalog.children.entries.firstNotNullOfOrNull { (id, kids) ->
+            kids.firstOrNull { text.contains(it.titleFa) }?.let { id to it }
+        }
+        when {
+            domain != null -> {
+                val index = LifeOrbitCatalog.domains.indexOf(domain)
+                // منظومه می‌چرخد تا حوزه گفته‌شده بالا بیاید و لایه دومش باز شود.
+                spinTarget = -index * 36f
+                selectedDomain = domain
+                voiceStatus = "شنیدم: «$heard» — ${domain.titleFa} باز شد"
+            }
+            child != null -> {
+                selectedDomain = LifeOrbitCatalog.domains.firstOrNull { it.id == child.first }
+                voiceStatus = "شنیدم: «$heard»"
+                onOpenRoute(child.second.route, room)
+            }
+            else -> voiceStatus = "شنیدم: «$heard» — اسم یکی از بخش‌ها را بگویید، مثل «سلامت» یا «مالی»"
+        }
+    }
+
+    val recognizer = remember {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } else null
+    }
+    DisposableEffect(Unit) { onDispose { recognizer?.destroy() } }
+    fun startListening() {
+        val rec = recognizer
+        if (rec == null) { voiceStatus = "شنیدن صدا روی این گوشی در دسترس نیست"; return }
+        listening = true
+        voiceStatus = "در حال شنیدن… اسم بخش را بگویید"
+        rec.setRecognitionListener(object : RecognitionListener {
+            override fun onResults(results: Bundle?) {
+                listening = false
+                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull().orEmpty()
+                if (heard.isBlank()) voiceStatus = "چیزی نشنیدم؛ دوباره میکروفون را بزنید"
+                else openByName(heard)
+            }
+            override fun onError(error: Int) {
+                listening = false
+                voiceStatus = "شنیدن انجام نشد؛ دوباره میکروفون را بزنید"
+            }
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        }
+        Handler(Looper.getMainLooper()).post { rec.startListening(intent) }
+    }
+    val micPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startListening()
+        else voiceStatus = "برای شنیدن صدا، اجازه میکروفون لازم است"
+    }
+    val inPageVoice: () -> Unit = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) startListening() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -375,10 +463,11 @@ private fun OrbitHome(
                                 selectedDomain = domain
                             }
                         },
-                        onVoice = onVoice
+                        onVoice = inPageVoice
                     )
                 } else {
                     OrbitView(
+                        spinTarget = spinTarget,
                         selected = selectedDomain,
                         onSelect = { domain ->
                             if (selectedDomain?.id == domain.id) {
@@ -387,7 +476,13 @@ private fun OrbitHome(
                                 selectedDomain = domain
                             }
                         },
-                        onVoice = onVoice
+                        onVoice = inPageVoice
+                    )
+                }
+                voiceStatus?.let { status ->
+                    Text(
+                        (if (listening) "🔴 " else "") + status,
+                        fontSize = 13.sp, color = Color(0xFFFFDF8A)
                     )
                 }
                 selectedDomain?.let { domain ->
@@ -517,6 +612,7 @@ private fun ViewToggleChip(label: String, selected: Boolean, modifier: Modifier,
 
 @Composable
 private fun OrbitView(
+    spinTarget: Float,
     selected: LifeDomain?,
     onSelect: (LifeDomain) -> Unit,
     onVoice: () -> Unit
@@ -538,6 +634,11 @@ private fun OrbitView(
         ),
         label = "halo"
     )
+    val spin by animateFloatAsState(
+        targetValue = spinTarget,
+        animationSpec = tween(900, easing = LinearEasing),
+        label = "spin"
+    )
     BoxWithConstraints(Modifier.fillMaxWidth().height(360.dp)) {
         val size = minOf(maxWidth, 360.dp)
         val center = size / 2
@@ -558,7 +659,7 @@ private fun OrbitView(
             )
         }
         LifeOrbitCatalog.domains.forEachIndexed { index, domain ->
-            val angle = Math.toRadians(-90.0 + index * 36.0)
+            val angle = Math.toRadians(-90.0 + index * 36.0 + spin)
             val x = center + radius * cos(angle).toFloat() - 34.dp
             val y = center + radius * sin(angle).toFloat() - 34.dp
             Column(
