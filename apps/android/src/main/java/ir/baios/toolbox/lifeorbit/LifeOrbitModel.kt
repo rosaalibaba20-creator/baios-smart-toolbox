@@ -82,6 +82,55 @@ object LifeOrbitCatalog {
         LifeModule("ecosystem", "اتصال به اکوسیستم بایوس", "🤖", "اتصال آینده به اکوسیستم بایوس", 0xFF94A3B8, null, active = false)
     )
 
+
+    data class DomainChild(val titleFa: String, val descriptionFa: String, val emoji: String, val route: LifeRoute)
+
+    /** لایه دوم: آیکون‌های هر حوزه، همان فهرست طرح رزا. */
+    val children: Map<String, List<DomainChild>> = mapOf(
+        "daily" to listOf(
+            DomainChild("برنامهٔ روز", "زمان‌بندی امروز", "📅", LifeRoute.PLAN_DAY),
+            DomainChild("یادآورها", "کارهای زمان‌دار", "⏰", LifeRoute.REMINDERS),
+            DomainChild("کارهای من", "کارهای در دست انجام", "✅", LifeRoute.PLAN_DAY)
+        ),
+        "innovation" to listOf(
+            DomainChild("دفتر ایده‌ها", "یادداشت ایده‌های تازه", "💡", LifeRoute.SECOND_MEMORY),
+            DomainChild("مرور ایده‌ها", "برگشت به ایده‌های قبلی", "🧩", LifeRoute.SECOND_MEMORY)
+        ),
+        "money" to listOf(
+            DomainChild("دخل‌وخرج", "مرور درآمد، هزینه و مانده", "👛", LifeRoute.WALLET),
+            DomainChild("بودجه", "سقف هزینه و ماندهٔ بودجه", "📊", LifeRoute.WALLET),
+            DomainChild("هدف پس‌انداز", "گام‌های رسیدن به هدف", "🪙", LifeRoute.WALLET)
+        ),
+        "health" to listOf(
+            DomainChild("عادت‌های تندرستی", "عادت‌های روزانه", "🌱", LifeRoute.MY_WEEK),
+            DomainChild("فعالیت", "مرور حرکت و تحرک", "👟", LifeRoute.MY_WEEK)
+        ),
+        "family" to listOf(
+            DomainChild("قرارهای خانوادگی", "زمان با هم بودن", "📅", LifeRoute.CALENDAR),
+            DomainChild("یادآوری‌ها", "تاریخ‌ها و مناسبت‌ها", "🎁", LifeRoute.CALENDAR)
+        ),
+        "learning" to listOf(
+            DomainChild("مسیر یادگیری", "قدم بعدی برای یادگیری", "📚", LifeRoute.MODULES),
+            DomainChild("درخت مهارت", "مهارت‌ها و مسیر رشد", "🌳", LifeRoute.MODULES)
+        ),
+        "work" to listOf(
+            DomainChild("پروژه‌ها", "پروژه‌های در دست انجام", "💼", LifeRoute.PLAN_DAY),
+            DomainChild("هدف‌های کاری", "هدف‌ها و قدم بعدی", "🎯", LifeRoute.PLAN_DAY)
+        ),
+        "home" to listOf(
+            DomainChild("فهرست خرید", "خریدهای خانه", "🛒", LifeRoute.NEEDS),
+            DomainChild("کارهای خانه", "رسیدگی و نگهداری", "🛠️", LifeRoute.NEIGHBORHOOD)
+        ),
+        "ai" to listOf(
+            DomainChild("گفت‌وگو با دستیار", "ورود به گفت‌وگو", "💬", LifeRoute.VOICE),
+            DomainChild("راهنمای فرمان‌ها", "نمونهٔ فرمان‌های فارسی", "🎙️", LifeRoute.VOICE)
+        ),
+        "community" to listOf(
+            DomainChild("مشارکت اجتماعی", "ایده‌های اثرگذاری", "🤝", LifeRoute.NEIGHBORHOOD),
+            DomainChild("هدف‌ها", "هدف‌های کیفیت زندگی", "🌍", LifeRoute.SLOTS)
+        )
+    )
+
     val activeModuleCount: Int get() = modules.count { it.active }
     val soonModuleCount: Int get() = modules.count { !it.active }
 }
