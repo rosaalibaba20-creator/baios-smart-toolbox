@@ -12,6 +12,12 @@ import android.speech.SpeechRecognizer
 import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,15 +31,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +52,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -54,6 +74,11 @@ import androidx.core.content.ContextCompat
 import ir.baios.toolbox.modules.ModuleSelection
 import ir.baios.toolbox.modules.ModuleStore
 import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.nava.Nava
+import ir.baios.toolbox.nava.NavaBackdrop
+import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.nava.navaInset
+import ir.baios.toolbox.nava.navaRaised
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -94,6 +119,10 @@ class VoiceActivity : ComponentActivity() {
     private var sessionActive: Boolean
         get() = sessionState.value
         set(value) { sessionState.value = value }
+    private val autoRelistenState = mutableStateOf(true)
+    private var autoRelisten: Boolean
+        get() = autoRelistenState.value
+        set(value) { autoRelistenState.value = value }
     private val handler = Handler(Looper.getMainLooper())
     // Guards against callbacks from a recognizer that was already
     // replaced or cancelled when the session ended.
@@ -153,7 +182,7 @@ class VoiceActivity : ComponentActivity() {
 
     private fun scheduleRelistenFallback(delayMs: Long = 1_400L) {
         relistenFallback?.let { handler.removeCallbacks(it) }
-        if (!sessionActive) return
+        if (!sessionActive || !autoRelisten) return
         val runnable = Runnable { maybeRelisten() }
         relistenFallback = runnable
         handler.postDelayed(runnable, delayMs)
@@ -162,7 +191,7 @@ class VoiceActivity : ComponentActivity() {
     private fun maybeRelisten() {
         relistenFallback?.let { handler.removeCallbacks(it) }
         relistenFallback = null
-        if (!sessionActive || listening || pending != null) return
+        if (!sessionActive || !autoRelisten || listening || pending != null) return
         handler.postDelayed({
             if (sessionActive && !listening && pending == null) startListening()
         }, 350)
@@ -775,141 +804,432 @@ class VoiceActivity : ComponentActivity() {
     @Composable
     private fun VoiceScreen() {
         var typed by remember { mutableStateOf("") }
-        val green = Color(0xFF0B3D2E)
-        val gold = Color(0xFFC9A227)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFF4F1E6))
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text("فرمان صوتی ابزار هوشمند", fontSize = 22.sp, color = green)
-            Text(
-                "یک بار لمس کن تا جلسه گفت‌وگو شروع شود؛ پاسخ هر فرمان بزرگ روی صفحه نوشته می‌شود و خوانده نمی‌شود، بعد میکروفون برای فرمان بعدی باز می‌شود. بگو «بایوس چراغ‌قوه را روشن کن» و برای بستن بگو «تمام». شنود دائمی پس‌زمینه نداریم.",
-                fontSize = 13.sp, color = Color(0xFF5B665F)
+        var lightOn by remember { mutableStateOf(false) }
+        var musicOn by remember { mutableStateOf(false) }
+        val nowFa = remember {
+            val cal = Calendar.getInstance()
+            val raw = String.format(
+                Locale.US, "%02d:%02d",
+                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)
             )
-            Button(
-                onClick = { toggleSession() },
-                modifier = Modifier.size(96.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (sessionActive) Color(0xFFB3261E) else gold
-                )
-            ) { Text(if (sessionActive) "■" else "🎙", fontSize = 36.sp) }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .background(
-                            if (listening) Color(0xFFB3261E)
-                            else if (sessionActive) gold
-                            else Color(0xFF9AA39C),
-                            CircleShape,
-                        )
-                )
-                Text(
-                    when {
-                        listening -> "در حال شنیدن — فرمان را بگو"
-                        sessionActive -> "جلسه روشن است — پاسخ تمام شود، دوباره گوش می‌دهم"
-                        else -> "میکروفون بسته است"
-                    },
-                    fontSize = 14.sp,
-                    color = if (listening) Color(0xFFB3261E) else green,
-                )
-            }
-            if (heardState.value.isNotBlank()) {
-                Text("شنیدم: «${heardState.value}»", fontSize = 14.sp, color = Color(0xFF5B665F))
-            }
+            raw.map { ch -> if (ch.isDigit()) "۰۱۲۳۴۵۶۷۸۹"[ch - '0'] else ch }
+                .joinToString("")
+        }
+        Box(Modifier.fillMaxSize()) {
+            // «نوا» warm dusk bokeh behind the glass, as in rosa's photo.
+            NavaBackdrop()
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .border(2.dp, gold)
-                    .padding(16.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("پاسخ", fontSize = 13.sp, color = Color(0xFF5B665F))
-                Text(status, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = green)
-            }
-            Text("میانبرهای انتخابی من — لمس میانبر انتخابی برنامه‌اش را باز می‌کند", fontSize = 14.sp, color = green)
-            // Two balanced rows of three equal-width chips: six chips in
-            // one row squeezed the last one («مخاطبین») vertical.
-            ShortcutRow.rows().forEach { rowNames ->
+                // Top glass header: lime orb, name and live status.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navaGlass(24)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    rowNames.forEach { name ->
-                        val selected = name in selectedShortcuts()
+                    Box(
+                        Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Nava.Primary, Nava.PrimaryContainer)
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) { Text("🎙️", fontSize = 20.sp) }
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            (if (selected) "✓ " else "") + name,
-                            fontSize = 13.sp,
-                            maxLines = 1,
-                            color = if (selected) Color.White else green,
-                            modifier = Modifier
-                                .weight(1f)
-                                .background(if (selected) green else Color.White)
-                                .border(1.dp, gold)
-                                .clickable {
-                                    when (ShortcutRow.tapAction(name, selectedShortcuts())) {
-                                        ShortcutRow.Tap.OPEN -> {
-                                            endSession(speak = false)
-                                            status = if (tools.openShortcut(name))
-                                                "برنامه $name باز شد."
-                                            else "برنامه $name روی این گوشی باز نشد."
-                                        }
-                                        ShortcutRow.Tap.SELECT -> {
-                                            val cur = selectedShortcuts().toMutableSet()
-                                            cur.add(name)
-                                            prefs().edit().putStringSet("shortcuts", cur).apply()
-                                            status = "«$name» به میانبرها اضافه شد؛ دوباره لمسش کن تا باز شود."
-                                        }
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            "نوا — دستیار صوتی هوشمند",
+                            fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                            color = Nava.OnSurface
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(8.dp)
+                                    .background(Nava.PrimaryContainer, CircleShape)
+                            )
+                            Text(
+                                when {
+                                    listening -> "در حال گوش دادن"
+                                    sessionActive -> "جلسه گفت‌وگو روشن است"
+                                    else -> "آماده شنیدن"
+                                },
+                                fontSize = 12.sp, color = Nava.OnSurfaceVariant
+                            )
+                        }
+                    }
+                    NavaIconButton("🕘", "راهنما") { runCommand("راهنما") }
+                    NavaIconButton("⚙️", "انتخاب بخش‌ها") {
+                        endSession(speak = false)
+                        startActivity(Intent(this@VoiceActivity, ModulesActivity::class.java))
+                    }
+                }
+
+                // Hero prompt and the glowing lime voice orb in its recessed ring.
+                Text(
+                    "دستیار صوتی بایوس",
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Nava.Primary
+                )
+                Text(
+                    "چطور می‌تونم کمکتون کنم؟",
+                    fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface,
+                    textAlign = TextAlign.Center, lineHeight = 40.sp
+                )
+                Box(
+                    Modifier
+                        .navaInset(99)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .size(124.dp)
+                            .shadow(16.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Nava.Primary, Nava.PrimaryContainer)
+                                )
+                            )
+                            .semantics {
+                                contentDescription =
+                                    if (sessionActive) "توقف جلسه گفت‌وگو" else "فرمان صوتی"
+                                role = Role.Button
+                                selected = sessionActive
+                            }
+                            .clickable { toggleSession() }
+                            .testTag("voice-orb"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        EqBars(active = listening || sessionActive)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            when {
+                                listening -> "در حال گوش دادن"
+                                sessionActive -> "جلسه روشن است"
+                                else -> "ضربه بزنید"
+                            },
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = Nava.OnPrimaryContainer
                         )
                     }
                 }
-            }
-            OutlinedTextField(
-                value = typed,
-                onValueChange = { typed = it },
-                label = { Text("یا فرمان را بنویس") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(
-                onClick = { if (typed.isNotBlank()) runCommand(typed) },
-                colors = ButtonDefaults.buttonColors(containerColor = green),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("اجرا کن") }
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(onClick = { runCommand("چراغ قوه روشن کن") }, modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = gold)) {
-                    Text("🔦 روشن", color = green)
+                Text(
+                    "یک بار لمس کن تا جلسه گفت‌وگو شروع شود؛ پاسخ هر فرمان بزرگ روی صفحه نوشته می‌شود و خوانده نمی‌شود، بعد میکروفون برای فرمان بعدی باز می‌شود. بگو «بایوس چراغ‌قوه را روشن کن» و برای بستن بگو «تمام». شنود دائمی پس‌زمینه نداریم.",
+                    fontSize = 13.sp, color = Nava.OnSurfaceVariant, lineHeight = 23.sp,
+                    textAlign = TextAlign.Center
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .background(
+                                when {
+                                    listening -> Color(0xFFFF8A80)
+                                    sessionActive -> Nava.PrimaryContainer
+                                    else -> Color(0xFF8E937B)
+                                },
+                                CircleShape
+                            )
+                    )
+                    Text(
+                        when {
+                            listening -> "در حال شنیدن — فرمان را بگو"
+                            sessionActive -> "جلسه روشن است — پاسخ تمام شود، دوباره گوش می‌دهم"
+                            else -> "میکروفون بسته است"
+                        },
+                        fontSize = 14.sp,
+                        color = if (listening) Color(0xFFFFB4AB) else Nava.OnSurface
+                    )
                 }
-                OutlinedButton(onClick = { runCommand("چراغ قوه خاموش") }, modifier = Modifier.weight(1f)) {
-                    Text("خاموش")
+
+                // «خلاصه امروز» card, like rosa's photo: sparkle title, time,
+                // the heard query in a recessed well and the reply below.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navaGlass(28)
+                        .padding(20.dp)
+                        .testTag("voice-summary-card"),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "✨ خلاصه امروز",
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            color = Nava.OnSurface
+                        )
+                        Text(nowFa, fontSize = 13.sp, color = Nava.OnSurfaceVariant)
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .navaInset(99)
+                            .padding(horizontal = 18.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            if (heardState.value.isNotBlank())
+                                "«${heardState.value}»"
+                            else
+                                "مثال: «بایوس چراغ‌قوه را روشن کن»",
+                            fontSize = 14.sp, color = Nava.Secondary
+                        )
+                    }
+                    Text(
+                        status,
+                        fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                        color = Nava.OnSurface, lineHeight = 33.sp
+                    )
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(onClick = { runCommand("ویبره کن") }, modifier = Modifier.weight(1f)) { Text("📳 ویبره") }
-                OutlinedButton(onClick = { runCommand("باتری چقدر مانده") }, modifier = Modifier.weight(1f)) { Text("🔋 باتری") }
-                OutlinedButton(onClick = { runCommand("ساعت چنده") }, modifier = Modifier.weight(1f)) { Text("🕐 ساعت") }
-            }
-            OutlinedButton(onClick = { finish() }, modifier = Modifier.fillMaxWidth()) {
-                Text("بازگشت به جعبه‌ابزار")
+
+                // Quick suggestion chips, like the photo. Alarm, weather and
+                // messages have no real source yet, so they answer honestly
+                // instead of showing invented data.
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NavaChip("⏰", "تنظیم آلارم") {
+                            status = "تنظیم آلارم هنوز به ساعت گوشی وصل نیست؛ برای یادآور بگو «ده دقیقه بعد یادم بنداز آب بخورم» یا از یادآور شمسی در خانه استفاده کن."
+                        }
+                        NavaChip("🌤️", "وضعیت آب‌وهوا") {
+                            status = "آب‌وهوا هنوز به منبع واقعی وصل نیست و عدد ساختگی نشان نمی‌دهم؛ بگو «جستجو کن آب و هوای همدان» تا جستجو باز شود."
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NavaChip("💬", "خلاصه پیام‌ها") {
+                            status = "خواندن پیام‌ها در این نسخه نیست و به پیام‌هایت دسترسی ندارم؛ برای آماده کردن پیام بگو «پیام بفرست به ...» و دکمه ارسال نهایی با خودت است."
+                        }
+                    }
+                }
+
+                // Smart tiles from the photo, wired to real phone tools:
+                // room light toggles the torch, music plays and pauses.
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    NavaTile(
+                        emoji = "💡", title = "نور اتاق",
+                        subtitle = if (lightOn) "روشن" else "چراغ‌قوه گوشی",
+                        active = lightOn, accent = Nava.PrimaryContainer,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        lightOn = !lightOn
+                        runCommand(if (lightOn) "چراغ قوه روشن کن" else "چراغ قوه خاموش")
+                    }
+                    NavaTile(
+                        emoji = "🎵", title = "پخش موسیقی",
+                        subtitle = if (musicOn) "در حال پخش" else "پلی‌لیست عصر",
+                        active = musicOn, accent = Nava.Secondary,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        musicOn = !musicOn
+                        runCommand(if (musicOn) "موسیقی را پخش کن" else "موسیقی را قطع کن")
+                    }
+                }
+
+                // Auto-relisten toggle: real control over the continuous
+                // conversation reopening the microphone after each reply.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navaGlass(20)
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("🔊", fontSize = 18.sp)
+                    Text(
+                        "ادامه شنیدن خودکار",
+                        fontSize = 14.sp, color = Nava.OnSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = autoRelisten,
+                        onCheckedChange = { autoRelisten = it },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Nava.OnPrimaryContainer,
+                            checkedTrackColor = Nava.PrimaryContainer,
+                            uncheckedThumbColor = Nava.OnSurface,
+                            uncheckedTrackColor = Nava.SurfaceHighest
+                        )
+                    )
+                }
+
+                Text(
+                    "میانبرهای انتخابی من — لمس میانبر انتخابی برنامه‌اش را باز می‌کند",
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                // Two balanced rows of three equal-width chips: six chips in
+                // one row squeezed the last one («مخاطبین») vertical.
+                ShortcutRow.rows().forEach { rowNames ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowNames.forEach { name ->
+                            val selected = name in selectedShortcuts()
+                            Text(
+                                (if (selected) "✓ " else "") + name,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (selected) Nava.OnPrimaryContainer else Nava.OnSurface,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .then(
+                                        if (selected) Modifier
+                                            .clip(RoundedCornerShape(99.dp))
+                                            .background(Nava.PrimaryContainer)
+                                        else Modifier.navaGlass(99)
+                                    )
+                                    .semantics {
+                                        contentDescription = name
+                                        role = Role.Button
+                                        this.selected = selected
+                                    }
+                                    .clickable {
+                                        when (ShortcutRow.tapAction(name, selectedShortcuts())) {
+                                            ShortcutRow.Tap.OPEN -> {
+                                                endSession(speak = false)
+                                                status = if (tools.openShortcut(name))
+                                                    "برنامه $name باز شد."
+                                                else "برنامه $name روی این گوشی باز نشد."
+                                            }
+                                            ShortcutRow.Tap.SELECT -> {
+                                                val cur = selectedShortcuts().toMutableSet()
+                                                cur.add(name)
+                                                prefs().edit().putStringSet("shortcuts", cur).apply()
+                                                status = "«$name» به میانبرها اضافه شد؛ دوباره لمسش کن تا باز شود."
+                                            }
+                                        }
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NavaChip("🔦", "روشن", Modifier.weight(1f)) {
+                        lightOn = true; runCommand("چراغ قوه روشن کن")
+                    }
+                    NavaChip("🌑", "خاموش", Modifier.weight(1f)) {
+                        lightOn = false; runCommand("چراغ قوه خاموش")
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NavaChip("📳", "ویبره", Modifier.weight(1f)) { runCommand("ویبره کن") }
+                    NavaChip("🔋", "باتری", Modifier.weight(1f)) { runCommand("باتری چقدر مانده") }
+                    NavaChip("🕐", "ساعت", Modifier.weight(1f)) { runCommand("ساعت چنده") }
+                }
+
+                // Bottom glass dock from the design: type or tap the mic.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navaGlass(99)
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .navaInset(99)
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        TextField(
+                            value = typed,
+                            onValueChange = { typed = it },
+                            placeholder = {
+                                Text(
+                                    "بپرسید یا تایپ کنید...",
+                                    fontSize = 14.sp, color = Nava.OnSurfaceVariant
+                                )
+                            },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedTextColor = Nava.OnSurface,
+                                unfocusedTextColor = Nava.OnSurface,
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                cursorColor = Nava.PrimaryContainer
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = "نوشتن فرمان صوتی" }
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .shadow(10.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Nava.Primary, Nava.PrimaryContainer)
+                                )
+                            )
+                            .semantics {
+                                contentDescription = "ارسال یا ضبط صدا"
+                                role = Role.Button
+                            }
+                            .clickable {
+                                if (typed.isNotBlank()) {
+                                    runCommand(typed)
+                                    typed = ""
+                                } else {
+                                    toggleSession()
+                                }
+                            }
+                            .testTag("voice-dock-mic"),
+                        contentAlignment = Alignment.Center
+                    ) { Text("🎙️", fontSize = 22.sp) }
+                }
+
+                OutlinedButton(
+                    onClick = { finish() },
+                    border = BorderStroke(1.dp, Nava.GlassBorder),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("بازگشت به جعبه‌ابزار", color = Nava.OnSurface)
+                }
+                Spacer(Modifier.height(8.dp))
             }
         }
         pending?.let { cmd ->
@@ -931,6 +1251,120 @@ class VoiceActivity : ComponentActivity() {
                     OutlinedButton(onClick = { cancelPending() }) { Text("لغو") }
                 }
             )
+        }
+    }
+
+    @Composable
+    private fun NavaIconButton(emoji: String, label: String, onClick: () -> Unit) {
+        Box(
+            Modifier
+                .size(42.dp)
+                .navaRaised(99)
+                .semantics { contentDescription = label; role = Role.Button }
+                .clickable { onClick() },
+            contentAlignment = Alignment.Center
+        ) { Text(emoji, fontSize = 18.sp) }
+    }
+
+    @Composable
+    private fun NavaChip(
+        emoji: String,
+        label: String,
+        modifier: Modifier = Modifier,
+        onClick: () -> Unit
+    ) {
+        Row(
+            modifier
+                .navaGlass(99)
+                .semantics { contentDescription = label; role = Role.Button }
+                .clickable { onClick() }
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(emoji, fontSize = 15.sp)
+            Spacer(Modifier.width(7.dp))
+            Text(label, fontSize = 13.sp, color = Nava.OnSurface, maxLines = 1)
+        }
+    }
+
+    @Composable
+    private fun NavaTile(
+        emoji: String,
+        title: String,
+        subtitle: String,
+        active: Boolean,
+        accent: Color,
+        modifier: Modifier,
+        onClick: () -> Unit
+    ) {
+        Column(
+            modifier
+                .navaRaised(24)
+                .semantics {
+                    contentDescription = title
+                    role = Role.Button
+                    selected = active
+                }
+                .clickable { onClick() }
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(emoji, fontSize = 22.sp)
+                Box(
+                    Modifier
+                        .size(11.dp)
+                        .background(
+                            if (active) Nava.PrimaryContainer else Color(0xFF6B6655),
+                            CircleShape
+                        )
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                title, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                color = Nava.OnSurface
+            )
+            Text(subtitle, fontSize = 12.sp, color = accent)
+        }
+    }
+
+    /** Equaliser bars inside the lime orb, pulsing while listening. */
+    @Composable
+    private fun EqBars(active: Boolean) {
+        val transition = rememberInfiniteTransition(label = "eq")
+        val pulse by transition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(550),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "eq-pulse"
+        )
+        val heights = listOf(20, 32, 24, 32, 16)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            heights.forEachIndexed { index, base ->
+                val scale = if (active) {
+                    val phase = ((pulse + index * 0.13f) % 1f)
+                    0.45f + 0.55f * phase
+                } else 0.35f
+                Box(
+                    Modifier
+                        .width(6.dp)
+                        .height((base * scale).dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(Nava.OnPrimaryContainer)
+                )
+            }
         }
     }
 }
