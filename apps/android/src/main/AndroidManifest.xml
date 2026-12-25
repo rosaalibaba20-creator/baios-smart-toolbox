@@ -57,5 +57,6 @@
         <activity android:name=".classes.NeighborhoodClassesActivity" android:exported="false"/>
         <activity android:name=".sports.NeighborhoodSportsActivity" android:exported="false"/>
         <activity android:name=".reminders.RoomRemindersActivity" android:exported="false"/>
+        <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
     </application>
 </manifest>

@@ -644,6 +644,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.reminders.RoomRemindersActivity::class.java))
                 status = "صفحه یادآورهای شمسی باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "room_calendar_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.roomcalendar.RoomCalendarActivity::class.java))
+                status = "صفحه تقویم شمسی باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
