@@ -25,7 +25,20 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+      - name: Decode fixed signing key
+        env:
+          BAIOS_KEYSTORE_BASE64: ${{ secrets.BAIOS_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$BAIOS_KEYSTORE_BASE64" ]; then
+            echo "$BAIOS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/baios-toolbox.p12"
+            echo "BAIOS_KEYSTORE_PATH=$RUNNER_TEMP/baios-toolbox.p12" >> "$GITHUB_ENV"
+          fi
       - name: Build, test and lint
+        env:
+          BAIOS_KEYSTORE_PASSWORD: ${{ secrets.BAIOS_KEYSTORE_PASSWORD }}
+          BAIOS_KEY_ALIAS: ${{ secrets.BAIOS_KEY_ALIAS }}
+          BAIOS_KEY_PASSWORD: ${{ secrets.BAIOS_KEY_PASSWORD }}
+          BAIOS_VERSION_CODE: ${{ github.run_number }}
         run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :modules:toolbox-ui:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :modules:toolbox-ui:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
       - name: Keep debug APK
         uses: actions/upload-artifact@v4
