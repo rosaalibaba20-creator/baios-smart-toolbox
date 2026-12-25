@@ -78,6 +78,7 @@ import ir.baios.toolbox.rooms.ROOM_LIFE_HEADER_TITLE
 import ir.baios.toolbox.rooms.RoomDataStore
 import ir.baios.toolbox.rooms.RoomEntry
 import ir.baios.toolbox.rooms.RoomState
+import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.ui.ToolboxRoute
@@ -195,6 +196,12 @@ class MainActivity : ComponentActivity() {
                                     startActivity(
                                         Intent(this@MainActivity, RoomCalendarActivity::class.java)
                                             .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+                                    )
+                                },
+                                onOpenSecondMemory = { room ->
+                                    startActivity(
+                                        Intent(this@MainActivity, SecondMemoryActivity::class.java)
+                                            .putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id)
                                     )
                                 },
                                 open = { cls -> startActivity(Intent(this@MainActivity, cls)) }
@@ -329,6 +336,7 @@ private fun HomeScreen(
     onClearRoomEntries: (AppRoom) -> Unit,
     onOpenReminders: (AppRoom) -> Unit,
     onOpenCalendar: (AppRoom) -> Unit,
+    onOpenSecondMemory: (AppRoom) -> Unit,
     open: (Class<*>) -> Unit
 ) {
     Column(
@@ -374,6 +382,7 @@ private fun HomeScreen(
                 onClearEntries = { onClearRoomEntries(AppRoom.BUSINESS) },
                 onOpenReminders = { onOpenReminders(AppRoom.BUSINESS) },
                 onOpenCalendar = { onOpenCalendar(AppRoom.BUSINESS) },
+                onOpenSecondMemory = { onOpenSecondMemory(AppRoom.BUSINESS) },
                 open = open
             )
         } else {
@@ -442,7 +451,8 @@ private fun HomeScreen(
                 onAdd = { text -> onAddRoomEntry(AppRoom.LIFE, text) },
                 onClear = { onClearRoomEntries(AppRoom.LIFE) },
                 onOpenReminders = { onOpenReminders(AppRoom.LIFE) },
-                onOpenCalendar = { onOpenCalendar(AppRoom.LIFE) }
+                onOpenCalendar = { onOpenCalendar(AppRoom.LIFE) },
+                onOpenSecondMemory = { onOpenSecondMemory(AppRoom.LIFE) }
             )
 
             if (!roomState.businessActivated) {
@@ -534,6 +544,7 @@ private fun BusinessRoomContent(
     onClearEntries: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenSecondMemory: () -> Unit,
     open: (Class<*>) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("business-room-content")) {
@@ -590,7 +601,8 @@ private fun BusinessRoomContent(
             onAdd = onAddEntry,
             onClear = onClearEntries,
             onOpenReminders = onOpenReminders,
-            onOpenCalendar = onOpenCalendar
+            onOpenCalendar = onOpenCalendar,
+            onOpenSecondMemory = onOpenSecondMemory
         )
 
         OutlinedButton(
@@ -612,7 +624,8 @@ private fun RoomNotesCard(
     onAdd: (String) -> Unit,
     onClear: () -> Unit,
     onOpenReminders: () -> Unit,
-    onOpenCalendar: () -> Unit
+    onOpenCalendar: () -> Unit,
+    onOpenSecondMemory: () -> Unit
 ) {
     var draft by remember(room) { mutableStateOf("") }
     Surface(
@@ -726,6 +739,19 @@ private fun RoomNotesCard(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+            }
+            OutlinedButton(
+                onClick = onOpenSecondMemory,
+                border = BorderStroke(1.dp, Color(0xFF0B3D2E).copy(alpha = 0.5f)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "حافظه دوم",
+                    color = Color(0xFF0B3D2E),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
