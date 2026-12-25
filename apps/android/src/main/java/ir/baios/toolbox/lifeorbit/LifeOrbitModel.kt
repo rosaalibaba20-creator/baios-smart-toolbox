@@ -42,16 +42,16 @@ data class LifeDomain(
 object LifeOrbitCatalog {
     /** The ten domains of «دنیای زندگی من» (۱۰ حوزه، یک خانه). */
     val domains: List<LifeDomain> = listOf(
-        LifeDomain("home", "خانه", "🏠", "کارهای خانه و محله، نزدیک و ساده", 0xFFF59E0B, LifeRoute.NEIGHBORHOOD),
-        LifeDomain("work", "شغل", "💼", "کار و کسب‌وکار، با برنامه روشن", 0xFFF97316, LifeRoute.PLAN_DAY),
-        LifeDomain("learning", "آموزش", "📚", "یادگیری روزانه و مهارت تازه", 0xFF38BDF8, LifeRoute.MODULES),
-        LifeDomain("family", "خانواده", "👨‍👩‍👧", "عزیزان، مناسبت‌ها و خاطره‌ها", 0xFFA78BFA, LifeRoute.CALENDAR),
-        LifeDomain("health", "سلامت", "❤️", "خواب، تحرک و سبک زندگی سالم", 0xFFF43F5E, LifeRoute.MY_WEEK),
-        LifeDomain("money", "مالی", "💰", "طلب، بدهی، درآمد و هزینه", 0xFF22C55E, LifeRoute.WALLET),
-        LifeDomain("innovation", "نوآوری", "💡", "ایده‌ها و دفتر ایده‌های تازه", 0xFFFACC15, LifeRoute.SECOND_MEMORY),
-        LifeDomain("daily", "روزمره", "📅", "برنامه روز، یادآورها و کارها", 0xFF2DD4BF, LifeRoute.REMINDERS),
-        LifeDomain("community", "جامعه", "🌍", "محله، همسایه‌ها و فرصت‌های نزدیک", 0xFF34D399, LifeRoute.SLOTS),
-        LifeDomain("ai", "هوش مصنوعی", "🤖", "دستیار هوشمند، قلب برنامه", 0xFF818CF8, LifeRoute.VOICE)
+        LifeDomain("home", "خانه", "🏠", "کارهای خانه و محله، نزدیک و ساده", 0xFFA65D28, LifeRoute.NEIGHBORHOOD),
+        LifeDomain("work", "شغل", "💼", "کار و کسب‌وکار، با برنامه روشن", 0xFFB7522D, LifeRoute.PLAN_DAY),
+        LifeDomain("learning", "آموزش", "📚", "یادگیری روزانه و مهارت تازه", 0xFF3964BD, LifeRoute.MODULES),
+        LifeDomain("family", "خانواده", "👨‍👩‍👧", "عزیزان، مناسبت‌ها و خاطره‌ها", 0xFF784CC0, LifeRoute.CALENDAR),
+        LifeDomain("health", "سلامت", "❤️", "خواب، تحرک و سبک زندگی سالم", 0xFFC33D50, LifeRoute.MY_WEEK),
+        LifeDomain("money", "مالی", "💰", "طلب، بدهی، درآمد و هزینه", 0xFF12866A, LifeRoute.WALLET),
+        LifeDomain("innovation", "نوآوری", "💡", "ایده‌ها و دفتر ایده‌های تازه", 0xFFA85E12, LifeRoute.SECOND_MEMORY),
+        LifeDomain("daily", "روزمره", "📅", "برنامه روز، یادآورها و کارها", 0xFF137E82, LifeRoute.REMINDERS),
+        LifeDomain("community", "جامعه", "🌍", "محله، همسایه‌ها و فرصت‌های نزدیک", 0xFF137E94, LifeRoute.SLOTS),
+        LifeDomain("ai", "هوش مصنوعی", "🤖", "دستیار هوشمند، قلب برنامه", 0xFF51437F, LifeRoute.VOICE)
     )
 
     data class LifeModule(
