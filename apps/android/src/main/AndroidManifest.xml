@@ -50,5 +50,6 @@
         <activity android:name=".discover.DiscoverNewShopActivity" android:exported="false"/>
         <activity android:name=".calendar.NeighborhoodCalendarActivity" android:exported="false"/>
         <activity android:name=".orders.OrderQueueActivity" android:exported="false"/>
+        <activity android:name=".services.NeighborServiceActivity" android:exported="false"/>
     </application>
 </manifest>

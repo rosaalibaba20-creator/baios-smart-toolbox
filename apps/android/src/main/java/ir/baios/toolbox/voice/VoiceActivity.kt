@@ -609,6 +609,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.orders.OrderQueueActivity::class.java))
                 status = "صفحه صف سفارش محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "neighbor_service_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.services.NeighborServiceActivity::class.java))
+                status = "صفحه خدمت همسایه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
