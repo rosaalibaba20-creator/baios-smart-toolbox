@@ -281,6 +281,16 @@ class VoiceCommandTest {
         assertEquals("neighborhood_classes_open", VoiceCommandParser.parse("بایوس کلاس محله").action)
         assertEquals("carpool_open", VoiceCommandParser.parse("بایوس همسفری محله").action)
     }
+    @Test fun roomRemindersOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس یادآور")
+        assertEquals("room_reminders_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("room_reminders_open", VoiceCommandParser.parse("یادآورهای زندگی هوشمند").action)
+        // Existing timed reminder stays reminder_minutes.
+        val timed = VoiceCommandParser.parse("ده دقیقه بعد یادم بنداز آب بخورم")
+        assertEquals("reminder_minutes", timed.action)
+        assertEquals(10, timed.minutes)
+    }
 
     @Test fun unknownIsNotGuessed() {
         assertEquals("unknown", VoiceCommandParser.parse("یک چیز نامربوط").action)
