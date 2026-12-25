@@ -1,0 +1,428 @@
+package ir.baios.toolbox.roomcalendar
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.AppRoomOps
+import ir.baios.toolbox.rooms.LocalRoomStateStore
+import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
+import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
+import ir.baios.toolbox.rooms.RoomState
+
+private val RcalBg = Color(0xFF0B3D2E)
+private val RcalCard = Color(0xFF114C3A)
+private val RcalDeep = Color(0xFF082E22)
+private val RcalGold = Color(0xFFC9A227)
+private val RcalSoftText = Color(0xFFD5E6DF)
+
+/**
+ * Room-isolated Solar Hijri (شمسی) calendar screen.
+ * Each space («زندگی هوشمند» / «کسب‌وکار هوشمند») shows strictly its own events.
+ * Business events remain hidden until the business room is activated inside the app.
+ */
+class RoomCalendarActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        val requestedRoom = intent?.getStringExtra(EXTRA_ROOM_ID)?.let { AppRoom.fromId(it) }
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                RoomCalendarScreen(
+                    context = this,
+                    requestedRoom = requestedRoom,
+                    onBack = { finish() }
+                )
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_ROOM_ID = "ir.baios.toolbox.extra.CALENDAR_ROOM_ID"
+    }
+}
+
+@Composable
+private fun RoomCalendarScreen(
+    context: android.content.Context,
+    requestedRoom: AppRoom?,
+    onBack: () -> Unit
+) {
+    val store = remember { RoomCalendarStore.fromContext(context) }
+    val todayJalali = remember { RoomCalendarOps.todayJalali() }
+    var roomState by remember { mutableStateOf(LocalRoomStateStore.load(context)) }
+    var currentRoom by remember {
+        mutableStateOf(RoomCalendarOps.resolveVisibleRoom(roomState, requestedRoom))
+    }
+    var events by remember(currentRoom) { mutableStateOf(store.events(currentRoom)) }
+
+    var titleInput by remember { mutableStateOf("") }
+    var dateInput by remember { mutableStateOf(todayJalali.formatNumericFa()) }
+    var timeInput by remember { mutableStateOf("۱۰:۰۰ تا ۱۱:۰۰") }
+    var noteInput by remember { mutableStateOf("") }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    var showBusinessNotice by remember { mutableStateOf(false) }
+    var dontShowAgain by remember { mutableStateOf(false) }
+
+    fun saveState(next: RoomState) {
+        roomState = next
+        LocalRoomStateStore.save(context, next)
+    }
+
+    fun switchRoom(target: AppRoom) {
+        if (target == AppRoom.BUSINESS && !roomState.businessActivated) return
+        val (nextState, shouldShowNotice) = AppRoomOps.switchTo(roomState, target)
+        saveState(nextState)
+        currentRoom = target
+        events = store.events(target)
+        feedback = null
+        if (shouldShowNotice) {
+            dontShowAgain = false
+            showBusinessNotice = true
+        }
+    }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedBorderColor = RcalGold,
+        unfocusedBorderColor = RcalSoftText.copy(alpha = 0.6f),
+        focusedLabelColor = RcalGold,
+        unfocusedLabelColor = RcalSoftText
+    )
+
+    Surface(modifier = Modifier.fillMaxSize(), color = RcalBg) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "تقویم شمسی ${currentRoom.titleFa}",
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = RcalGold
+                    )
+                    Text(
+                        "امروز: ${todayJalali.formatLongFa()} (${todayJalali.formatNumericFa()})",
+                        fontSize = 12.sp,
+                        color = RcalSoftText
+                    )
+                }
+                TextButton(onClick = onBack) {
+                    Text("بازگشت", color = RcalGold, fontSize = 15.sp)
+                }
+            }
+
+            if (roomState.businessActivated) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(RcalDeep)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AppRoom.entries.forEach { room ->
+                        val selected = currentRoom == room
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) RcalGold else Color.Transparent)
+                                .semantics {
+                                    contentDescription = room.titleFa
+                                    role = Role.Tab
+                                    this.selected = selected
+                                }
+                                .clickable { switchRoom(room) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                room.titleFa,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) RcalBg else Color.White,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = RcalGold.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "فضای فعال: «${currentRoom.titleFa}» — رویدادهای این تقویم شمسی جدا از فضای دیگر نگهداری می‌شوند و در آن دیده نمی‌شوند.",
+                    color = RcalGold,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+
+            feedback?.let { msg ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = RcalDeep,
+                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(msg, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+                }
+            }
+
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = RcalCard),
+                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "افزودن رویداد شمسی به «${currentRoom.titleFa}»",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = RcalGold
+                    )
+                    OutlinedTextField(
+                        value = titleInput,
+                        onValueChange = { titleInput = it },
+                        label = { Text("عنوان رویداد") },
+                        singleLine = true,
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = dateInput,
+                            onValueChange = { dateInput = it },
+                            label = { Text("تاریخ شمسی (۱۴۰۵/۱۰/۰۵)") },
+                            singleLine = true,
+                            colors = fieldColors,
+                            modifier = Modifier.weight(1.2f)
+                        )
+                        OutlinedTextField(
+                            value = timeInput,
+                            onValueChange = { timeInput = it },
+                            label = { Text("ساعت") },
+                            singleLine = true,
+                            colors = fieldColors,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = noteInput,
+                        onValueChange = { noteInput = it },
+                        label = { Text("توضیح کوتاه (اختیاری)") },
+                        singleLine = true,
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            val created = store.addEvent(
+                                room = currentRoom,
+                                title = titleInput,
+                                rawJalaliDate = dateInput,
+                                rawTimeRange = timeInput,
+                                note = noteInput
+                            )
+                            if (created != null) {
+                                events = store.events(currentRoom)
+                                titleInput = ""
+                                noteInput = ""
+                                feedback = "رویداد «${created.title}» برای ${created.dateLongFa} در «${created.roomLabel}» ذخیره شد."
+                            } else {
+                                feedback = "لطفاً عنوان را بنویسید و تاریخ شمسی معتبر وارد کنید (مثلاً ۱۴۰۵/۱۰/۰۵)."
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = RcalGold),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "ذخیره در تقویم ${currentRoom.titleFa}",
+                            color = RcalBg,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            if (events.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = RcalCard,
+                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "هنوز رویدادی در تقویم شمسی «${currentRoom.titleFa}» ثبت نشده است.",
+                        color = RcalSoftText,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else {
+                events.forEach { item ->
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = RcalCard),
+                        border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    item.title,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = RcalGold.copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        item.roomLabel,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RcalGold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                "تاریخ شمسی: ${item.dateLongFa} (${item.dateNumericFa}) • ساعت ${item.timeRange}",
+                                fontSize = 12.sp,
+                                color = RcalSoftText
+                            )
+                            if (item.note.isNotBlank()) {
+                                Text(item.note, fontSize = 12.sp, color = Color(0xFFC5DBD2))
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    store.deleteEvent(currentRoom, item.id)
+                                    events = store.events(currentRoom)
+                                    feedback = "رویداد از تقویم «${currentRoom.titleFa}» حذف شد."
+                                },
+                                border = BorderStroke(1.dp, Color(0xFFE57373)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("حذف از ${currentRoom.titleFa}", color = Color(0xFFFFB4B4), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showBusinessNotice) {
+        AlertDialog(
+            onDismissRequest = {
+                saveState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowAgain))
+                showBusinessNotice = false
+            },
+            title = { Text(AppRoom.BUSINESS.titleFa) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(ROOM_BUSINESS_ENTRY_MESSAGE, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { dontShowAgain = !dontShowAgain }
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Checkbox(checked = dontShowAgain, onCheckedChange = { dontShowAgain = it })
+                        Text(ROOM_DONT_SHOW_AGAIN_LABEL, fontSize = 14.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        saveState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowAgain))
+                        showBusinessNotice = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RcalGold)
+                ) {
+                    Text("متوجه شدم", color = RcalBg)
+                }
+            }
+        )
+    }
+}
