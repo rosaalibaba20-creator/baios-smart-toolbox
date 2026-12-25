@@ -264,6 +264,14 @@
 - **نتیجه ساخت و آزمون محلی (Gradle 8.11.1 + OpenJDK 17)**:
   - `:apps:android:assembleDebug`، `:apps:android:assembleDebugAndroidTest` و `:apps:android:lintDebug` موفق (`BUILD SUCCESSFUL`).
   - `:apps:android:testDebugUnitTest`: **۱۱۲/۱۱۲ موفق** (۰ failure، ۰ error، ۰ skipped) شامل `OrderQueueTest` (۵) و `VoiceCommandTest` (۳۱).
+## 0.9.14 — بخش «بازارچه همسایه‌ها» (نمایشی و محلی) — ۲۵ دسامبر ۲۰۲۶
+- **صفحه بازارچه همسایه‌ها** (`NeighborMarketActivity`): نمایش آگهی‌های نمایشی همسایه‌ها با دسته‌بندی، قیمت نمایشی، شرایط روشن و برچسب **«نمایشی»** روی همه کارت‌ها؛ بدون تماس یا پرداخت واقعی و بدون شماره تماس شخصی.
+- **ثبت آگهی و علاقه‌مندی فقط روی گوشی با تأیید لمسی**: فرم ثبت آگهی نمایشی جدید (با قالب‌بندی قیمت فارسی و پشتیبانی از حالت رایگان)، فیلتر دسته‌بندی و فیلتر علاقه‌مندی‌ها. ثبت آگهی و ذخیره/حذف علاقه‌مندی فقط با **دیالوگ تأیید لمسی** در `SharedPreferences` خصوصی گوشی (`baios-neighbor-market`) انجام می‌شود و هیچ داده‌ای به مغازه یا همسایه ارسال نمی‌شود.
+- **فرمان صوتی**: «بایوس بازارچه همسایه» (و «بازارچه همسایه‌ها» / «بازارچه محله» با شناسه `neighbor_market_open` و سطح خطر `GREEN`) جلسه صوتی را بسته و صفحه را باز می‌کند.
+- **محدوده دست‌نخورده و صفحه خانه**: `MainActivity.kt` و تمام بخش‌های قبلی بدون تغییر مانده‌اند (۰ پیکسل افزایش ارتفاع پنل پایین صفحه خانه). هیچ مجوز حساس جدید یا فراخوانی شبکه اضافه نشده است.
+- **نتیجه ساخت و آزمون محلی (Gradle 8.11.1 + OpenJDK 17)**:
+  - `:apps:android:assembleDebug`، `:apps:android:assembleDebugAndroidTest` و `:apps:android:lintDebug` موفق (`BUILD SUCCESSFUL`).
+  - `:apps:android:testDebugUnitTest`: **۱۱۸/۱۱۸ موفق** (۰ failure، ۰ error، ۰ skipped) شامل `NeighborMarketTest` (۵) و `VoiceCommandTest` (۳۲).
   - محدودیت: شبیه‌ساز اندروید و `/dev/kvm` در این محیط محلی در دسترس نبودند؛ آزمون زنده روی شبیه‌ساز باید در اجرای بعدی CI یا دستگاه واقعی بررسی شود.
 
 
