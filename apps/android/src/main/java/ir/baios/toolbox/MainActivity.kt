@@ -7,9 +7,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
@@ -58,6 +67,15 @@ import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.AppRoomOps
+import ir.baios.toolbox.rooms.LocalRoomStateStore
+import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
+import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
+import ir.baios.toolbox.rooms.ROOM_LIFE_HEADER_TITLE
+import ir.baios.toolbox.rooms.RoomDataStore
+import ir.baios.toolbox.rooms.RoomEntry
+import ir.baios.toolbox.rooms.RoomState
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.ui.ToolboxRoute
@@ -111,7 +129,29 @@ class MainActivity : ComponentActivity() {
             )
         )
         setContent {
+            val roomStore = remember { RoomDataStore.fromContext(this@MainActivity) }
+            var roomState by remember { mutableStateOf(LocalRoomStateStore.load(this@MainActivity)) }
+            var lifeEntries by remember { mutableStateOf(roomStore.entries(AppRoom.LIFE)) }
+            var businessEntries by remember { mutableStateOf(roomStore.entries(AppRoom.BUSINESS)) }
+            var showActivateDialog by remember { mutableStateOf(false) }
+            var showBusinessNotice by remember { mutableStateOf(false) }
+            var dontShowNoticeAgain by remember { mutableStateOf(false) }
             var showTools by rememberSaveable { mutableStateOf(false) }
+
+            fun updateRoomState(next: RoomState) {
+                roomState = next
+                LocalRoomStateStore.save(this@MainActivity, next)
+            }
+
+            fun requestSwitchRoom(target: AppRoom) {
+                val (next, shouldShowNotice) = AppRoomOps.switchTo(roomState, target)
+                updateRoomState(next)
+                if (shouldShowNotice) {
+                    dontShowNoticeAgain = false
+                    showBusinessNotice = true
+                }
+            }
+
             BackHandler(enabled = showTools) { showTools = false }
             Box(Modifier.fillMaxSize().background(Color(0xFFF7F3EA))) {
                 Column(Modifier.fillMaxSize()) {
@@ -120,7 +160,29 @@ class MainActivity : ComponentActivity() {
                             ToolboxRoute()
                         } else {
                             HomeScreen(
+                                roomState = roomState,
+                                lifeEntries = lifeEntries,
+                                businessEntries = businessEntries,
                                 onOpenTools = { showTools = true },
+                                onRequestActivateBusiness = { showActivateDialog = true },
+                                onSwitchRoom = { target -> requestSwitchRoom(target) },
+                                onAddRoomEntry = { room, text ->
+                                    if (roomStore.addEntry(room, text) != null) {
+                                        if (room == AppRoom.LIFE) {
+                                            lifeEntries = roomStore.entries(AppRoom.LIFE)
+                                        } else {
+                                            businessEntries = roomStore.entries(AppRoom.BUSINESS)
+                                        }
+                                    }
+                                },
+                                onClearRoomEntries = { room ->
+                                    roomStore.clear(room)
+                                    if (room == AppRoom.LIFE) {
+                                        lifeEntries = emptyList()
+                                    } else {
+                                        businessEntries = emptyList()
+                                    }
+                                },
                                 open = { cls -> startActivity(Intent(this@MainActivity, cls)) }
                             )
                         }
@@ -158,81 +220,460 @@ class MainActivity : ComponentActivity() {
                     Text("🎙️", fontSize = 28.sp)
                 }
             }
+
+            if (showActivateDialog) {
+                AlertDialog(
+                    onDismissRequest = { showActivateDialog = false },
+                    title = { Text("فعال‌سازی کسب‌وکار هوشمند") },
+                    text = {
+                        Text(
+                            "می‌خواهید بخش «کسب‌وکار هوشمند» در همین برنامه فعال شود؟\n\n" +
+                                "اطلاعات این بخش جدا از «زندگی هوشمند» نگهداری می‌شود و نیازی به رمز جداگانه نیست."
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showActivateDialog = false
+                                val activated = AppRoomOps.activateBusiness(roomState)
+                                val (switched, shouldShowNotice) = AppRoomOps.switchTo(activated, AppRoom.BUSINESS)
+                                updateRoomState(switched)
+                                if (shouldShowNotice) {
+                                    dontShowNoticeAgain = false
+                                    showBusinessNotice = true
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E))
+                        ) {
+                            Text("فعال‌سازی و ورود", color = Color.White)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showActivateDialog = false }) {
+                            Text("انصراف")
+                        }
+                    }
+                )
+            }
+
+            if (showBusinessNotice) {
+                AlertDialog(
+                    onDismissRequest = {
+                        updateRoomState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowNoticeAgain))
+                        showBusinessNotice = false
+                    },
+                    title = { Text(AppRoom.BUSINESS.titleFa) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                ROOM_BUSINESS_ENTRY_MESSAGE,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF17352A)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { dontShowNoticeAgain = !dontShowNoticeAgain }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Checkbox(
+                                    checked = dontShowNoticeAgain,
+                                    onCheckedChange = { dontShowNoticeAgain = it }
+                                )
+                                Text(ROOM_DONT_SHOW_AGAIN_LABEL, fontSize = 14.sp)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                updateRoomState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowNoticeAgain))
+                                showBusinessNotice = false
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E))
+                        ) {
+                            Text("متوجه شدم", color = Color.White)
+                        }
+                    }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun HomeScreen(onOpenTools: () -> Unit, open: (Class<*>) -> Unit) {
+private fun HomeScreen(
+    roomState: RoomState,
+    lifeEntries: List<RoomEntry>,
+    businessEntries: List<RoomEntry>,
+    onOpenTools: () -> Unit,
+    onRequestActivateBusiness: () -> Unit,
+    onSwitchRoom: (AppRoom) -> Unit,
+    onAddRoomEntry: (AppRoom, String) -> Unit,
+    onClearRoomEntries: (AppRoom) -> Unit,
+    open: (Class<*>) -> Unit
+) {
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column {
-            Text("بایوس", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF17352A))
-            Text("ابزار هوشمند زندگی و محله", fontSize = 13.sp, color = Color(0xFF5C4E33))
-        }
-        BannerCarousel()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickTool("🔦", "چراغ‌قوه", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
-            QuickTool("🕰️", "ساعت", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
-            QuickTool("🔋", "باتری", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
-            QuickTool("📳", "ویبره", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Modern green header box containing ONLY the centered title.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF0B3D2E), Color(0xFF15674F))))
+                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .testTag("home-green-header"),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
-                "امروز برای تو",
-                fontSize = 17.sp,
+                ROOM_LIFE_HEADER_TITLE,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF17352A),
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                "همه ابزارها ←",
-                fontSize = 13.sp,
-                color = Color(0xFF0E7A5B),
-                modifier = Modifier.clickable { onOpenTools() }
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomeCard(
-                    "🌅", "امروزم را بچین", "سه کار مهم امروز، ساده و روشن",
-                    listOf(Color(0xFFFFF3CF), Color(0xFFFFE2A1)), Modifier.weight(1f)
-                ) { open(PlanMyDayActivity::class.java) }
-                HomeCard(
-                    "👛", "کیف عضویت", "مغازه‌های محله و پیشنهادهای ذخیره‌شده",
-                    listOf(Color(0xFFDFF3FF), Color(0xFFBFE6FF)), Modifier.weight(1f)
-                ) { open(WalletActivity::class.java) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomeCard(
-                    "🎟️", "ظرفیت خالی امروز", "فرصت‌های نزدیک، بدون مزاحمت",
-                    listOf(Color(0xFFFFE3EC), Color(0xFFFFC9DA)), Modifier.weight(1f)
-                ) { open(OpenSlotsTodayActivity::class.java) }
-                HomeCard(
-                    "🌿", "هفته من", "علاقه‌ها و انتخاب‌های خودت",
-                    listOf(Color(0xFFE5DCFF), Color(0xFFCFC0FF)), Modifier.weight(1f)
-                ) { open(MyWeekActivity::class.java) }
-            }
+
+        // Room switcher stays hidden until the business room is activated inside the app.
+        if (roomState.businessActivated) {
+            RoomSwitcher(
+                activeRoom = roomState.activeRoom,
+                onSelect = onSwitchRoom
+            )
         }
-        // The remaining sections stay reachable, as small colourful chips.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionChip("🧩 انتخاب بخش‌ها", Modifier.weight(1f)) { open(ModulesActivity::class.java) }
-                SectionChip("محله من", Modifier.weight(1f)) { open(NeighborhoodActivity::class.java) }
-                SectionChip("اعلام نیاز", Modifier.weight(1f)) { open(NeedsActivity::class.java) }
+
+        if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
+            BusinessRoomContent(
+                entries = businessEntries,
+                onBackToLife = { onSwitchRoom(AppRoom.LIFE) },
+                onAddEntry = { text -> onAddRoomEntry(AppRoom.BUSINESS, text) },
+                onClearEntries = { onClearRoomEntries(AppRoom.BUSINESS) },
+                open = open
+            )
+        } else {
+            BannerCarousel()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickTool("🔦", "چراغ‌قوه", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                QuickTool("🕰️", "ساعت", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                QuickTool("🔋", "باتری", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                QuickTool("📳", "ویبره", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionChip("خرید گروهی", Modifier.weight(1f)) { open(GroupBuyActivity::class.java) }
-                SectionChip("امتیاز و نظر مغازه", Modifier.weight(1f)) { open(ShopReviewsActivity::class.java) }
-                SectionChip("🎙 فرمان صوتی", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "امروز برای تو",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF17352A),
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "همه ابزارها ←",
+                    fontSize = 13.sp,
+                    color = Color(0xFF0E7A5B),
+                    modifier = Modifier.clickable { onOpenTools() }
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeCard(
+                        "🌅", "امروزم را بچین", "سه کار مهم امروز، ساده و روشن",
+                        listOf(Color(0xFFFFF3CF), Color(0xFFFFE2A1)), Modifier.weight(1f)
+                    ) { open(PlanMyDayActivity::class.java) }
+                    HomeCard(
+                        "👛", "کیف عضویت", "مغازه‌های محله و پیشنهادهای ذخیره‌شده",
+                        listOf(Color(0xFFDFF3FF), Color(0xFFBFE6FF)), Modifier.weight(1f)
+                    ) { open(WalletActivity::class.java) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeCard(
+                        "🎟️", "ظرفیت خالی امروز", "فرصت‌های نزدیک، بدون مزاحمت",
+                        listOf(Color(0xFFFFE3EC), Color(0xFFFFC9DA)), Modifier.weight(1f)
+                    ) { open(OpenSlotsTodayActivity::class.java) }
+                    HomeCard(
+                        "🌿", "هفته من", "علاقه‌ها و انتخاب‌های خودت",
+                        listOf(Color(0xFFE5DCFF), Color(0xFFCFC0FF)), Modifier.weight(1f)
+                    ) { open(MyWeekActivity::class.java) }
+                }
+            }
+            // The remaining sections stay reachable, as small colourful chips.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionChip("🧩 انتخاب بخش‌ها", Modifier.weight(1f)) { open(ModulesActivity::class.java) }
+                    SectionChip("محله من", Modifier.weight(1f)) { open(NeighborhoodActivity::class.java) }
+                    SectionChip("اعلام نیاز", Modifier.weight(1f)) { open(NeedsActivity::class.java) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionChip("خرید گروهی", Modifier.weight(1f)) { open(GroupBuyActivity::class.java) }
+                    SectionChip("امتیاز و نظر مغازه", Modifier.weight(1f)) { open(ShopReviewsActivity::class.java) }
+                    SectionChip("🎙 فرمان صوتی", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                }
+            }
+
+            RoomNotesCard(
+                room = AppRoom.LIFE,
+                entries = lifeEntries,
+                placeholder = "یک یادداشت برای زندگی هوشمند بنویس...",
+                onAdd = { text -> onAddRoomEntry(AppRoom.LIFE, text) },
+                onClear = { onClearRoomEntries(AppRoom.LIFE) }
+            )
+
+            if (!roomState.businessActivated) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFC9A227).copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("activate-business-card")
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "کسب‌وکار هوشمند",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF17352A)
+                        )
+                        Text(
+                            "اگر مغازه یا کار خودت را داری، می‌توانی فضای جداگانه کسب‌وکار را همین‌جا فعال کنی.",
+                            fontSize = 12.sp,
+                            color = Color(0xFF4A5C53),
+                            lineHeight = 20.sp
+                        )
+                        Button(
+                            onClick = onRequestActivateBusiness,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E)),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("درخواست فعال‌سازی کسب‌وکار هوشمند", color = Color.White, fontSize = 13.sp)
+                        }
+                    }
+                }
             }
         }
         Spacer(Modifier.height(56.dp))
+    }
+}
+
+@Composable
+private fun RoomSwitcher(activeRoom: AppRoom, onSelect: (AppRoom) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFFE7E1D1))
+            .padding(4.dp)
+            .testTag("room-switcher"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        AppRoom.entries.forEach { room ->
+            val selected = activeRoom == room
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (selected) Color(0xFF0B3D2E) else Color.Transparent)
+                    .semantics {
+                        contentDescription = room.titleFa
+                        role = Role.Tab
+                        this.selected = selected
+                    }
+                    .clickable { onSelect(room) }
+                    .testTag("room-tab-${room.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    room.titleFa,
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) Color.White else Color(0xFF17352A),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BusinessRoomContent(
+    entries: List<RoomEntry>,
+    onBackToLife: () -> Unit,
+    onAddEntry: (String) -> Unit,
+    onClearEntries: () -> Unit,
+    open: (Class<*>) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.testTag("business-room-content")) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF17352A), Color(0xFF285F4B))))
+                .padding(20.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(99.dp),
+                    color = Color(0xFFC9A227).copy(alpha = 0.25f)
+                ) {
+                    Text(
+                        AppRoom.BUSINESS.titleFa,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFDF8A),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                Text(
+                    "فضای ساده مدیریت کار و مشتری",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    "یادداشت‌ها و کارهای این بخش به‌صورت جداگانه و با برچسب «کسب‌وکار هوشمند» روی همین گوشی نگهداری می‌شوند.",
+                    fontSize = 13.sp,
+                    color = Color(0xFFD5E6DF),
+                    lineHeight = 22.sp
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionChip("🎟️ ظرفیت خالی امروز", Modifier.weight(1f)) { open(OpenSlotsTodayActivity::class.java) }
+                SectionChip("⭐ امتیاز و نظر مغازه", Modifier.weight(1f)) { open(ShopReviewsActivity::class.java) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionChip("🧩 انتخاب بخش‌ها", Modifier.weight(1f)) { open(ModulesActivity::class.java) }
+                SectionChip("🎙 فرمان صوتی", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+            }
+        }
+
+        RoomNotesCard(
+            room = AppRoom.BUSINESS,
+            entries = entries,
+            placeholder = "یک یادداشت کاری برای کسب‌وکار هوشمند بنویس...",
+            onAdd = onAddEntry,
+            onClear = onClearEntries
+        )
+
+        OutlinedButton(
+            onClick = onBackToLife,
+            border = BorderStroke(1.dp, Color(0xFF0B3D2E)),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("بازگشت به زندگی هوشمند", color = Color(0xFF0B3D2E), fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun RoomNotesCard(
+    room: AppRoom,
+    entries: List<RoomEntry>,
+    placeholder: String,
+    onAdd: (String) -> Unit,
+    onClear: () -> Unit
+) {
+    var draft by remember(room) { mutableStateOf("") }
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFF0B3D2E).copy(alpha = 0.14f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "یادداشت‌های ${room.titleFa}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF17352A)
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (room == AppRoom.LIFE) Color(0xFFE1F3EC) else Color(0xFFFFF2CC)
+                ) {
+                    Text(
+                        room.titleFa,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (room == AppRoom.LIFE) Color(0xFF0E5C46) else Color(0xFF6B5000),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text(placeholder, fontSize = 12.sp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (draft.isNotBlank()) {
+                            onAdd(draft)
+                            draft = ""
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("ذخیره در همین بخش", color = Color.White, fontSize = 12.sp)
+                }
+                if (entries.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = onClear,
+                        border = BorderStroke(1.dp, Color(0xFFB33A3A).copy(alpha = 0.6f))
+                    ) {
+                        Text("پاک کردن", color = Color(0xFFB33A3A), fontSize = 12.sp)
+                    }
+                }
+            }
+            if (entries.isEmpty()) {
+                Text(
+                    "هنوز یادداشتی در «${room.titleFa}» ثبت نشده است.",
+                    fontSize = 12.sp,
+                    color = Color(0xFF5C6B63)
+                )
+            } else {
+                entries.forEach { entry ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF4F1E6),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(entry.text, fontSize = 13.sp, color = Color(0xFF17352A), modifier = Modifier.weight(1f))
+                            Text(entry.roomLabel, fontSize = 10.sp, color = Color(0xFF0E5C46), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
