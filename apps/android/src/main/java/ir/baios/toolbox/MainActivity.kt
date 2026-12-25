@@ -1039,7 +1039,6 @@ private fun BottomNav(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        NavItem("⌂", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
         // The red toolbox icon is the one entry to all tools.
         Column(
             Modifier
@@ -1072,8 +1071,9 @@ private fun BottomNav(
                 color = if (showTools) Color(0xFFFFD873) else Color(0xFFB9D2C7)
             )
         }
-        NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
         NavItem("👛", "کیف من", selected = false, modifier = Modifier.weight(1f), onClick = onWallet)
+        NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
+        NavItem("⌂", "خانه", selected = !showTools, modifier = Modifier.weight(1f), onClick = onHome)
     }
 }
 
