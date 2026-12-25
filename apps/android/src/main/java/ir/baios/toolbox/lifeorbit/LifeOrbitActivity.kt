@@ -417,6 +417,37 @@ private fun OrbitHome(
                             ) { Text("ورود", color = Color.White) }
                         }
                     }
+                    // لایه دوم: آیکون‌های همان حوزه با کلیک می‌آیند.
+                    val kids = LifeOrbitCatalog.children[domain.id].orEmpty()
+                    if (kids.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            kids.forEach { kid ->
+                                Column(
+                                    Modifier.weight(1f)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(Color.White)
+                                        .semantics { contentDescription = kid.titleFa; role = Role.Button }
+                                        .clickable { onOpenRoute(kid.route, room) }
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(kid.emoji, fontSize = 30.sp)
+                                    Text(
+                                        kid.titleFa, fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold, color = Color(0xFF1E293B)
+                                    )
+                                    Text(
+                                        kid.descriptionFa, fontSize = 11.sp,
+                                        color = Color(0xFF475569), lineHeight = 16.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
