@@ -1,3 +1,6 @@
+import org.gradle.api.GradleException
+import org.gradle.api.plugins.BasePluginExtension
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,14 +8,48 @@ plugins {
 }
 
 val baiosKeystorePath = System.getenv("BAIOS_KEYSTORE_PATH")
+val baiosStorePassword = System.getenv("BAIOS_KEYSTORE_PASSWORD")
+val baiosKeyAlias = System.getenv("BAIOS_KEY_ALIAS")
+val baiosKeyPassword = System.getenv("BAIOS_KEY_PASSWORD")
+val isCiBuild = System.getenv("CI") == "true"
+val baiosRunNumber = System.getenv("BAIOS_VERSION_CODE")?.toIntOrNull() ?: 10
+
+// Never silently fall back to a fresh debug key in CI: that changes the
+// signature, Android then refuses to update over the installed app and the
+// user is forced to uninstall. A missing fixed key must fail the build.
+if (isCiBuild && baiosKeystorePath.isNullOrBlank()) {
+    throw GradleException(
+        "BAIOS fixed signing key is missing in CI (BAIOS_KEYSTORE_PATH is empty). " +
+            "Check the BAIOS_KEYSTORE_BASE64 repository secret; refusing to build " +
+            "with a temporary debug key."
+    )
+}
+if (!baiosKeystorePath.isNullOrBlank() &&
+    (baiosStorePassword.isNullOrBlank() || baiosKeyPassword.isNullOrBlank())
+) {
+    throw GradleException(
+        "BAIOS fixed signing key is present but its password secret is empty. " +
+            "Check BAIOS_KEYSTORE_PASSWORD and BAIOS_KEY_PASSWORD."
+    )
+}
+
+// versionCode always jumps far above every earlier build (which used the raw
+// run number or the fallback 10), and versionName + APK file name carry the
+// run number so a fresh download can never be confused with an old file.
+val baiosVersionCode = 100_000 + baiosRunNumber
+val baiosVersionName = "0.10.$baiosRunNumber"
+extensions.configure<BasePluginExtension> {
+    archivesName.set("baios-smart-toolbox-$baiosVersionName")
+}
+
 android {
     signingConfigs {
         if (!baiosKeystorePath.isNullOrBlank()) {
             create("baios") {
                 storeFile = file(baiosKeystorePath)
-                storePassword = System.getenv("BAIOS_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("BAIOS_KEY_ALIAS") ?: "baios-toolbox"
-                keyPassword = System.getenv("BAIOS_KEY_PASSWORD") ?: System.getenv("BAIOS_KEYSTORE_PASSWORD")
+                storePassword = baiosStorePassword
+                keyAlias = baiosKeyAlias?.takeIf { it.isNotBlank() } ?: "baios-toolbox"
+                keyPassword = baiosKeyPassword
                 storeType = "PKCS12"
             }
         }
@@ -31,8 +68,8 @@ android {
         applicationId = "ir.baios.toolbox"
         minSdk = 26
         targetSdk = 36
-        versionCode = System.getenv("BAIOS_VERSION_CODE")?.toIntOrNull() ?: 10
-        versionName = "0.10.0"
+        versionCode = baiosVersionCode
+        versionName = baiosVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
