@@ -1,5 +1,7 @@
 package ir.baios.toolbox.goals
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -46,12 +48,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val GoalBg = Color(0xFF0B3D2E)
-private val GoalCard = Color(0xFF114C3A)
-private val GoalDeep = Color(0xFF082E22)
-private val GoalGold = Color(0xFFC9A227)
-private val GoalSoftText = Color(0xFFD5E6DF)
-private val GoalGreen = Color(0xFF9EE6B8)
+private val GoalBg = Color(0xFF1A1015)
+private val GoalCard = Color(0xE6271D21)
+private val GoalDeep = Color(0xCC150B10)
+private val GoalGold = Color(0xFFB8E933)
+private val GoalSoftText = Color(0xFFF1DDE4)
+private val GoalGreen = Color(0xFFE5FFA4)
 
 class ShoppingGoalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +63,7 @@ class ShoppingGoalActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 ShoppingGoalScreen(
                     context = this,
                     onBack = { finish() }
@@ -84,7 +86,7 @@ private fun ShoppingGoalScreen(
 
     val matchedOffers = ShoppingGoalsOps.matchOffers(goals, ShoppingGoalsDemoCatalog.offers)
 
-    Surface(modifier = Modifier.fillMaxSize(), color = GoalBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

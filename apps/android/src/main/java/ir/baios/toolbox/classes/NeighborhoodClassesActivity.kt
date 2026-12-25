@@ -1,5 +1,7 @@
 package ir.baios.toolbox.classes
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -44,13 +46,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ClsBg = Color(0xFF0B3D2E)
-private val ClsCard = Color(0xFF114C3A)
-private val ClsDeep = Color(0xFF082E22)
-private val ClsGold = Color(0xFFC9A227)
-private val ClsSoftText = Color(0xFFD5E6DF)
+private val ClsBg = Color(0xFF1A1015)
+private val ClsCard = Color(0xE6271D21)
+private val ClsDeep = Color(0xCC150B10)
+private val ClsGold = Color(0xFFB8E933)
+private val ClsSoftText = Color(0xFFF1DDE4)
 private val ClsWarn = Color(0xFFFFD180)
-private val ClsSaved = Color(0xFF9EE6B8)
+private val ClsSaved = Color(0xFFE5FFA4)
 
 /**
  * Local demo screen for «کلاس و آموزش محله».
@@ -66,7 +68,7 @@ class NeighborhoodClassesActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 NeighborhoodClassesScreen(
                     context = this,
                     onBack = { finish() }
@@ -104,7 +106,7 @@ private fun NeighborhoodClassesScreen(
         )
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = ClsBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

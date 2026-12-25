@@ -1,5 +1,7 @@
 package ir.baios.toolbox.local
 
+import ir.baios.toolbox.nava.GlassScreen
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -44,11 +46,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val EmeraldBg = Color(0xFF0B3D2E)
-private val EmeraldCard = Color(0xFF114C3A)
-private val EmeraldDeep = Color(0xFF082E22)
-private val GoldAccent = Color(0xFFC9A227)
-private val SoftText = Color(0xFFD5E6DF)
+private val EmeraldBg = Color(0xFF1A1015)
+private val EmeraldCard = Color(0xE6271D21)
+private val EmeraldDeep = Color(0xCC150B10)
+private val GoldAccent = Color(0xFFB8E933)
+private val SoftText = Color(0xFFF1DDE4)
 
 class WalletActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +60,7 @@ class WalletActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            GlassScreen {
                 WalletScreen(
                     context = this,
                     onBack = { finish() },
@@ -87,7 +89,7 @@ private fun WalletScreen(
     val savedOffers = WalletStateOps.savedOffersFromIds(savedIds)
     val moreDemoOffers = DemoCatalog.offers.filter { it.id !in savedIds }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = EmeraldBg) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
