@@ -150,7 +150,19 @@ class MainScreensScreenshotTest {
                 compose.waitForIdle()
             }
         }
-        Thread.sleep(800)
+        runCatching {
+            val ctx = compose.activity.applicationContext
+            ir.baios.toolbox.rooms.LocalRoomStateStore.save(
+                ctx,
+                ir.baios.toolbox.rooms.RoomState(
+                    ir.baios.toolbox.rooms.AppRoom.BUSINESS,
+                    businessActivated = true,
+                    hideBusinessEntryNotice = true
+                )
+            )
+            compose.activityRule.scenario.recreate()
+        }
+        Thread.sleep(1200)
         capturePageShot("business-room-top")
         swipeCompose(); capturePageShot("business-room-middle")
         swipeCompose(); capturePageShot("business-room-bottom-form")
@@ -193,8 +205,8 @@ class MainScreensScreenshotTest {
     }
 
     private fun swipeCompose() {
-        runCatching { compose.onRoot().performTouchInput { swipeUp() } }
-        compose.waitForIdle(); Thread.sleep(600)
+        swipeUpScreen()
+        Thread.sleep(700)
     }
 }
 
@@ -206,26 +218,26 @@ class LifeOrbitScreensScreenshotTest {
         Thread.sleep(1200)
         capturePageShot("life-orbit-orbit")
         runCatching {
-            compose.onNodeWithText("کاشی‌ها").performClick()
+            tapScreen(0.67f, 0.305f)
             Thread.sleep(700)
             capturePageShot("life-orbit-tiles-top")
-            compose.onRoot().performTouchInput { swipeUp() }
+            swipeUpScreen()
             Thread.sleep(600)
             capturePageShot("life-orbit-tiles-bottom")
         }
         runCatching {
-            compose.onNodeWithText("تقویم").performClick()
+            tapScreen(0.28f, 0.95f)
             Thread.sleep(700)
             capturePageShot("life-orbit-calendar-top")
-            compose.onRoot().performTouchInput { swipeUp() }
+            swipeUpScreen()
             Thread.sleep(600)
             capturePageShot("life-orbit-calendar-bottom-form")
         }
         runCatching {
-            compose.onNodeWithText("ماژول‌ها").performClick()
+            tapScreen(0.09f, 0.95f)
             Thread.sleep(700)
             capturePageShot("life-orbit-modules-top")
-            compose.onRoot().performTouchInput { swipeUp() }
+            swipeUpScreen()
             Thread.sleep(600)
             capturePageShot("life-orbit-modules-bottom")
         }
@@ -284,5 +296,21 @@ private fun swipeUpScreen() {
     }
     instrumentation.uiAutomation.injectInputEvent(
         event(MotionEvent.ACTION_UP, endY, downTime + 350), true
+    )
+}
+
+
+private fun tapScreen(xFraction: Float, yFraction: Float) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val metrics = instrumentation.targetContext.resources.displayMetrics
+    val x = metrics.widthPixels * xFraction
+    val y = metrics.heightPixels * yFraction
+    val downTime = SystemClock.uptimeMillis()
+    instrumentation.uiAutomation.injectInputEvent(
+        MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0), true
+    )
+    Thread.sleep(80)
+    instrumentation.uiAutomation.injectInputEvent(
+        MotionEvent.obtain(downTime, downTime + 90, MotionEvent.ACTION_UP, x, y, 0), true
     )
 }

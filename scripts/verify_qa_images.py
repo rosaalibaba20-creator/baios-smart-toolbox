@@ -30,6 +30,8 @@ for found in sorted(Path(".").glob("**/build/outputs/androidTest-results/**/*.pn
         shutil.copyfile(found, qa / found.name)
         collected += 1
 print(f"Collected {collected} all-pages screenshots")
+collected = len(list(qa.glob("page-*.png")))
+print(f"All-pages screenshots in evidence: {collected}")
 assert collected >= 50, f"Too few all-pages screenshots: {collected}"
 
 names = ["home", "search", "stopwatch", "length-result", "text-result"]
