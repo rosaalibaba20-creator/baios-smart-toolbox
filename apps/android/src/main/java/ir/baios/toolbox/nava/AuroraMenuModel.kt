@@ -17,6 +17,7 @@ internal fun auroraMenuItems(businessActivated: Boolean): List<AuroraMenuItem> =
     add(AuroraMenuItem("reminders", "یادآور شمسی", "clock", "میانبرهای تو", "یادآوری"))
     add(AuroraMenuItem("calendar", "تقویم شمسی", "calendar", "میانبرهای تو", "تاریخ برنامه"))
     add(AuroraMenuItem("memory", "حافظه دوم", "memory", "میانبرهای تو", "یادداشت"))
+    add(AuroraMenuItem("cafe", "منوی سه‌بعدی کافه", "grid", "میانبرهای تو", "کافه منو سه بعدی میز سفارش"))
     if (businessActivated) {
         add(AuroraMenuItem("life", "زندگی هوشمند", "home", "فضاها"))
         add(AuroraMenuItem("business", "کسب‌وکار هوشمند", "brief", "فضاها"))
