@@ -74,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
@@ -307,6 +308,7 @@ class MainActivity : ComponentActivity() {
                             "neighborhood" -> startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
                             "wallet" -> startActivity(Intent(this@MainActivity, WalletActivity::class.java))
                             "orbit" -> startActivity(Intent(this@MainActivity, LifeOrbitActivity::class.java))
+                            "cafe" -> startActivity(Intent(this@MainActivity, CafeMenuActivity::class.java))
                             "reminders" -> startActivity(Intent(this@MainActivity, RoomRemindersActivity::class.java).putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id))
                             "calendar" -> startActivity(Intent(this@MainActivity, RoomCalendarActivity::class.java).putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id))
                             "memory" -> startActivity(Intent(this@MainActivity, SecondMemoryActivity::class.java).putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id))
@@ -560,6 +562,9 @@ private fun HomeScreen(
                     SectionChip("خرید گروهی", Modifier.weight(1f)) { open(GroupBuyActivity::class.java) }
                     SectionChip("امتیاز و نظر مغازه", Modifier.weight(1f)) { open(ShopReviewsActivity::class.java) }
                     SectionChip("🎙 فرمان صوتی", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionChip("☕ منوی سه‌بعدی کافه", Modifier.weight(1f)) { open(CafeMenuActivity::class.java) }
                 }
             }
 

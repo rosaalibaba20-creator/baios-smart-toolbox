@@ -216,6 +216,9 @@ object VoiceCommandParser {
         if ("سبد همسایه" in t) {
             return VoiceCommand("neighbor_baskets_open", VoiceRisk.GREEN, t)
         }
+        if ("منوی کافه" in t || "منوی سه بعدی" in t || "کافه سه بعدی" in t) {
+            return VoiceCommand("cafe_menu_open", VoiceRisk.GREEN, t)
+        }
         if ("مغازه های مکمل" in t || "مغازه مکمل" in t || "فروشگاه های مکمل" in t) {
             return VoiceCommand("partner_shops_open", VoiceRisk.GREEN, t)
         }

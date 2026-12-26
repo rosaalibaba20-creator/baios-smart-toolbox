@@ -637,6 +637,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.baskets.NeighborBasketsActivity::class.java))
                 status = "صفحه سبد همسایه‌ها (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "cafe_menu_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.cafe.CafeMenuActivity::class.java))
+                status = "صفحه منوی سه‌بعدی کافه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "partner_shops_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.partners.PartnerShopsActivity::class.java))
