@@ -71,8 +71,6 @@ android {
         versionCode = baiosVersionCode
         versionName = baiosVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        testInstrumentationRunnerArguments["additionalTestOutputDir"] =
-            "/sdcard/Android/data/ir.baios.toolbox/files/additionalTestOutput"
     }
     buildFeatures { compose = true }
     compileOptions {
