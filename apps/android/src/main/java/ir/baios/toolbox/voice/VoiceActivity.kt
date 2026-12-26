@@ -76,6 +76,8 @@ import ir.baios.toolbox.modules.ModuleStore
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.NavaBackdrop
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
 import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.nava.navaInset
 import ir.baios.toolbox.nava.navaRaised
@@ -884,10 +886,9 @@ class VoiceActivity : ComponentActivity() {
                 }
 
                 // Hero prompt and the glowing lime voice orb in its recessed ring.
-                Text(
-                    "دستیار صوتی بایوس",
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Nava.Primary
-                )
+                Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
+                    AuroraIllustration(AuroraArt.NAVA, Modifier.size(132.dp))
+                }
                 Text(
                     "چطور می‌تونم کمکتون کنم؟",
                     fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface,
@@ -904,11 +905,7 @@ class VoiceActivity : ComponentActivity() {
                             .size(124.dp)
                             .shadow(16.dp, CircleShape)
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Nava.Primary, Nava.PrimaryContainer)
-                                )
-                            )
+                            .background(Brush.radialGradient(listOf(Color(0xFF50225F), Color(0xFF17102F))))
                             .semantics {
                                 contentDescription =
                                     if (sessionActive) "توقف جلسه گفت‌وگو" else "فرمان صوتی"
@@ -920,16 +917,16 @@ class VoiceActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        EqBars(active = listening || sessionActive)
-                        Spacer(Modifier.height(6.dp))
+                        AuroraIllustration(AuroraArt.MIC, Modifier.size(if (listening || sessionActive) 64.dp else 86.dp))
+                        if (listening || sessionActive) EqBars(active = true)
                         Text(
                             when {
                                 listening -> "در حال گوش دادن"
                                 sessionActive -> "جلسه روشن است"
                                 else -> "ضربه بزنید"
                             },
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            color = Nava.OnPrimaryContainer
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            color = Nava.OnSurface
                         )
                     }
                 }

@@ -2,7 +2,7 @@ name: Android verification
 on:
   workflow_dispatch:
   push:
-    branches: [dev/toolbox-100-tools, dev/aurora-glass-v1]
+    branches: [dev/toolbox-100-tools, dev/aurora-glass-v1, dev/aurora-glass-v2]
 permissions:
   contents: read
 concurrency:
@@ -42,6 +42,8 @@ jobs:
             echo "$BAIOS_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/baios-toolbox.p12"
             echo "BAIOS_KEYSTORE_PATH=$RUNNER_TEMP/baios-toolbox.p12" >> "$GITHUB_ENV"
           fi
+      - name: Verify bundled Aurora artwork
+        run: python3 scripts/verify_aurora_art.py
       - name: Build, test and lint
         run: gradle --no-daemon :apps:android:assembleDebug :apps:android:testDebugUnitTest :modules:toolbox-ui:testDebugUnitTest :tools:example-converter:testDebugUnitTest :tools:everyday-suite:testDebugUnitTest :tools:media-suite:testDebugUnitTest :tools:productivity-suite:testDebugUnitTest :tools:media-suite:lintDebug :tools:productivity-suite:lintDebug :apps:android:lintDebug :modules:toolbox-ui:lintDebug :tools:example-converter:lintDebug :tools:everyday-suite:lintDebug
       - name: Keep debug APK

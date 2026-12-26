@@ -1,6 +1,10 @@
 package ir.baios.toolbox.today
 
 import ir.baios.toolbox.ui.AuroraPalette
+import ir.baios.toolbox.ui.auroraGlass
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
+import androidx.compose.foundation.layout.size
 
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.GlassVoiceBar
@@ -278,12 +282,8 @@ private fun TodayItemCard(
     val domainColor = if (card.domain == CardDomain.PERSONAL) PersonalTint else BusinessTint
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = TodayCardBg),
-        border = BorderStroke(
-            1.dp,
-            if (decision == CardDecision.ACCEPTED) TodayGold else Color.White.copy(alpha = 0.14f)
-        ),
-        modifier = Modifier.fillMaxWidth()
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth().auroraGlass(20, .74f, domainColor)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -297,12 +297,10 @@ private fun TodayItemCard(
                     BadgeChip(text = TODAY_DEMO_LABEL, color = TodayGold)
                 }
             }
-            Text(
-                card.title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AuroraIllustration(if (card.domain == CardDomain.PERSONAL) AuroraArt.CHECKLIST else AuroraArt.BUSINESS, Modifier.size(48.dp))
+                Text(card.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
+            }
             Text(
                 "دلیل: ${card.reason}",
                 fontSize = 12.sp,

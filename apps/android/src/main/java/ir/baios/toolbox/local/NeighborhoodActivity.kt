@@ -1,6 +1,10 @@
 package ir.baios.toolbox.local
 
 import ir.baios.toolbox.ui.AuroraPalette
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
+import ir.baios.toolbox.ui.auroraGlass
+import androidx.compose.foundation.layout.size
 
 import ir.baios.toolbox.nava.GlassScreen
 
@@ -278,9 +282,8 @@ private fun NearbyShopCard(
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = EmeraldCard),
-        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f)),
-        modifier = Modifier.fillMaxWidth()
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth().auroraGlass(22, .76f)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -292,6 +295,10 @@ private fun NearbyShopCard(
                     Text(shop.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     Text("${shop.category} • ${shop.distanceLabel}", fontSize = 12.sp, color = SoftText)
                 }
+                AuroraIllustration(
+                    if (shop.name.contains("نان") || shop.category.contains("نان")) AuroraArt.BAKERY else AuroraArt.GROCERY,
+                    Modifier.size(76.dp)
+                )
                 Surface(shape = RoundedCornerShape(8.dp), color = GoldAccent.copy(alpha = 0.22f)) {
                     Text(
                         DEMO_LABEL,
