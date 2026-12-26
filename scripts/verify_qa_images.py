@@ -1,11 +1,28 @@
-"""Reject missing, blank or non-PNG screenshot evidence; no dependencies."""
+"""Reject missing, blank or non-PNG screenshot evidence; no dependencies.
+
+Also collects the all-pages redesign screenshots that the instrumented
+tests wrote into the additional test output directory (pulled by Gradle
+into build/outputs/androidTest-results) into qa-screenshots/, so the
+evidence artifact carries every page without a workflow change.
+"""
 from pathlib import Path
+import shutil
 import struct
 import zlib
 
+qa = Path("qa-screenshots")
+qa.mkdir(exist_ok=True)
+collected = 0
+for found in sorted(Path(".").glob("**/build/outputs/androidTest-results/**/*.png")):
+    if found.name.startswith("page-"):
+        shutil.copyfile(found, qa / found.name)
+        collected += 1
+print(f"Collected {collected} all-pages screenshots")
+assert collected >= 50, f"Too few all-pages screenshots: {collected}"
+
 names = ["home", "search", "stopwatch", "length-result", "text-result"]
-for name in names:
-    path = Path("qa-screenshots") / (name + ".png")
+paths = [qa / (name + ".png") for name in names] + sorted(qa.glob("page-*.png"))
+for path in paths:
     raw = path.read_bytes()
     assert len(raw) > 1024 and raw[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid screenshot: {path}"
     assert raw[12:16] == b"IHDR", f"No PNG header: {path}"
@@ -25,3 +42,4 @@ for name in names:
             break
     assert seen[-1:] == [b"IEND"] and b"IDAT" in seen and offset == len(raw), f"Incomplete PNG: {path}"
     print(f"Verified {path}: {width}x{height}, {len(raw)} bytes")
+print(f"Verified {len(paths)} screenshots in total")
