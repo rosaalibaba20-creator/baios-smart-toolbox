@@ -123,7 +123,7 @@ internal fun nextBannerIndex(current: Int, count: Int): Int =
  * call sites and their destinations are unchanged.
  */
 internal fun bottomPanelPaletteHex(showTools: Boolean, businessActive: Boolean = false): List<Long> =
-    listOf(0xFF392832, 0xFF493642, 0xFFC8F45A, 0xFFF7CB82, 0xFFC8F45A)
+    listOf(0xFF232044L, 0xFF342D60L, 0xFFD9F875L, 0xFFFFD580L, 0xFFFFB445L)
 
 private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
 
