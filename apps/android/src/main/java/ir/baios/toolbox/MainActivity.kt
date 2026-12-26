@@ -65,6 +65,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
@@ -387,7 +388,10 @@ private fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // «نوا» glass header containing ONLY the centered title.
+        // «نوا» glass header: centered title, with the installed app
+        // version in small text under it (rosa, 2026-12-26) so every
+        // update is identifiable at a glance.
+        val homeContext = LocalContext.current
         Box(
             Modifier
                 .fillMaxWidth()
@@ -396,14 +400,28 @@ private fun HomeScreen(
                 .testTag("home-green-header"),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                ROOM_LIFE_HEADER_TITLE,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Nava.OnSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    ROOM_LIFE_HEADER_TITLE,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Nava.OnSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    AppVersion.label(homeContext),
+                    fontSize = 11.sp,
+                    color = Nava.OnSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home-app-version")
+                )
+            }
         }
 
         // Room switcher stays hidden until the business room is activated inside the app.
