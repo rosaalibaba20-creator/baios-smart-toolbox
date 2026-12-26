@@ -387,4 +387,11 @@ class VoiceCommandTest {
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
+
+    @Test fun toolLendingOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس ابزار امانت")
+        assertEquals("tool_lending_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("tool_lending_open", VoiceCommandParser.parse("امانت ابزار").action)
+    }
 }

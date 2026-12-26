@@ -692,6 +692,11 @@ class VoiceActivity : ComponentActivity() {
                 startActivity(Intent(this, ir.baios.toolbox.sports.NeighborhoodSportsActivity::class.java))
                 status = "صفحه ورزش و بازی محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "tool_lending_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.toollending.ToolLendingActivity::class.java))
+                status = "صفحه ابزار امانت محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "room_reminders_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.reminders.RoomRemindersActivity::class.java))
