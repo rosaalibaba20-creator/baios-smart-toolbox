@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.dp
 /**
  * «نوا» glass + neumorphic shell given by rosa (2026-12-25), mounted on the
  * existing logic of the home and voice screens. Colours and shadows come
- * from her design file; the warm dusk bokeh backdrop is drawn on the phone
+ * from her design file; the warm aurora backdrop is drawn on the phone
  * (no external image is loaded) and the glass is the light native version:
- * translucent plum surfaces, bright rim and soft shadow, without a real
+ * translucent indigo surfaces, bright rim and soft shadow, without a real
  * backdrop blur library.
  */
 object Nava {
@@ -59,11 +59,11 @@ object Nava {
 @Composable
 fun NavaBackdrop(modifier: Modifier = Modifier) = AuroraAtmosphere(modifier)
 
-/** Glass panel: translucent plum, bright rim, top highlight, soft shadow. */
+/** Glass panel: translucent indigo, bright rim, top highlight, soft shadow. */
 fun Modifier.navaGlass(cornerDp: Int = 24, alpha: Float = 0.65f): Modifier {
     val shape = RoundedCornerShape(cornerDp.dp)
     return this
-        .shadow(14.dp, shape, clip = false)
+        .shadow(8.dp, shape, clip = false)
         .clip(shape)
         .background(Nava.SurfaceContainer.copy(alpha = alpha))
         .background(
@@ -72,7 +72,7 @@ fun Modifier.navaGlass(cornerDp: Int = 24, alpha: Float = 0.65f): Modifier {
             )
         )
         .border(1.dp, Brush.linearGradient(listOf(
-            Color.White.copy(alpha = .44f), Nava.GlassBorder, AuroraPalette.Gold.copy(alpha = .24f)
+            AuroraPalette.Cyan.copy(alpha = .55f), Nava.GlassBorder, AuroraPalette.Violet.copy(alpha = .70f)
         )), shape)
 }
 
@@ -96,7 +96,7 @@ fun Modifier.navaInset(cornerDp: Int = 20): Modifier {
 
 /**
  * Shared glass + soft-neumorphism system for every screen (rosa's prompt,
- * 2026-12-25): dusk bokeh backdrop, translucent smoky-plum glass panels with
+ * 2026-12-25): dusk bokeh backdrop, translucent smoky-indigo glass panels with
  * a bright top rim, recessed input wells, raised chips, and phosphor lime
  * reserved for voice and active states. Mounted on the existing logic of
  * each screen; no destination, handler or stored data changes.

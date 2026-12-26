@@ -155,6 +155,7 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
     var selection by rememberSaveable(initialToolId) {
         mutableStateOf(resolveDirectLink(initialToolId, knownToolIds))
     }
+    var listMode by rememberSaveable { mutableStateOf(prefs.getBoolean("aurora_list", false)) }
     var pageName by rememberSaveable { mutableStateOf(CatalogPage.ALL.name) }
     var query by rememberSaveable { mutableStateOf("") }
     val page = CatalogPage.valueOf(pageName)
@@ -174,9 +175,9 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
     }
 
     BackHandler(enabled = selection != null || onClose != null) { if (selection != null) selection = null else onClose?.invoke() }
-    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent, contentColor = Pearl) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Warm dusk bokeh behind the toolbox glass (batch three).
+            // One shared Aurora atmosphere behind all tools.
             ToolboxBackdrop()
             AnimatedContent(
                 targetState = selection,
@@ -187,6 +188,8 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
                 if (active == null) {
                     CatalogScreen(
                         page = page,
+                        listMode = listMode,
+                        onLayoutChange = { listMode = it; prefs.edit().putBoolean("aurora_list", it).apply() },
                         selectedGroup = selectedGroup,
                         onGroupChange = { groupName = it?.name },
                         query = query,
@@ -215,6 +218,8 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
 
 @Composable
 private fun CatalogScreen(
+    listMode: Boolean,
+    onLayoutChange: (Boolean) -> Unit,
     page: CatalogPage,
     selectedGroup: FinalToolGroup?,
     onGroupChange: (FinalToolGroup?) -> Unit,
@@ -227,6 +232,7 @@ private fun CatalogScreen(
     onFavorite: (String) -> Unit,
     onClose: (() -> Unit)?
 ) {
+    val singleColumn = listMode || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
     val visibleTools = findTools(entries.map { it.descriptor }, page, query, favorites, recent)
         .mapNotNull { item -> entriesById[item.id] }
         .filter { selectedGroup == null || it.finalGroup == selectedGroup }
@@ -247,13 +253,13 @@ private fun CatalogScreen(
         "${persianNumber(visibleTools.size)} ابزار"
     }
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = Color.Transparent, contentColor = Pearl,
         bottomBar = { ToolboxNavigation(page, onPageChange) }
     ) { innerPadding ->
         LazyVerticalGrid(
-            columns = if (catalogItems.size < 2) GridCells.Fixed(1) else GridCells.Adaptive(150.dp),
+            columns = if (singleColumn || catalogItems.size < 2) GridCells.Fixed(1) else GridCells.Adaptive(136.dp),
             modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding().testTag("catalog-grid"),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 28.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -302,8 +308,16 @@ private fun CatalogScreen(
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    Text(countLabel, color = Muted, style = MaterialTheme.typography.labelMedium)
+                    Column(Modifier.weight(1f)) {
+                        Text(title, color = Pearl, style = MaterialTheme.typography.titleLarge)
+                        Text(countLabel, color = Muted, style = MaterialTheme.typography.labelMedium)
+                    }
+                    androidx.compose.material3.TextButton(
+                        onClick = { onLayoutChange(!listMode) },
+                        modifier = Modifier.testTag("catalog-layout")
+                    ) {
+                        Text(if (listMode) "نمای کاشی‌ای" else "نمای فهرستی", color = AuroraPalette.Cyan)
+                    }
                 }
             }
             if (catalogItems.isEmpty()) {
@@ -335,7 +349,7 @@ private fun CatalogScreen(
                                 favorite = tool.entry.id in favorites,
                                 onOpen = { onOpen(tool.entry.id) },
                                 onFavorite = { onFavorite(tool.entry.id) },
-                                wide = catalogItems.size == 1
+                                wide = singleColumn || catalogItems.size == 1
                             )
                         }
                     }
@@ -357,7 +371,7 @@ private fun BrandHeader(onClose: (() -> Unit)?) {
             Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(32.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text("جعبه‌ابزار بایوس", style = MaterialTheme.typography.headlineMedium)
+            Text("جعبه‌ابزار بایوس", color = Pearl, style = MaterialTheme.typography.headlineMedium)
             Text("ابزارهای زندگی هوشمند", color = Muted, style = MaterialTheme.typography.labelMedium)
         }
         if (onClose != null) IconButton(onClick = onClose) {
@@ -385,7 +399,7 @@ private fun ToolkitHero(count: Int, groupCount: Int, workbenchCount: Int) {
                 style = MaterialTheme.typography.labelMedium
             )
         }
-        Box(modifier = Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(74.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension / 2f
                 drawCircle(Gold.copy(alpha = .13f), radius = r)
@@ -394,7 +408,7 @@ private fun ToolkitHero(count: Int, groupCount: Int, workbenchCount: Int) {
                 drawCircle(Gold, radius = 3.dp.toPx(), center = Offset(center.x + r * .75f, center.y - r * .42f))
                 drawCircle(Mint, radius = 2.5.dp.toPx(), center = Offset(center.x - r * .58f, center.y + r * .63f))
             }
-            Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(54.dp))
+            Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(40.dp))
         }
     }
 }
@@ -410,7 +424,7 @@ private fun WorkbenchCard(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.65f)),
+        colors = CardDefaults.cardColors(containerColor = AuroraPalette.ReadingPanel, contentColor = Pearl),
         border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
     ) {
         Row(
@@ -455,11 +469,11 @@ private fun ToolSymbol(tool: ToolTile, size: Int = 58) {
     val shape = RoundedCornerShape(19.dp)
     Box(
         modifier = Modifier.size(size.dp).clip(shape)
-            .background(Brush.linearGradient(listOf(tool.accent.copy(alpha = .24f), tool.accent.copy(alpha = .07f))))
-            .border(1.dp, tool.accent.copy(alpha = .30f), shape),
+            .background(Brush.linearGradient(listOf(tool.accent.copy(alpha = .40f), AuroraPalette.Violet.copy(alpha = .22f), PanelLowest)))
+            .border(1.dp, tool.accent.copy(alpha = .68f), shape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(tool.icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size((size * .51f).dp))
+        Icon(painterResource(tool.icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size((size * .66f).dp))
     }
 }
 
@@ -479,9 +493,11 @@ private fun ToolCard(tool: ToolTile, favorite: Boolean, onOpen: () -> Unit, onFa
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.65f)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = AuroraPalette.ReadingPanel, contentColor = Pearl),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Brush.linearGradient(listOf(
+            tool.accent.copy(alpha = .72f), GlassBorder, AuroraPalette.Violet.copy(alpha = .65f)
+        )))
     ) {
         if (wide) {
             Row(
@@ -491,19 +507,19 @@ private fun ToolCard(tool: ToolTile, favorite: Boolean, onOpen: () -> Unit, onFa
             ) {
                 ToolSymbol(tool)
                 Column(Modifier.weight(1f)) {
-                    Text(tool.entry.title, style = MaterialTheme.typography.titleLarge)
+                    Text(tool.entry.title, color = Pearl, style = MaterialTheme.typography.titleLarge)
                     Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
                 }
                 FavoriteButton(favorite, onFavorite)
             }
         } else {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(tool.accent.copy(alpha = .14f), Color.Transparent))).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ToolSymbol(tool, 46)
+                    ToolSymbol(tool, 48)
                     Spacer(Modifier.weight(1f))
                     FavoriteButton(favorite, onFavorite)
                 }
-                Text(tool.entry.title, style = MaterialTheme.typography.titleMedium)
+                Text(tool.entry.title, color = Pearl, style = MaterialTheme.typography.titleMedium)
                 Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
@@ -541,7 +557,7 @@ private fun ToolboxNavigation(page: CatalogPage, onPageChange: (CatalogPage) -> 
         unselectedIconColor = Muted,
         unselectedTextColor = Muted
     )
-    NavigationBar(containerColor = Panel.copy(alpha = 0.75f)) {
+    NavigationBar(containerColor = AuroraPalette.ReadingPanel, windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) {
         listOf(
             Triple(CatalogPage.ALL, "ابزارها", R.drawable.tb_ui_toolbox),
             Triple(CatalogPage.FAVORITES, "علاقه‌مندی‌ها", R.drawable.tb_ui_star),
@@ -605,7 +621,7 @@ private fun ToolScreen(
             }
         }
         ToolSymbol(tool, 72)
-        Text(tool.entry.title, style = MaterialTheme.typography.headlineLarge)
+        Text(tool.entry.title, color = Pearl, style = MaterialTheme.typography.headlineLarge)
         Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyLarge)
         Surface(shape = RoundedCornerShape(18.dp), color = Panel.copy(alpha = 0.65f), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

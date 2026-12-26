@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -130,7 +131,7 @@ private val OrbitSoft = AuroraPalette.Text
 
 /** Aurora Glass container colours, shared by orbit, tiles and layer two. */
 internal fun subcategoryPaletteHex(fromOrbit: Boolean): Pair<Long, Long> =
-    0xFF392832 to 0xFF211923
+    0xFF232044 to 0xFF13132E
 
 private enum class OrbitPage { HOME, MODULES, CALENDAR }
 
@@ -826,7 +827,7 @@ private fun TilesView(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowItems.forEach { domain ->
                     Column(
-                        Modifier.weight(1f).height(TILE_HEIGHT_DP.dp)
+                        Modifier.weight(1f).heightIn(min = TILE_HEIGHT_DP.dp)
                             .navaGlass(cornerDp = 24, alpha = 0.58f)
                             .background(
                                 Brush.verticalGradient(
@@ -855,9 +856,7 @@ private fun TilesView(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             domain.fullTitleFa, color = Color.White,
-                            fontWeight = FontWeight.Bold, maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.height(46.dp)
+                            fontWeight = FontWeight.Bold, modifier = Modifier.heightIn(min = 46.dp)
                         )
                         Text(
                             domain.subTitlesFa.joinToString(" · "),
@@ -926,7 +925,7 @@ private fun SubcategoryPage(
                 rowItems.forEach { sub ->
                     val soon = sub.status == LifeOrbitCatalog.SubStatus.SOON
                     Column(
-                        Modifier.weight(1f).height(TILE_HEIGHT_DP.dp)
+                        Modifier.weight(1f).heightIn(min = TILE_HEIGHT_DP.dp)
                             .navaGlass(cornerDp = 24, alpha = if (soon) 0.42f else 0.58f)
                             .background(
                                 Brush.verticalGradient(
@@ -948,7 +947,7 @@ private fun SubcategoryPage(
                         Box(
                             Modifier.size(64.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(AuroraPalette.Text.copy(alpha = 0.92f))
+                                .background(Brush.linearGradient(listOf(Color(domain.colorHex).copy(alpha = .35f), AuroraPalette.Lowest.copy(alpha = .65f))))
                                 .border(1.dp, AuroraPalette.Rim, RoundedCornerShape(16.dp))
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center

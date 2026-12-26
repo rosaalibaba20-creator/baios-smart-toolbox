@@ -2,7 +2,7 @@ name: Android verification
 on:
   workflow_dispatch:
   push:
-    branches: [dev/toolbox-100-tools]
+    branches: [dev/toolbox-100-tools, dev/aurora-glass-v1]
 permissions:
   contents: read
 concurrency:

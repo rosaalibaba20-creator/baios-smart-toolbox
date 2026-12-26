@@ -14,14 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.sp
 
-/**
- * «نوا» glass + soft-neumorphism shell for the toolbox (rosa's prompt,
- * batch three 2026-12-26): smoky-plum translucent panels over a warm
- * dusk bokeh backdrop, bright glass rim, recessed search well, raised
- * cards, and phosphor lime reserved for active states and primary
- * actions. This module cannot import the app shell, so the same palette
- * values are kept here; destinations and stored data are unchanged.
- */
+/** Aurora Glass V1 • shared Android palette, independent of host navigation. */
 internal val Ink = AuroraPalette.Ink
 internal val Panel = AuroraPalette.Panel
 internal val PanelRaised = AuroraPalette.Raised
@@ -64,7 +57,7 @@ private val toolboxTypography = Typography(
     titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 29.sp),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 25.sp),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 25.sp),
-    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 23.sp),
     labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 22.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 20.sp)
 )
@@ -83,7 +76,7 @@ fun AuroraMaterialTheme(content: @Composable () -> Unit) {
         colorScheme = toolboxColors,
         typography = toolboxTypography,
         shapes = toolboxShapes,
-        content = content
+        content = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Pearl) { content() } }
     )
 }
 
