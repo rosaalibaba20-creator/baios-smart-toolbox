@@ -128,6 +128,19 @@ internal fun AuroraGlassMenu(
                             focusedContainerColor=Color.Black.copy(alpha=.13f),
                             unfocusedContainerColor=Color.Black.copy(alpha=.13f)),
                         shape=RoundedCornerShape(21.dp), modifier=Modifier.fillMaxWidth().testTag("aurora-search"))
+                    // Night control stays above the destinations: below the full
+                    // list it fell off screen and taps never reached the switch.
+                    Row(Modifier.fillMaxWidth().heightIn(min=52.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                        .clickable(role=Role.Switch) { onNightChange(!night) }
+                        .padding(horizontal=8.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
+                        AuroraLineIcon("moon",AuroraGold)
+                        Text("نمای شب همه صفحه‌ها",color=AuroraText,fontSize=14.sp,modifier=Modifier.weight(1f))
+                        Switch(checked=night,onCheckedChange=onNightChange,
+                            modifier=Modifier.testTag("aurora-night"),
+                            colors=SwitchDefaults.colors(checkedThumbColor=AuroraInk,checkedTrackColor=AuroraLime))
+                    }
                     if (shown.isEmpty()) Text("مقصدی پیدا نشد",color=AuroraMuted,modifier=Modifier.padding(12.dp))
                     shown.groupBy { it.section }.forEach { (section, group) ->
                         Text(section,color=AuroraMuted,fontSize=12.sp,
@@ -149,14 +162,6 @@ internal fun AuroraGlassMenu(
                                 if(active) Box(Modifier.size(8.dp).clip(CircleShape).background(AuroraLime))
                             }
                         }
-                    }
-                    Row(Modifier.fillMaxWidth().heightIn(min=52.dp).padding(horizontal=8.dp),
-                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(11.dp)) {
-                        AuroraLineIcon("moon",AuroraGold)
-                        Text("نمای شب همه صفحه‌ها",color=AuroraText,fontSize=14.sp,modifier=Modifier.weight(1f))
-                        Switch(checked=night,onCheckedChange=onNightChange,
-                            modifier=Modifier.testTag("aurora-night"),
-                            colors=SwitchDefaults.colors(checkedThumbColor=AuroraInk,checkedTrackColor=AuroraLime))
                     }
                     Box(Modifier.fillMaxWidth().size(1.dp).background(Color.White.copy(alpha=.18f)))
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
