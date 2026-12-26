@@ -203,30 +203,30 @@ class LifeOrbitScreensScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<LifeOrbitActivity>()
 
     @Test fun tilesLayer2CalendarModules() {
-        compose.waitForIdle(); Thread.sleep(1200)
+        Thread.sleep(1200)
         capturePageShot("life-orbit-orbit")
         runCatching {
             compose.onNodeWithText("کاشی‌ها").performClick()
-            compose.waitForIdle(); Thread.sleep(700)
+            Thread.sleep(700)
             capturePageShot("life-orbit-tiles-top")
             compose.onRoot().performTouchInput { swipeUp() }
-            compose.waitForIdle(); Thread.sleep(600)
+            Thread.sleep(600)
             capturePageShot("life-orbit-tiles-bottom")
         }
         runCatching {
             compose.onNodeWithText("تقویم").performClick()
-            compose.waitForIdle(); Thread.sleep(700)
+            Thread.sleep(700)
             capturePageShot("life-orbit-calendar-top")
             compose.onRoot().performTouchInput { swipeUp() }
-            compose.waitForIdle(); Thread.sleep(600)
+            Thread.sleep(600)
             capturePageShot("life-orbit-calendar-bottom-form")
         }
         runCatching {
             compose.onNodeWithText("ماژول‌ها").performClick()
-            compose.waitForIdle(); Thread.sleep(700)
+            Thread.sleep(700)
             capturePageShot("life-orbit-modules-top")
             compose.onRoot().performTouchInput { swipeUp() }
-            compose.waitForIdle(); Thread.sleep(600)
+            Thread.sleep(600)
             capturePageShot("life-orbit-modules-bottom")
         }
     }
