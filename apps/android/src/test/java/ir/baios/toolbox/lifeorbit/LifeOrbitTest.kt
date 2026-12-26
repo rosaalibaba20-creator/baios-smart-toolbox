@@ -42,9 +42,10 @@ class LifeOrbitTest {
     }
 
     @Test
-    fun subcategoryPaletteMatchesPreviousTilesAndOrbit() {
-        assertEquals(0xFFF6F1E7L to 0xFFEFE6D4L, subcategoryPaletteHex(fromOrbit = false))
-        assertEquals(0xFF07332FL to 0xFF0A2422L, subcategoryPaletteHex(fromOrbit = true))
+    fun subcategoryPaletteMatchesAuroraGlassTilesAndOrbit() {
+        // Orbit, tiles and layer two share one Aurora Glass palette.
+        assertEquals(0xFF392832L to 0xFF211923L, subcategoryPaletteHex(fromOrbit = false))
+        assertEquals(0xFF392832L to 0xFF211923L, subcategoryPaletteHex(fromOrbit = true))
     }
 
     @Test

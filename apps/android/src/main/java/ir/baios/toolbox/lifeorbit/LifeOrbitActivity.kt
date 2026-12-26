@@ -4,6 +4,9 @@ import ir.baios.toolbox.ui.AuroraPalette
 
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
+import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.nava.navaInset
+import ir.baios.toolbox.nava.navaRaised
 
 import android.Manifest
 import android.content.Intent
@@ -120,17 +123,14 @@ import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val OrbitBg = AuroraPalette.Ink
-private val OrbitDeep = AuroraPalette.ReadingPanel
 private val OrbitCard = AuroraPalette.ReadingPanel
 private val OrbitTeal = AuroraPalette.ReadingRaised
-private val OrbitGold = Color(0xFFD9A441)
-private val DeepGreen = Color(0xFF07332F)
+private val OrbitGold = AuroraPalette.Gold
 private val OrbitSoft = AuroraPalette.Text
 
-/** Previous «دنیای زندگی من» container colours: cream from tiles, deep green from orbit. */
+/** Aurora Glass container colours, shared by orbit, tiles and layer two. */
 internal fun subcategoryPaletteHex(fromOrbit: Boolean): Pair<Long, Long> =
-    if (fromOrbit) 0xFF07332F to 0xFF0A2422 else 0xFFF6F1E7 to 0xFFEFE6D4
+    0xFF392832 to 0xFF211923
 
 private enum class OrbitPage { HOME, MODULES, CALENDAR }
 
@@ -243,7 +243,7 @@ private fun LifeOrbitScreen(
                 ) { Text("🎙️", fontSize = 24.sp) }
                 Spacer(Modifier.width(8.dp))
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape)
+                    Modifier.size(48.dp).navaGlass(cornerDp = 999, alpha = 0.62f)
                         .semantics { contentDescription = "تنظیمات"; role = Role.Button }
                         .clickable { onOpenRoute(LifeRoute.MODULES, room) },
                     contentAlignment = Alignment.Center
@@ -272,7 +272,7 @@ private fun LifeOrbitScreen(
             }
             notice?.let {
                 Text(
-                    it, fontSize = 12.sp, color = Color(0xFFFFDF8A),
+                    it, fontSize = 12.sp, color = AuroraPalette.PaleLime,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }
@@ -296,7 +296,9 @@ private fun LifeOrbitScreen(
 
             // Bottom bar exactly as on rosa's phone: خانه، دستیار، برنامه، تقویم، ماژول‌ها.
             Row(
-                Modifier.fillMaxWidth().background(OrbitDeep)
+                Modifier.fillMaxWidth()
+                    .background(AuroraPalette.Panel.copy(alpha = 0.86f))
+                    .border(1.dp, AuroraPalette.Rim)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -319,9 +321,12 @@ private fun LifeOrbitScreen(
 @Composable
 private fun RoomToggleChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(48.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Nava.PrimaryContainer else Color.Transparent)
-            .border(1.dp, if (selected) Color.Transparent else OrbitSoft, RoundedCornerShape(16.dp))
+        modifier.height(48.dp)
+            .then(
+                if (selected) Modifier.clip(RoundedCornerShape(16.dp))
+                    .background(Nava.PrimaryContainer)
+                else Modifier.navaGlass(cornerDp = 16, alpha = 0.55f)
+            )
             .semantics {
                 contentDescription = label; role = Role.Tab; this.selected = selected
             }
@@ -384,8 +389,20 @@ private fun OrbitIconImage(iconName: String, description: String, modifier: Modi
 @Composable
 private fun GoldMic(size: Int, listening: Boolean = false) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(DeepGreen)
-            .border(if (listening) 4.dp else 2.dp, OrbitGold, CircleShape),
+        Modifier.size(size.dp).clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        AuroraPalette.Raised.copy(alpha = 0.92f),
+                        AuroraPalette.Lowest.copy(alpha = 0.94f)
+                    )
+                )
+            )
+            .border(
+                if (listening) 4.dp else 2.dp,
+                if (listening) AuroraPalette.Lime else OrbitGold,
+                CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size((size * 0.45f).dp)) {
@@ -557,39 +574,31 @@ private fun OrbitHome(
                 onOpenRoute = { route -> onOpenRoute(route, room) }
             )
         } else {
-            // «دنیای زندگی من» exactly as rosa designed it: cream tiles /
-            // deep-green orbit, her own icons, golden mic in the heart.
+            // «دنیای زندگی من» in Aurora Glass, like every other page:
+            // translucent plum panel over the sunset backdrop, bright rim,
+            // rosa's own icons and the golden mic in the heart.
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0xFFF6F1E7).copy(alpha = 1f - shift)
-                                    .compositeOver(DeepGreen),
-                                Color(0xFFEFE6D4).copy(alpha = 1f - shift)
-                                    .compositeOver(Color(0xFF0A2422))
-                            )
-                        )
-                    ).padding(16.dp),
+                Modifier.fillMaxWidth()
+                    .navaGlass(cornerDp = 28, alpha = 0.50f + 0.14f * shift)
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     "دنیای زندگی من", fontSize = 26.sp, fontWeight = FontWeight.Bold,
-                    color = if (shift > 0.5f) Color.White else DeepGreen
+                    color = AuroraPalette.Text
                 )
                 Text(
                     "۱۰ حوزه، یک خانه",
-                    color = if (shift > 0.5f) Color(0xFFCFE8DF) else Color(0xFF5A6B66)
+                    color = AuroraPalette.Muted
                 )
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                        .background(Color(0xFF123B37)).padding(4.dp)
+                    Modifier.fillMaxWidth().navaInset(cornerDp = 50).padding(4.dp)
                 ) {
                     listOf(false to "کاشی‌ها", true to "منظومه").forEach { (value, label) ->
                         Box(
                             Modifier.weight(1f).clip(RoundedCornerShape(50))
                                 .background(
-                                    if (orbit == value) Color(0xFFB9F2DF)
+                                    if (orbit == value) AuroraPalette.Lime
                                     else Color.Transparent
                                 )
                                 .semantics {
@@ -602,15 +611,15 @@ private fun OrbitHome(
                         ) {
                             Text(
                                 label, fontWeight = FontWeight.Bold,
-                                color = if (orbit == value) DeepGreen else Color.White
+                                color = if (orbit == value) AuroraPalette.OnLime
+                                else AuroraPalette.Text
                             )
                         }
                     }
                 }
                 if (listening) {
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFF123B37)).padding(12.dp),
+                        Modifier.fillMaxWidth().navaInset(cornerDp = 18).padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -641,7 +650,7 @@ private fun OrbitHome(
                     Text(
                         (if (listening) "🔴 " else "") + status,
                         fontSize = 13.sp,
-                        color = if (shift > 0.5f) Color(0xFFFFDF8A) else DeepGreen
+                        color = AuroraPalette.PaleLime
                     )
                 }
             }
@@ -654,7 +663,7 @@ private fun OrbitHome(
                     color = Color.White, modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "همه ماژول‌ها", fontSize = 13.sp, color = Color(0xFFFFDF8A),
+                    "همه ماژول‌ها", fontSize = 13.sp, color = AuroraPalette.PaleLime,
                     modifier = Modifier.clickable { onOpenModules() }
                 )
             }
@@ -671,7 +680,7 @@ private fun OrbitHome(
                     rowItems.forEach { (emoji, label, route) ->
                         Column(
                             Modifier.weight(1f).height(104.dp)
-                                .clip(RoundedCornerShape(24.dp)).background(OrbitCard)
+                                .navaRaised(cornerDp = 24)
                                 .semantics { contentDescription = label; role = Role.Button }
                                 .clickable { onOpenRoute(route, room) }
                                 .padding(12.dp),
@@ -711,10 +720,29 @@ private fun OrbitView(
                 }
             }
     ) {
+        // Glass orbit disc and luminous rings, as on the other Aurora pages.
+        Box(
+            Modifier.size(330.dp).align(Alignment.Center)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            AuroraPalette.Raised.copy(alpha = 0.34f),
+                            AuroraPalette.Lowest.copy(alpha = 0.18f)
+                        )
+                    )
+                )
+                .border(1.dp, AuroraPalette.Rim, CircleShape)
+        )
         listOf(300, 220).forEach { size ->
             Box(
                 Modifier.size(size.dp).align(Alignment.Center)
-                    .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                    .border(
+                        1.dp,
+                        if (size == 300) OrbitGold.copy(alpha = 0.38f)
+                        else AuroraPalette.Lime.copy(alpha = 0.30f),
+                        CircleShape
+                    )
             )
         }
         LifeOrbitCatalog.domains.forEachIndexed { index, domain ->
@@ -730,9 +758,19 @@ private fun OrbitView(
             ) {
                 Box(
                     Modifier.size(if (highlighted) 84.dp else 56.dp)
-                        .clip(CircleShape).background(Color(domain.colorHex))
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(domain.colorHex).copy(alpha = 0.55f),
+                                    AuroraPalette.Panel.copy(alpha = 0.72f)
+                                )
+                            )
+                        )
                         .border(
-                            if (highlighted) 3.dp else 0.dp, OrbitGold, CircleShape
+                            if (highlighted) 3.dp else 1.dp,
+                            if (highlighted) AuroraPalette.Lime else AuroraPalette.Rim,
+                            CircleShape
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -768,10 +806,8 @@ private fun TilesView(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.verticalGradient(listOf(Color(0xFF0B4A42), DeepGreen))
-                )
+            Modifier.fillMaxWidth().navaGlass(cornerDp = 24, alpha = 0.62f)
+                .border(1.dp, OrbitGold.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
                 .semantics { contentDescription = "دستیار هوشمند"; role = Role.Button }
                 .clickable { onVoice() }.padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -783,7 +819,7 @@ private fun TilesView(
             )
             Text(
                 "قلب برنامه؛ برای شروع، میکروفون را بزنید و صحبت کنید",
-                color = Color(0xFFCFE8DF), textAlign = TextAlign.Center
+                color = AuroraPalette.Muted, textAlign = TextAlign.Center
             )
         }
         LifeOrbitCatalog.domains.chunked(2).forEach { rowItems ->
@@ -791,11 +827,20 @@ private fun TilesView(
                 rowItems.forEach { domain ->
                     Column(
                         Modifier.weight(1f).height(TILE_HEIGHT_DP.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color(domain.colorHex))
+                            .navaGlass(cornerDp = 24, alpha = 0.58f)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(domain.colorHex).copy(alpha = 0.42f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
                             .border(
-                                if (domain.id == highlightDomain) 3.dp else 0.dp,
-                                OrbitGold, RoundedCornerShape(24.dp)
+                                if (domain.id == highlightDomain) 3.dp else 1.dp,
+                                if (domain.id == highlightDomain) AuroraPalette.Lime
+                                else AuroraPalette.Rim,
+                                RoundedCornerShape(24.dp)
                             )
                             .semantics {
                                 contentDescription = domain.fullTitleFa; role = Role.Button
@@ -838,18 +883,17 @@ private fun SubcategoryPage(
     var selected by remember(domain.id) {
         mutableStateOf<LifeOrbitCatalog.Subcategory?>(null)
     }
-    val palette = subcategoryPaletteHex(fromOrbit)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.verticalGradient(listOf(Color(palette.first), Color(palette.second)))
-            ).padding(16.dp),
+        Modifier.fillMaxWidth().navaGlass(cornerDp = 28, alpha = 0.58f)
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            Modifier.fillMaxWidth().navaGlass(cornerDp = 28, alpha = 0.62f)
                 .background(
-                    Brush.verticalGradient(listOf(Color(domain.colorHex), DeepGreen))
+                    Brush.verticalGradient(
+                        listOf(Color(domain.colorHex).copy(alpha = 0.40f), Color.Transparent)
+                    )
                 ).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -873,7 +917,7 @@ private fun SubcategoryPage(
                         domain.fullTitleFa, color = Color.White, fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text("۱۰ زیرمجموعه؛ روی هر کدام بزنید", color = Color(0xFFCFE8DF))
+                    Text("۱۰ زیرمجموعه؛ روی هر کدام بزنید", color = AuroraPalette.Muted)
                 }
             }
         }
@@ -883,10 +927,15 @@ private fun SubcategoryPage(
                     val soon = sub.status == LifeOrbitCatalog.SubStatus.SOON
                     Column(
                         Modifier.weight(1f).height(TILE_HEIGHT_DP.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .navaGlass(cornerDp = 24, alpha = if (soon) 0.42f else 0.58f)
                             .background(
-                                if (soon) Color(domain.colorHex).copy(alpha = 0.55f)
-                                else Color(domain.colorHex)
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(domain.colorHex)
+                                            .copy(alpha = if (soon) 0.20f else 0.40f),
+                                        Color.Transparent
+                                    )
+                                )
                             )
                             .semantics {
                                 contentDescription = sub.titleFa; role = Role.Button
@@ -899,7 +948,8 @@ private fun SubcategoryPage(
                         Box(
                             Modifier.size(64.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFFF6F1E7))
+                                .background(AuroraPalette.Text.copy(alpha = 0.92f))
+                                .border(1.dp, AuroraPalette.Rim, RoundedCornerShape(16.dp))
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -925,7 +975,7 @@ private fun SubcategoryPage(
                             Text(
                                 sub.status.labelFa, fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (soon) Color.White else DeepGreen
+                                color = if (soon) Color.White else AuroraPalette.OnLime
                             )
                         }
                     }
@@ -964,12 +1014,6 @@ private fun SubcategoryPage(
     }
 }
 
-private fun Color.compositeOver(background: Color): Color = Color(
-    red = red * alpha + background.red * (1 - alpha),
-    green = green * alpha + background.green * (1 - alpha),
-    blue = blue * alpha + background.blue * (1 - alpha), alpha = 1f
-)
-
 @Composable
 private fun NightlyReportCard(context: android.content.Context, room: AppRoom) {
     val lines = remember(room) {
@@ -991,23 +1035,18 @@ private fun NightlyReportCard(context: android.content.Context, room: AppRoom) {
         }
         NightlyReport.build(doneToday, openToday, overdue, tomorrow, annualSoon)
     }
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = Color(0xFF3B82F6),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            Modifier.padding(18.dp),
+    Column(
+        Modifier.fillMaxWidth().navaGlass(cornerDp = 28, alpha = 0.62f)
+            .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 "گزارش شبانه", fontSize = 19.sp,
-                fontWeight = FontWeight.Bold, color = Color.White
+                fontWeight = FontWeight.Bold, color = OrbitGold
             )
             lines.forEach { line ->
-                Text(line, fontSize = 14.sp, color = Color.White, lineHeight = 24.sp)
+                Text(line, fontSize = 14.sp, color = AuroraPalette.Text, lineHeight = 24.sp)
             }
-        }
     }
 }
 
@@ -1031,7 +1070,7 @@ private fun OrbitModules(onOpenRoute: (LifeRoute) -> Unit) {
             ) {
                 Text(
                     "ماژول‌های زندگی", fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold, color = Color(0xFFFFDF8A)
+                    fontWeight = FontWeight.Bold, color = AuroraPalette.PaleLime
                 )
                 Text(
                     "هر ماژول یک کار مشخص در زندگی‌تان انجام می‌دهد؛ روشن‌ها آماده استفاده‌اند.",
@@ -1049,8 +1088,15 @@ private fun OrbitModules(onOpenRoute: (LifeRoute) -> Unit) {
                 rowItems.forEach { module ->
                     Column(
                         Modifier.weight(1f).height(168.dp)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(Color(module.colorHex))
+                            .navaGlass(cornerDp = 26, alpha = 0.58f)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(module.colorHex).copy(alpha = 0.38f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
                             .semantics {
                                 contentDescription = module.titleFa; role = Role.Button
                             }
@@ -1068,7 +1114,7 @@ private fun OrbitModules(onOpenRoute: (LifeRoute) -> Unit) {
                             Text(module.emoji, fontSize = 32.sp)
                             Surface(
                                 shape = RoundedCornerShape(99.dp),
-                                color = Color(0xFFFFDF8A)
+                                color = AuroraPalette.PaleLime
                             ) {
                                 Text(
                                     if (module.active) "فعال" else "به‌زودی",
@@ -1097,7 +1143,7 @@ private fun OrbitModules(onOpenRoute: (LifeRoute) -> Unit) {
 
 @Composable
 private fun CountChip(label: String) {
-    Surface(shape = RoundedCornerShape(99.dp), color = Color(0xFFFFDF8A)) {
+    Surface(shape = RoundedCornerShape(99.dp), color = AuroraPalette.PaleLime) {
         Text(
             label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             color = Color(0xFF713F12),
@@ -1242,7 +1288,7 @@ private fun OrbitCalendar(
         unfocusedTextColor = Color.White,
         focusedBorderColor = OrbitGold,
         unfocusedBorderColor = OrbitSoft,
-        focusedLabelColor = Color(0xFFFFDF8A),
+        focusedLabelColor = AuroraPalette.PaleLime,
         unfocusedLabelColor = OrbitSoft
     )
 
@@ -1292,9 +1338,9 @@ private fun OrbitCalendar(
                 ) {
                     Text(
                         "اوقات شرعی ${city.nameFa}", fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold, color = Color(0xFFFFDF8A)
+                        fontWeight = FontWeight.Bold, color = AuroraPalette.PaleLime
                     )
-                    Text("انتخاب شهر", fontSize = 13.sp, color = Color(0xFFCFFAFE))
+                    Text("انتخاب شهر", fontSize = 13.sp, color = AuroraPalette.Muted)
                 }
                 Row(
                     Modifier.fillMaxWidth(),
@@ -1324,7 +1370,7 @@ private fun OrbitCalendar(
                         rowItems.forEach { (label, time) ->
                             Row(
                                 Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                                    .background(Color(0xFF155E75))
+                                    .navaInset(cornerDp = 18)
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -1332,7 +1378,7 @@ private fun OrbitCalendar(
                                 Text(label, fontSize = 14.sp, color = Color.White)
                                 Text(
                                     time, fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold, color = Color(0xFFFFDF8A)
+                                    fontWeight = FontWeight.Bold, color = AuroraPalette.PaleLime
                                 )
                             }
                         }
@@ -1340,7 +1386,7 @@ private fun OrbitCalendar(
                 }
                 Text(
                     "محاسبه آفلاین روی گوشی با روش تهران است و ممکن است چند دقیقه با جدول رسمی تفاوت داشته باشد.",
-                    fontSize = 12.sp, color = Color(0xFFCFFAFE), lineHeight = 20.sp
+                    fontSize = 12.sp, color = AuroraPalette.Muted, lineHeight = 20.sp
                 )
             }
         }
@@ -1348,7 +1394,7 @@ private fun OrbitCalendar(
         // یادآورهای تقویمی سالانه
         Text(
             "یادآورهای تقویمی سالانه", fontSize = 18.sp,
-            fontWeight = FontWeight.Bold, color = Color(0xFFC7D2FE)
+            fontWeight = FontWeight.Bold, color = OrbitGold
         )
         Text(
             "روز تولد، سالگرد ازدواج یا هر مناسبت سالانه را ثبت کن؛ هر سال در همین تاریخ شمسی یادآوری می‌شود. اعلان در روز مقرر هنگام باز کردن برنامه می‌آید.",
@@ -1429,7 +1475,7 @@ private fun OrbitCalendar(
                 }
         }
         feedback?.let {
-            Text(it, fontSize = 13.sp, color = Color(0xFFFFDF8A))
+            Text(it, fontSize = 13.sp, color = AuroraPalette.PaleLime)
         }
         Button(
             onClick = {
@@ -1470,8 +1516,12 @@ private fun OrbitCalendar(
 @Composable
 private fun CityChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(48.dp).clip(RoundedCornerShape(99.dp))
-            .background(if (selected) Color(0xFFCFFAFE) else Color(0xFF1E3A8A))
+        modifier.height(48.dp)
+            .then(
+                if (selected) Modifier.clip(RoundedCornerShape(99.dp))
+                    .background(AuroraPalette.Lime)
+                else Modifier.navaGlass(cornerDp = 99, alpha = 0.55f)
+            )
             .semantics {
                 contentDescription = label; role = Role.Tab; this.selected = selected
             }
@@ -1482,7 +1532,7 @@ private fun CityChip(label: String, selected: Boolean, modifier: Modifier, onCli
         Text(
             label, fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color(0xFF155E75) else Color.White,
+            color = if (selected) AuroraPalette.OnLime else AuroraPalette.Text,
             textAlign = TextAlign.Center
         )
     }
