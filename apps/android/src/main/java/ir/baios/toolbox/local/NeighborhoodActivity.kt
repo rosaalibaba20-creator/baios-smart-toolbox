@@ -1,5 +1,7 @@
 package ir.baios.toolbox.local
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.content.Intent
@@ -47,11 +49,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val EmeraldBg = Color(0xFF1A1015)
-private val EmeraldCard = Color(0xE6271D21)
-private val EmeraldDeep = Color(0xCC150B10)
-private val GoldAccent = Color(0xFFB8E933)
-private val SoftText = Color(0xFFF1DDE4)
+private val EmeraldBg = AuroraPalette.Ink
+private val EmeraldCard = AuroraPalette.ReadingPanel
+private val EmeraldDeep = AuroraPalette.Inset
+private val GoldAccent = AuroraPalette.Lime
+private val SoftText = AuroraPalette.Text
 
 class NeighborhoodActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -1,5 +1,7 @@
 package ir.baios.toolbox.reviews
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -47,11 +49,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val RevBg = Color(0xFF1A1015)
-private val RevCard = Color(0xE6271D21)
-private val RevDeep = Color(0xCC150B10)
-private val RevGold = Color(0xFFB8E933)
-private val RevSoftText = Color(0xFFF1DDE4)
+private val RevBg = AuroraPalette.Ink
+private val RevCard = AuroraPalette.ReadingPanel
+private val RevDeep = AuroraPalette.Inset
+private val RevGold = AuroraPalette.Lime
+private val RevSoftText = AuroraPalette.Text
 private val RevWarn = Color(0xFFFFD180)
 
 class ShopReviewsActivity : ComponentActivity() {

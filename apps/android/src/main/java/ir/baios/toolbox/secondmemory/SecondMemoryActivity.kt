@@ -1,5 +1,7 @@
 package ir.baios.toolbox.secondmemory
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -62,11 +64,11 @@ import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
 import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
 import ir.baios.toolbox.rooms.RoomState
 
-private val SmBg = Color(0xFF1A1015)
-private val SmCard = Color(0xE6271D21)
-private val SmDeep = Color(0xCC150B10)
-private val SmGold = Color(0xFFB8E933)
-private val SmSoftText = Color(0xFFF1DDE4)
+private val SmBg = AuroraPalette.Ink
+private val SmCard = AuroraPalette.ReadingPanel
+private val SmDeep = AuroraPalette.Inset
+private val SmGold = AuroraPalette.Lime
+private val SmSoftText = AuroraPalette.Text
 
 /**
  * Room-isolated second memory («حافظه دوم») screen.

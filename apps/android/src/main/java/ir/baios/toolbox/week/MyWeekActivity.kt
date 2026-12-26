@@ -1,5 +1,7 @@
 package ir.baios.toolbox.week
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -46,11 +48,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val WeekBg = Color(0xFF1A1015)
-private val WeekCard = Color(0xE6271D21)
-private val WeekDeep = Color(0xCC150B10)
-private val WeekGold = Color(0xFFB8E933)
-private val WeekSoftText = Color(0xFFF1DDE4)
+private val WeekBg = AuroraPalette.Ink
+private val WeekCard = AuroraPalette.ReadingPanel
+private val WeekDeep = AuroraPalette.Inset
+private val WeekGold = AuroraPalette.Lime
+private val WeekSoftText = AuroraPalette.Text
 private val WeekWarn = Color(0xFFFFD180)
 
 class MyWeekActivity : ComponentActivity() {

@@ -1,5 +1,7 @@
 package ir.baios.toolbox.slots
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -42,11 +44,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SlotBg = Color(0xFF1A1015)
-private val SlotCard = Color(0xE6271D21)
-private val SlotDeep = Color(0xCC150B10)
-private val SlotGold = Color(0xFFB8E933)
-private val SlotSoftText = Color(0xFFF1DDE4)
+private val SlotBg = AuroraPalette.Ink
+private val SlotCard = AuroraPalette.ReadingPanel
+private val SlotDeep = AuroraPalette.Inset
+private val SlotGold = AuroraPalette.Lime
+private val SlotSoftText = AuroraPalette.Text
 private val SlotWarn = Color(0xFFFFD180)
 
 class OpenSlotsTodayActivity : ComponentActivity() {

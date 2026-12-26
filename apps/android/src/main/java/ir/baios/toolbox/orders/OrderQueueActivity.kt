@@ -1,5 +1,7 @@
 package ir.baios.toolbox.orders
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -48,13 +50,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val OrdBg = Color(0xFF1A1015)
-private val OrdCard = Color(0xE6271D21)
-private val OrdDeep = Color(0xCC150B10)
-private val OrdGold = Color(0xFFB8E933)
-private val OrdSoftText = Color(0xFFF1DDE4)
+private val OrdBg = AuroraPalette.Ink
+private val OrdCard = AuroraPalette.ReadingPanel
+private val OrdDeep = AuroraPalette.Inset
+private val OrdGold = AuroraPalette.Lime
+private val OrdSoftText = AuroraPalette.Text
 private val OrdPreparing = Color(0xFFFFD180)
-private val OrdReady = Color(0xFFE5FFA4)
+private val OrdReady = AuroraPalette.PaleLime
 private val OrdDelivered = Color(0xFFB3C7BF)
 
 /**

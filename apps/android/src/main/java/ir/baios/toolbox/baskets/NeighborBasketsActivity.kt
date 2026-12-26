@@ -1,5 +1,7 @@
 package ir.baios.toolbox.baskets
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -43,11 +45,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val BaskBg = Color(0xFF1A1015)
-private val BaskCard = Color(0xE6271D21)
-private val BaskDeep = Color(0xCC150B10)
-private val BaskGold = Color(0xFFB8E933)
-private val BaskSoftText = Color(0xFFF1DDE4)
+private val BaskBg = AuroraPalette.Ink
+private val BaskCard = AuroraPalette.ReadingPanel
+private val BaskDeep = AuroraPalette.Inset
+private val BaskGold = AuroraPalette.Lime
+private val BaskSoftText = AuroraPalette.Text
 private val BaskWarn = Color(0xFFFFD180)
 
 class NeighborBasketsActivity : ComponentActivity() {

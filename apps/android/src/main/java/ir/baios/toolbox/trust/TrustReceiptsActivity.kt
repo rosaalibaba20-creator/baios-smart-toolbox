@@ -1,5 +1,7 @@
 package ir.baios.toolbox.trust
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.content.Intent
@@ -42,11 +44,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val TrustBg = Color(0xFF1A1015)
-private val TrustCard = Color(0xE6271D21)
-private val TrustDeep = Color(0xCC150B10)
-private val TrustGold = Color(0xFFB8E933)
-private val TrustSoftText = Color(0xFFF1DDE4)
+private val TrustBg = AuroraPalette.Ink
+private val TrustCard = AuroraPalette.ReadingPanel
+private val TrustDeep = AuroraPalette.Inset
+private val TrustGold = AuroraPalette.Lime
+private val TrustSoftText = AuroraPalette.Text
 
 class TrustReceiptsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

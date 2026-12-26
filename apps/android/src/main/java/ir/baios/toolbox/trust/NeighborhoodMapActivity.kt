@@ -1,5 +1,7 @@
 package ir.baios.toolbox.trust
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.content.Intent
@@ -57,11 +59,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val MapBg = Color(0xFF1A1015)
-private val MapCard = Color(0xE6271D21)
-private val MapDeep = Color(0xCC150B10)
-private val MapGold = Color(0xFFB8E933)
-private val MapSoftText = Color(0xFFF1DDE4)
+private val MapBg = AuroraPalette.Ink
+private val MapCard = AuroraPalette.ReadingPanel
+private val MapDeep = AuroraPalette.Inset
+private val MapGold = AuroraPalette.Lime
+private val MapSoftText = AuroraPalette.Text
 private val MapPark = Color(0xFF1C6B4D)
 private val MapStreet = Color(0xFF285F4D)
 

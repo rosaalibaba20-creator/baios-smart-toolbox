@@ -1,5 +1,7 @@
 package ir.baios.toolbox.reminders
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -63,12 +65,12 @@ import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
 import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
 import ir.baios.toolbox.rooms.RoomState
 
-private val RemBg = Color(0xFF1A1015)
-private val RemCard = Color(0xE6271D21)
-private val RemDeep = Color(0xCC150B10)
-private val RemGold = Color(0xFFB8E933)
-private val RemSoftText = Color(0xFFF1DDE4)
-private val RemDone = Color(0xFFE5FFA4)
+private val RemBg = AuroraPalette.Ink
+private val RemCard = AuroraPalette.ReadingPanel
+private val RemDeep = AuroraPalette.Inset
+private val RemGold = AuroraPalette.Lime
+private val RemSoftText = AuroraPalette.Text
+private val RemDone = AuroraPalette.PaleLime
 
 /** Glass shell: business reminders keep the original toolbox purple glass; life reminders use plum glass with lime. */
 internal fun reminderPaletteHex(business: Boolean): List<Long> =
