@@ -185,7 +185,7 @@ class MainScreensScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithTag("catalog-grid").performScrollToNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput(query)
-        compose.waitForIdle(); Thread.sleep(500)
+        compose.waitForIdle(); Thread.sleep(1500)
         compose.onNode(hasText(query) and hasClickAction() and !hasSetTextAction()).performClick()
         compose.waitForIdle(); Thread.sleep(800)
         capturePageShot("$name-top")
