@@ -1,5 +1,6 @@
 package ir.baios.toolbox.modules
 
+import ir.baios.toolbox.AppVersion
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -113,6 +114,12 @@ class ModulesActivity : ComponentActivity() {
                     Text("بازگشت", color = Gold)
                 }
             }
+            Text(
+                AppVersion.label(this@ModulesActivity),
+                color = Gold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
             Text(
                 "خودت انتخاب می‌کنی کدام بخش فعال باشد. هیچ بخشی از پیش روشن نیست " +
                     "و پیام فقط از بخشی می‌آید که خودت روشن کرده‌ای. " +
