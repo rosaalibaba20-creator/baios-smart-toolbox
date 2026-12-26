@@ -102,7 +102,8 @@ class AllPagesScreenshotTest {
             "cafe-menu" to CafeMenuActivity::class.java
         )
         for ((name, cls) in pages) {
-            ActivityScenario.launch<Activity>(cls).use {
+            @Suppress("UNCHECKED_CAST")
+            ActivityScenario.launch(cls as Class<Activity>).use {
                 Thread.sleep(1400)
                 capturePageShot("$name-top")
                 swipeUpScreen(); Thread.sleep(700)
