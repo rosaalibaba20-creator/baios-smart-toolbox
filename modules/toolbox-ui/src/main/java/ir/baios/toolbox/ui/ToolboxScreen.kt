@@ -174,12 +174,10 @@ fun ToolboxApp(initialToolId: String? = null, onClose: (() -> Unit)? = null) {
     }
 
     BackHandler(enabled = selection != null || onClose != null) { if (selection != null) selection = null else onClose?.invoke() }
-    Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color(0xFF211634), Ink, Color(0xFF110D1D)))
-            )
-        ) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Warm dusk bokeh behind the toolbox glass (batch three).
+            ToolboxBackdrop()
             AnimatedContent(
                 targetState = selection,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -282,10 +280,14 @@ private fun CatalogScreen(
                     } else null,
                     shape = RoundedCornerShape(20.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Panel,
-                        unfocusedContainerColor = Panel,
-                        focusedBorderColor = Gold,
-                        unfocusedBorderColor = PanelRaised,
+                        // Recessed neumorphic search well inside the glass.
+                        focusedContainerColor = PanelLowest.copy(alpha = 0.72f),
+                        unfocusedContainerColor = PanelLowest.copy(alpha = 0.72f),
+                        focusedTextColor = Pearl,
+                        unfocusedTextColor = Pearl,
+                        focusedBorderColor = Lime,
+                        unfocusedBorderColor = GlassBorder,
+                        cursorColor = Lime,
                         unfocusedPlaceholderColor = Muted
                     )
                 )
@@ -348,8 +350,8 @@ private fun BrandHeader(onClose: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
             modifier = Modifier.size(52.dp).clip(RoundedCornerShape(18.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF543974), Panel)))
-                .border(1.dp, Gold.copy(alpha = .35f), RoundedCornerShape(18.dp)),
+                .background(Brush.linearGradient(listOf(PanelRaised.copy(alpha = 0.75f), Panel.copy(alpha = 0.65f))))
+                .border(1.dp, GlassBorder, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(32.dp))
@@ -369,8 +371,8 @@ private fun ToolkitHero(count: Int, groupCount: Int, workbenchCount: Int) {
     val shape = RoundedCornerShape(28.dp)
     Row(
         modifier = Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF4C3266), Color(0xFF322242), Color(0xFF202C3D))))
-            .border(1.dp, Gold.copy(alpha = .30f), shape).padding(18.dp),
+            .background(Brush.linearGradient(listOf(PanelRaised.copy(alpha = 0.72f), Panel.copy(alpha = 0.65f), PanelLowest.copy(alpha = 0.72f))))
+            .border(1.dp, GlassBorder, shape).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -408,8 +410,8 @@ private fun WorkbenchCard(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF281E3E)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .35f))
+        colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.65f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
     ) {
         Row(
             Modifier.fillMaxWidth().padding(14.dp),
@@ -478,8 +480,8 @@ private fun ToolCard(tool: ToolTile, favorite: Boolean, onOpen: () -> Unit, onFa
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        border = androidx.compose.foundation.BorderStroke(1.dp, PanelRaised)
+        colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.65f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder)
     ) {
         if (wide) {
             Row(
@@ -516,7 +518,7 @@ private fun EmptyState(page: CatalogPage, query: String) {
         page == CatalogPage.RECENT -> "ابزارهایی که باز می‌کنید، اینجا نمایش داده می‌شوند."
         else -> "هنوز ابزاری ثبت نشده است."
     }
-    Surface(shape = RoundedCornerShape(24.dp), color = Panel, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(24.dp), color = Panel.copy(alpha = 0.65f), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().padding(26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -532,13 +534,14 @@ private fun EmptyState(page: CatalogPage, query: String) {
 @Composable
 private fun ToolboxNavigation(page: CatalogPage, onPageChange: (CatalogPage) -> Unit) {
     val colors = NavigationBarItemDefaults.colors(
-        selectedIconColor = Gold,
+        // Phosphor lime marks only the active tab, with dark olive text.
+        selectedIconColor = OnLime,
         selectedTextColor = Gold,
-        indicatorColor = Color(0xFF473653),
+        indicatorColor = Lime,
         unselectedIconColor = Muted,
         unselectedTextColor = Muted
     )
-    NavigationBar(containerColor = Color(0xFF231B33)) {
+    NavigationBar(containerColor = Panel.copy(alpha = 0.75f)) {
         listOf(
             Triple(CatalogPage.ALL, "ابزارها", R.drawable.tb_ui_toolbox),
             Triple(CatalogPage.FAVORITES, "علاقه‌مندی‌ها", R.drawable.tb_ui_star),
@@ -579,8 +582,8 @@ private fun ToolScreen(
         if (workbench != null) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF281E3E),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .28f)),
+                color = Panel.copy(alpha = 0.65f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -604,7 +607,7 @@ private fun ToolScreen(
         ToolSymbol(tool, 72)
         Text(tool.entry.title, style = MaterialTheme.typography.headlineLarge)
         Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyLarge)
-        Surface(shape = RoundedCornerShape(18.dp), color = Panel, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(18.dp), color = Panel.copy(alpha = 0.65f), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("راهنمای استفاده", color = Gold, style = MaterialTheme.typography.labelLarge)
                 Text((tool.entry as? RichToolEntry)?.instructionsFa

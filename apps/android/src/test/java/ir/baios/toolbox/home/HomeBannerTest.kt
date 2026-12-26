@@ -13,20 +13,12 @@ class HomeBannerTest {
         assertEquals(0, nextBannerIndex(0, 0))
     }
 
-    @Test fun toolboxBottomPanelUsesOriginalPurple() {
-        assertEquals(
-            listOf(0xFF261D39L, 0xFF46385CL, 0xFF483566L, 0xFF543974L, 0xFF342648L),
-            bottomPanelPaletteHex(showTools = true)
-        )
-        // Life home uses rosa's «نوا» plum + lime shell; the business room
-        // keeps its approved navy/teal shell.
-        assertEquals(
-            listOf(0xFF271D21L, 0xFF444935L, 0xFFB8E933L, 0xFFE5FFA4L, 0xFFB8E933L),
-            bottomPanelPaletteHex(showTools = false)
-        )
-        assertEquals(
-            0xFF0F172AL,
-            bottomPanelPaletteHex(showTools = false, businessActive = true).first()
-        )
+    @Test fun bottomPanelUsesGlassShellOnEveryScreen() {
+        // Glass redesign batch three (2026-12-26): life home, business
+        // room and toolbox all use rosa's «نوا» plum + phosphor-lime shell.
+        val glass = listOf(0xFF271D21L, 0xFF444935L, 0xFFB8E933L, 0xFFE5FFA4L, 0xFFB8E933L)
+        assertEquals(glass, bottomPanelPaletteHex(showTools = true))
+        assertEquals(glass, bottomPanelPaletteHex(showTools = false))
+        assertEquals(glass, bottomPanelPaletteHex(showTools = false, businessActive = true))
     }
 }

@@ -108,16 +108,13 @@ internal fun nextBannerIndex(current: Int, count: Int): Int =
     if (count <= 0) 0 else (current + 1) % count
 
 /**
- * Bottom panel colours: original toolbox purple while tools are open, the
- * approved navy/teal shell in the business room, and rosa's «نوا» glass
- * shell (plum + lime) on the life home.
+ * Bottom panel colours: rosa's «نوا» glass shell (smoky plum + phosphor
+ * lime) on every screen — life home, business room and toolbox alike
+ * (glass redesign, batch three, 2026-12-26). The parameters stay so the
+ * call sites and their destinations are unchanged.
  */
 internal fun bottomPanelPaletteHex(showTools: Boolean, businessActive: Boolean = false): List<Long> =
-    when {
-        showTools -> listOf(0xFF261D39, 0xFF46385C, 0xFF483566, 0xFF543974, 0xFF342648)
-        businessActive -> listOf(0xFF0F172A, 0xFF334155, 0xFF0D9488, 0xFF14B8A6, 0xFF0F766E)
-        else -> listOf(0xFF271D21, 0xFF444935, 0xFFB8E933, 0xFFE5FFA4, 0xFFB8E933)
-    }
+    listOf(0xFF271D21, 0xFF444935, 0xFFB8E933, 0xFFE5FFA4, 0xFFB8E933)
 
 private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
 
@@ -187,16 +184,11 @@ class MainActivity : ComponentActivity() {
             val businessActive = !showTools && roomState.businessActivated &&
                 roomState.activeRoom == AppRoom.BUSINESS
             Box(
-                Modifier.fillMaxSize().background(
-                    when {
-                        businessActive -> Color(0xFF020617)
-                        showTools -> Color(0xFFF7F3EA)
-                        else -> Nava.Background
-                    }
-                )
+                Modifier.fillMaxSize().background(Nava.Background)
             ) {
-                // «نوا» warm dusk bokeh behind the life home glass.
-                if (!showTools && !businessActive) NavaBackdrop()
+                // «نوا» warm dusk bokeh behind the glass on every screen:
+                // life home, business room and toolbox (batch three).
+                NavaBackdrop()
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (showTools) {
@@ -276,7 +268,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             )
                         )
-                        .border(3.dp, if (businessActive || showTools) Color(0xFF020617) else Nava.Background, CircleShape)
+                        .border(3.dp, Nava.Background, CircleShape)
                         .semantics { contentDescription = "فرمان صوتی"; role = Role.Button }
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -313,9 +305,9 @@ class MainActivity : ComponentActivity() {
                                     showBusinessNotice = true
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E))
+                            colors = ButtonDefaults.buttonColors(containerColor = Nava.PrimaryContainer)
                         ) {
-                            Text("فعال‌سازی و ورود", color = Color.White)
+                            Text("فعال‌سازی و ورود", color = Nava.OnPrimaryContainer, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
@@ -339,7 +331,7 @@ class MainActivity : ComponentActivity() {
                                 ROOM_BUSINESS_ENTRY_MESSAGE,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFF17352A)
+                                color = Nava.OnSurface
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -362,9 +354,9 @@ class MainActivity : ComponentActivity() {
                                 updateRoomState(AppRoomOps.acknowledgeBusinessNotice(roomState, dontShowNoticeAgain))
                                 showBusinessNotice = false
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B3D2E))
+                            colors = ButtonDefaults.buttonColors(containerColor = Nava.PrimaryContainer)
                         ) {
-                            Text("متوجه شدم", color = Color.White)
+                            Text("متوجه شدم", color = Nava.OnPrimaryContainer, fontWeight = FontWeight.Bold)
                         }
                     }
                 )
@@ -425,21 +417,10 @@ private fun HomeScreen(
 
         // «دنیای زندگی من» restored: منظومه، دستیار صوتی، ماژول‌ها،
         // گزارش شبانه، تقویم و اوقات شرعی — nothing else removed.
-        val businessRoomOpen = roomState.businessActivated && roomState.activeRoom == AppRoom.BUSINESS
         Box(
             Modifier
                 .fillMaxWidth()
-                .then(
-                    if (businessRoomOpen) Modifier
-                        .shadow(12.dp, RoundedCornerShape(28.dp))
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF0B1466), Color(0xFF101E8F), Color(0xFF0E7490))
-                            )
-                        )
-                    else Modifier.navaGlass(28, alpha = 0.72f)
-                )
+                .navaGlass(28, alpha = 0.72f)
                 .semantics { contentDescription = "دنیای زندگی من"; role = Role.Button }
                 .clickable { open(LifeOrbitActivity::class.java) }
                 .padding(20.dp)
@@ -448,11 +429,11 @@ private fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     "🪐 دنیای زندگی من", fontSize = 21.sp, fontWeight = FontWeight.Bold,
-                    color = if (businessRoomOpen) Color.White else Nava.Primary
+                    color = Nava.Primary
                 )
                 Text(
                     "منظومه زندگی با دستیار صوتی در قلب آن؛ ۱۰ حوزه، ماژول‌ها، گزارش شبانه، تقویم و اوقات شرعی همدان",
-                    fontSize = 13.sp, color = if (businessRoomOpen) Color(0xFFCFFAFE) else Nava.OnSurface,
+                    fontSize = 13.sp, color = Nava.OnSurface,
                     lineHeight = 22.sp
                 )
             }
@@ -590,13 +571,7 @@ private fun RoomSwitcher(activeRoom: AppRoom, businessActive: Boolean, onSelect:
     Row(
         Modifier
             .fillMaxWidth()
-            .then(
-                if (businessActive) Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .shadow(4.dp, RoundedCornerShape(18.dp))
-                    .background(Color.White)
-                else Modifier.navaGlass(18)
-            )
+            .navaGlass(18)
             .padding(4.dp)
             .testTag("room-switcher"),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -609,11 +584,7 @@ private fun RoomSwitcher(activeRoom: AppRoom, businessActive: Boolean, onSelect:
                     .height(48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
-                        when {
-                            !selected -> Color.Transparent
-                            businessActive -> Color(0xFF0D9488)
-                            else -> Nava.PrimaryContainer
-                        }
+                        if (selected) Nava.PrimaryContainer else Color.Transparent
                     )
                     .semantics {
                         contentDescription = room.titleFa
@@ -628,12 +599,7 @@ private fun RoomSwitcher(activeRoom: AppRoom, businessActive: Boolean, onSelect:
                     room.titleFa,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = when {
-                        selected && businessActive -> Color.White
-                        selected -> Nava.OnPrimaryContainer
-                        businessActive -> Color(0xFF17352A)
-                        else -> Nava.OnSurface
-                    },
+                    color = if (selected) Nava.OnPrimaryContainer else Nava.OnSurface,
                     textAlign = TextAlign.Center
                 )
             }
@@ -652,33 +618,28 @@ private fun BusinessRoomContent(
     onOpenSecondMemory: () -> Unit,
     open: (Class<*>) -> Unit
 ) {
-    // Graphic shell given by rosa (2026-12-25) mounted on the existing logic:
-    // every button, note save and page switch keeps its previous connection.
+    // Glass + neumorphism shell (rosa's prompt, batch three 2026-12-26)
+    // mounted on the existing logic: every button, note save and page
+    // switch keeps its previous connection; phosphor lime is reserved
+    // for the voice tile, active states and the primary save action.
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.testTag("business-room-content")) {
-        // Hero banner: navy-900 -> #0b2936 -> teal-700, teal badge.
+        // Hero banner: smoky-plum glass panel with a phosphor-lime badge.
         Box(
             Modifier
                 .fillMaxWidth()
-                .shadow(12.dp, RoundedCornerShape(24.dp))
-                .clip(RoundedCornerShape(24.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF0F172A), Color(0xFF0B2936), Color(0xFF0F766E))
-                    )
-                )
-                .border(1.dp, Color(0xFF14B8A6).copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                .navaGlass(24, alpha = 0.72f)
                 .padding(20.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
                     shape = RoundedCornerShape(99.dp),
-                    color = Color(0xFF14B8A6).copy(alpha = 0.18f)
+                    color = Nava.PrimaryContainer.copy(alpha = 0.18f)
                 ) {
                     Text(
                         AppRoom.BUSINESS.titleFa,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2DD4BF),
+                        color = Nava.Primary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
@@ -686,13 +647,13 @@ private fun BusinessRoomContent(
                     "فضای ساده مدیریت کار و مشتری",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = Nava.OnSurface,
                     lineHeight = 32.sp
                 )
                 Text(
                     "یادداشت‌ها و کارهای این بخش به‌صورت جداگانه و با برچسب «کسب‌وکار هوشمند» روی همین گوشی نگهداری می‌شوند.",
                     fontSize = 13.sp,
-                    color = Color(0xFFCBD5E1),
+                    color = Nava.OnSurfaceVariant,
                     lineHeight = 23.sp
                 )
             }
@@ -727,16 +688,17 @@ private fun BusinessRoomContent(
             onOpenReminders = onOpenReminders,
             onOpenCalendar = onOpenCalendar,
             onOpenSecondMemory = onOpenSecondMemory,
-            darkShell = true
+            navaShell = true,
+            multiline = true
         )
 
         OutlinedButton(
             onClick = onBackToLife,
-            border = BorderStroke(1.dp, Color(0xFF475569)),
+            border = BorderStroke(1.dp, Nava.GlassBorder),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) {
-            Text("بازگشت به زندگی هوشمند", color = Color(0xFFCBD5E1), fontWeight = FontWeight.SemiBold)
+            Text("بازگشت به زندگی هوشمند", color = Nava.OnSurface, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -752,10 +714,7 @@ private fun BusinessQuickTile(
     Row(
         modifier
             .height(64.dp)
-            .shadow(4.dp, RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFF1E293B))
-            .border(1.dp, Color(0xFF334155), RoundedCornerShape(18.dp))
+            .navaRaised(18)
             .semantics { contentDescription = title; role = Role.Button }
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -767,8 +726,11 @@ private fun BusinessQuickTile(
                 .size(34.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(
-                    if (alert) Color(0xFFEF4444).copy(alpha = 0.16f)
-                    else Color(0xFF14B8A6).copy(alpha = 0.16f)
+                    when {
+                        alert -> Color(0xFFEF4444).copy(alpha = 0.16f)
+                        title == "فرمان صوتی" -> Nava.PrimaryContainer.copy(alpha = 0.28f)
+                        else -> Nava.SurfaceHigh.copy(alpha = 0.70f)
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -778,7 +740,7 @@ private fun BusinessQuickTile(
             title,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+            color = Nava.OnSurface,
             lineHeight = 20.sp
         )
     }
@@ -795,7 +757,8 @@ private fun RoomNotesCard(
     onOpenCalendar: () -> Unit,
     onOpenSecondMemory: () -> Unit,
     darkShell: Boolean = false,
-    navaShell: Boolean = false
+    navaShell: Boolean = false,
+    multiline: Boolean = false
 ) {
     var draft by remember(room) { mutableStateOf("") }
     // Colours only: the note logic, saving and destinations are unchanged.
@@ -883,13 +846,15 @@ private fun RoomNotesCard(
                 value = draft,
                 onValueChange = { draft = it },
                 placeholder = { Text(placeholder, fontSize = 12.sp, color = mutedColor) },
-                singleLine = !darkShell,
-                minLines = if (darkShell) 3 else 1,
+                singleLine = !(darkShell || multiline),
+                minLines = if (darkShell || multiline) 3 else 1,
                 colors = if (navaShell) OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Nava.OnSurface,
                     unfocusedTextColor = Nava.OnSurface,
                     focusedBorderColor = Nava.PrimaryContainer,
                     unfocusedBorderColor = Nava.GlassBorder,
+                    focusedContainerColor = Nava.SurfaceLowest.copy(alpha = 0.72f),
+                    unfocusedContainerColor = Nava.SurfaceLowest.copy(alpha = 0.72f),
                     cursorColor = Nava.PrimaryContainer
                 ) else OutlinedTextFieldDefaults.colors(),
                 modifier = Modifier.fillMaxWidth()
@@ -922,7 +887,7 @@ private fun RoomNotesCard(
                     "هنوز یادداشتی در «${room.titleFa}» ثبت نشده است.",
                     fontSize = 12.sp,
                     color = mutedColor,
-                    textAlign = if (darkShell) TextAlign.Center else TextAlign.Start,
+                    textAlign = if (darkShell || multiline) TextAlign.Center else TextAlign.Start,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
@@ -1181,10 +1146,7 @@ private fun BottomNav(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                .shadow(12.dp, RoundedCornerShape(28.dp))
-                .clip(RoundedCornerShape(28.dp))
-                .background(Color(bottomPanelPaletteHex(showTools, businessActive)[0]))
-                .border(1.dp, Color(bottomPanelPaletteHex(showTools, businessActive)[1]), RoundedCornerShape(28.dp))
+                .navaGlass(28, alpha = 0.75f)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1193,7 +1155,7 @@ private fun BottomNav(
                 "🧰", "جعبه ابزار", selected = showTools,
                 modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
                 selectedColor = Color(bottomPanelPaletteHex(showTools, businessActive)[2]),
-                selectedTextColor = Color.White, onClick = onTools
+                selectedTextColor = Nava.OnPrimaryContainer, onClick = onTools
             )
             NavItem(
                 "", "کیف من", selected = false, modifier = Modifier.weight(1f),
@@ -1203,7 +1165,7 @@ private fun BottomNav(
             NavItem(
                 "🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f),
                 selectedColor = Color(bottomPanelPaletteHex(showTools, businessActive)[2]),
-                selectedTextColor = if (businessActive) Color.White else Nava.OnPrimaryContainer,
+                selectedTextColor = Nava.OnPrimaryContainer,
                 onClick = onHome
             )
         }
@@ -1217,7 +1179,7 @@ private fun NavItem(
     modifier: Modifier,
     testTag: String? = null,
     alertDot: Boolean = false,
-    selectedColor: Color = Color(0xFF0D9488),
+    selectedColor: Color = Nava.PrimaryContainer,
     selectedTextColor: Color = Color.White,
     walletIcon: Boolean = false,
     onClick: () -> Unit
