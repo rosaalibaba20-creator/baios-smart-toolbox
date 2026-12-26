@@ -1,5 +1,7 @@
 package ir.baios.toolbox.discover
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -47,11 +49,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val DiscBg = Color(0xFF1A1015)
-private val DiscCard = Color(0xE6271D21)
-private val DiscDeep = Color(0xCC150B10)
-private val DiscGold = Color(0xFFB8E933)
-private val DiscSoftText = Color(0xFFF1DDE4)
+private val DiscBg = AuroraPalette.Ink
+private val DiscCard = AuroraPalette.ReadingPanel
+private val DiscDeep = AuroraPalette.Inset
+private val DiscGold = AuroraPalette.Lime
+private val DiscSoftText = AuroraPalette.Text
 private val DiscWarn = Color(0xFFFFD180)
 
 class DiscoverNewShopActivity : ComponentActivity() {

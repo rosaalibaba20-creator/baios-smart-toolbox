@@ -1,5 +1,7 @@
 package ir.baios.toolbox.today
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.GlassVoiceBar
 import ir.baios.toolbox.voice.VoiceActivity
@@ -46,11 +48,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val TodayBg = Color(0xFF1A1015)
-private val TodayCardBg = Color(0xE6271D21)
-private val TodayDeep = Color(0xCC150B10)
-private val TodayGold = Color(0xFFB8E933)
-private val TodaySoftText = Color(0xFFF1DDE4)
+private val TodayBg = AuroraPalette.Ink
+private val TodayCardBg = AuroraPalette.ReadingPanel
+private val TodayDeep = AuroraPalette.Inset
+private val TodayGold = AuroraPalette.Lime
+private val TodaySoftText = AuroraPalette.Text
 private val PersonalTint = Color(0xFF81D4FA)
 private val BusinessTint = Color(0xFFFFCC80)
 

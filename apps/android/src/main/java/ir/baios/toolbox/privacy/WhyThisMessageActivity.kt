@@ -1,5 +1,7 @@
 package ir.baios.toolbox.privacy
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -48,11 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
 
-private val WhyBg = Color(0xFF1A1015)
-private val WhyCard = Color(0xE6271D21)
-private val WhyDeep = Color(0xCC150B10)
-private val WhyGold = Color(0xFFB8E933)
-private val WhySoftText = Color(0xFFF1DDE4)
+private val WhyBg = AuroraPalette.Ink
+private val WhyCard = AuroraPalette.ReadingPanel
+private val WhyDeep = AuroraPalette.Inset
+private val WhyGold = AuroraPalette.Lime
+private val WhySoftText = AuroraPalette.Text
 private val WhyWarn = Color(0xFFFFD180)
 
 class WhyThisMessageActivity : ComponentActivity() {

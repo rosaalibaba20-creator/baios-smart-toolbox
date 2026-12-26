@@ -1,5 +1,7 @@
 package ir.baios.toolbox.tickets
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -46,11 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val CapBg = Color(0xFF1A1015)
-private val CapCard = Color(0xE6271D21)
-private val CapDeep = Color(0xCC150B10)
-private val CapGold = Color(0xFFB8E933)
-private val CapSoftText = Color(0xFFF1DDE4)
+private val CapBg = AuroraPalette.Ink
+private val CapCard = AuroraPalette.ReadingPanel
+private val CapDeep = AuroraPalette.Inset
+private val CapGold = AuroraPalette.Lime
+private val CapSoftText = AuroraPalette.Text
 private val CapWarn = Color(0xFFFFD180)
 
 class CapacityTicketActivity : ComponentActivity() {

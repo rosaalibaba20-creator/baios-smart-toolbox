@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
@@ -80,7 +81,13 @@ import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
-import ir.baios.toolbox.nava.NavaBackdrop
+import ir.baios.toolbox.ui.AuroraAppearance
+import ir.baios.toolbox.nava.GlassTheme
+import ir.baios.toolbox.nava.AuroraBackdrop
+import ir.baios.toolbox.nava.AuroraGlassMenu
+import ir.baios.toolbox.nava.AuroraLineIcon
+import ir.baios.toolbox.nava.AuroraMenuTrigger
+import ir.baios.toolbox.nava.auroraMenuItems
 import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.nava.navaRaised
 import ir.baios.toolbox.reminders.RoomRemindersActivity
@@ -115,7 +122,7 @@ internal fun nextBannerIndex(current: Int, count: Int): Int =
  * call sites and their destinations are unchanged.
  */
 internal fun bottomPanelPaletteHex(showTools: Boolean, businessActive: Boolean = false): List<Long> =
-    listOf(0xFF271D21, 0xFF444935, 0xFFB8E933, 0xFFE5FFA4, 0xFFB8E933)
+    listOf(0xFF392832, 0xFF493642, 0xFFC8F45A, 0xFFF7CB82, 0xFFC8F45A)
 
 private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
 
@@ -150,14 +157,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
-            )
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
+            GlassTheme {
             val roomStore = remember { RoomDataStore.fromContext(this@MainActivity) }
             var roomState by remember { mutableStateOf(LocalRoomStateStore.load(this@MainActivity)) }
             var lifeEntries by remember { mutableStateOf(roomStore.entries(AppRoom.LIFE)) }
@@ -166,6 +170,8 @@ class MainActivity : ComponentActivity() {
             var showBusinessNotice by remember { mutableStateOf(false) }
             var dontShowNoticeAgain by remember { mutableStateOf(false) }
             var showTools by rememberSaveable { mutableStateOf(false) }
+            var auroraMenuOpen by rememberSaveable { mutableStateOf(false) }
+            val auroraNight by AuroraAppearance.observeNight()
 
             fun updateRoomState(next: RoomState) {
                 roomState = next
@@ -187,16 +193,16 @@ class MainActivity : ComponentActivity() {
             Box(
                 Modifier.fillMaxSize().background(Nava.Background)
             ) {
-                // «نوا» warm dusk bokeh behind the glass on every screen:
-                // life home, business room and toolbox (batch three).
-                NavaBackdrop()
-                Column(Modifier.fillMaxSize()) {
+                // Shared Aurora appearance is applied by the existing screen shells.
+                AuroraBackdrop(night = auroraNight)
+                Column(Modifier.fillMaxSize().then(if (auroraMenuOpen) Modifier.blur(18.dp) else Modifier)) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (showTools) {
                             ToolboxRoute()
                         } else {
                             HomeScreen(
                                 roomState = roomState,
+                                onOpenAurora = { auroraMenuOpen = true },
                                 lifeEntries = lifeEntries,
                                 businessEntries = businessEntries,
                                 onOpenTools = { showTools = true },
@@ -280,8 +286,35 @@ class MainActivity : ComponentActivity() {
                         .testTag("home-mic"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🎙️", fontSize = 24.sp)
+                    AuroraLineIcon("voice", Nava.OnPrimaryContainer)
                 }
+            }
+
+            if (auroraMenuOpen) {
+                val room = if (roomState.businessActivated && roomState.activeRoom == AppRoom.BUSINESS) AppRoom.BUSINESS else AppRoom.LIFE
+                AuroraGlassMenu(
+                    items = auroraMenuItems(roomState.businessActivated),
+                    selectedId = if (showTools) "tools" else "home",
+                    roomTitle = room.titleFa, night = auroraNight,
+                    onNightChange = { AuroraAppearance.setNight(this@MainActivity, it) },
+                    onDismiss = { auroraMenuOpen = false },
+                    onSelect = { id ->
+                        auroraMenuOpen = false
+                        when (id) {
+                            "home" -> showTools = false
+                            "tools" -> showTools = true
+                            "voice" -> startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
+                            "neighborhood" -> startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
+                            "wallet" -> startActivity(Intent(this@MainActivity, WalletActivity::class.java))
+                            "orbit" -> startActivity(Intent(this@MainActivity, LifeOrbitActivity::class.java))
+                            "reminders" -> startActivity(Intent(this@MainActivity, RoomRemindersActivity::class.java).putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id))
+                            "calendar" -> startActivity(Intent(this@MainActivity, RoomCalendarActivity::class.java).putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id))
+                            "memory" -> startActivity(Intent(this@MainActivity, SecondMemoryActivity::class.java).putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id))
+                            "life" -> { showTools = false; requestSwitchRoom(AppRoom.LIFE) }
+                            "business" -> if (roomState.businessActivated) { showTools = false; requestSwitchRoom(AppRoom.BUSINESS) }
+                        }
+                    }
+                )
             }
 
             if (showActivateDialog) {
@@ -362,6 +395,7 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
+            }
         }
     }
 }
@@ -369,6 +403,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HomeScreen(
     roomState: RoomState,
+    onOpenAurora: () -> Unit,
     lifeEntries: List<RoomEntry>,
     businessEntries: List<RoomEntry>,
     onOpenTools: () -> Unit,
@@ -400,7 +435,8 @@ private fun HomeScreen(
                 .testTag("home-green-header"),
             contentAlignment = Alignment.Center
         ) {
-            Column(
+            AuroraMenuTrigger(onOpenAurora, Modifier.align(Alignment.CenterEnd))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 51.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {

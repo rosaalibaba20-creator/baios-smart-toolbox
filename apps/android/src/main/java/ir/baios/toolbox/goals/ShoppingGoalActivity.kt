@@ -1,5 +1,7 @@
 package ir.baios.toolbox.goals
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -48,12 +50,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val GoalBg = Color(0xFF1A1015)
-private val GoalCard = Color(0xE6271D21)
-private val GoalDeep = Color(0xCC150B10)
-private val GoalGold = Color(0xFFB8E933)
-private val GoalSoftText = Color(0xFFF1DDE4)
-private val GoalGreen = Color(0xFFE5FFA4)
+private val GoalBg = AuroraPalette.Ink
+private val GoalCard = AuroraPalette.ReadingPanel
+private val GoalDeep = AuroraPalette.Inset
+private val GoalGold = AuroraPalette.Lime
+private val GoalSoftText = AuroraPalette.Text
+private val GoalGreen = AuroraPalette.PaleLime
 
 class ShoppingGoalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

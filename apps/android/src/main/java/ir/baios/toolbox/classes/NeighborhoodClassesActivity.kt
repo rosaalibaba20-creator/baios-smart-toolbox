@@ -1,5 +1,7 @@
 package ir.baios.toolbox.classes
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -46,13 +48,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ClsBg = Color(0xFF1A1015)
-private val ClsCard = Color(0xE6271D21)
-private val ClsDeep = Color(0xCC150B10)
-private val ClsGold = Color(0xFFB8E933)
-private val ClsSoftText = Color(0xFFF1DDE4)
+private val ClsBg = AuroraPalette.Ink
+private val ClsCard = AuroraPalette.ReadingPanel
+private val ClsDeep = AuroraPalette.Inset
+private val ClsGold = AuroraPalette.Lime
+private val ClsSoftText = AuroraPalette.Text
 private val ClsWarn = Color(0xFFFFD180)
-private val ClsSaved = Color(0xFFE5FFA4)
+private val ClsSaved = AuroraPalette.PaleLime
 
 /**
  * Local demo screen for «کلاس و آموزش محله».

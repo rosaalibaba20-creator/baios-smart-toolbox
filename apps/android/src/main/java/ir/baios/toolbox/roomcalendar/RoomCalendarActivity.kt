@@ -1,5 +1,7 @@
 package ir.baios.toolbox.roomcalendar
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -62,11 +64,11 @@ import ir.baios.toolbox.rooms.ROOM_BUSINESS_ENTRY_MESSAGE
 import ir.baios.toolbox.rooms.ROOM_DONT_SHOW_AGAIN_LABEL
 import ir.baios.toolbox.rooms.RoomState
 
-private val RcalBg = Color(0xFF1A1015)
-private val RcalCard = Color(0xE6271D21)
-private val RcalDeep = Color(0xCC150B10)
-private val RcalGold = Color(0xFFB8E933)
-private val RcalSoftText = Color(0xFFF1DDE4)
+private val RcalBg = AuroraPalette.Ink
+private val RcalCard = AuroraPalette.ReadingPanel
+private val RcalDeep = AuroraPalette.Inset
+private val RcalGold = AuroraPalette.Lime
+private val RcalSoftText = AuroraPalette.Text
 
 /**
  * Room-isolated Solar Hijri (شمسی) calendar screen.

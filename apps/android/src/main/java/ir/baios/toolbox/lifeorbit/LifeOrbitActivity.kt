@@ -1,5 +1,7 @@
 package ir.baios.toolbox.lifeorbit
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 
@@ -118,13 +120,13 @@ import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val OrbitBg = Color(0xFF1A1015)
-private val OrbitDeep = Color(0xE6271D21)
-private val OrbitCard = Color(0xE6271D21)
-private val OrbitTeal = Color(0xE632272C)
+private val OrbitBg = AuroraPalette.Ink
+private val OrbitDeep = AuroraPalette.ReadingPanel
+private val OrbitCard = AuroraPalette.ReadingPanel
+private val OrbitTeal = AuroraPalette.ReadingRaised
 private val OrbitGold = Color(0xFFD9A441)
 private val DeepGreen = Color(0xFF07332F)
-private val OrbitSoft = Color(0xFFF1DDE4)
+private val OrbitSoft = AuroraPalette.Text
 
 /** Previous «دنیای زندگی من» container colours: cream from tiles, deep green from orbit. */
 internal fun subcategoryPaletteHex(fromOrbit: Boolean): Pair<Long, Long> =

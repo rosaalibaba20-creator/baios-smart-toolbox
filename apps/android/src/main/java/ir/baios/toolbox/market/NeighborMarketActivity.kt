@@ -1,5 +1,7 @@
 package ir.baios.toolbox.market
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -48,13 +50,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val MktBg = Color(0xFF1A1015)
-private val MktCard = Color(0xE6271D21)
-private val MktDeep = Color(0xCC150B10)
-private val MktGold = Color(0xFFB8E933)
-private val MktSoftText = Color(0xFFF1DDE4)
+private val MktBg = AuroraPalette.Ink
+private val MktCard = AuroraPalette.ReadingPanel
+private val MktDeep = AuroraPalette.Inset
+private val MktGold = AuroraPalette.Lime
+private val MktSoftText = AuroraPalette.Text
 private val MktWarn = Color(0xFFFFD180)
-private val MktSaved = Color(0xFFE5FFA4)
+private val MktSaved = AuroraPalette.PaleLime
 
 private data class PendingListingDraft(
     val title: String,

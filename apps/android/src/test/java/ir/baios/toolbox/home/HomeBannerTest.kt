@@ -16,7 +16,7 @@ class HomeBannerTest {
     @Test fun bottomPanelUsesGlassShellOnEveryScreen() {
         // Glass redesign batch three (2026-12-26): life home, business
         // room and toolbox all use rosa's «نوا» plum + phosphor-lime shell.
-        val glass = listOf(0xFF271D21L, 0xFF444935L, 0xFFB8E933L, 0xFFE5FFA4L, 0xFFB8E933L)
+        val glass = listOf(0xFF392832L, 0xFF493642L, 0xFFC8F45AL, 0xFFF7CB82L, 0xFFC8F45AL)
         assertEquals(glass, bottomPanelPaletteHex(showTools = true))
         assertEquals(glass, bottomPanelPaletteHex(showTools = false))
         assertEquals(glass, bottomPanelPaletteHex(showTools = false, businessActive = true))

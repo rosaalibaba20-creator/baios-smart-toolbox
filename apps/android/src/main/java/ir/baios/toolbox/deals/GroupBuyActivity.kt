@@ -1,5 +1,7 @@
 package ir.baios.toolbox.deals
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.content.Intent
@@ -44,11 +46,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val GroupBg = Color(0xFF1A1015)
-private val GroupCard = Color(0xE6271D21)
-private val GroupDeep = Color(0xCC150B10)
-private val GroupGold = Color(0xFFB8E933)
-private val GroupSoftText = Color(0xFFF1DDE4)
+private val GroupBg = AuroraPalette.Ink
+private val GroupCard = AuroraPalette.ReadingPanel
+private val GroupDeep = AuroraPalette.Inset
+private val GroupGold = AuroraPalette.Lime
+private val GroupSoftText = AuroraPalette.Text
 
 class GroupBuyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

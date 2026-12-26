@@ -1,5 +1,7 @@
 package ir.baios.toolbox.modules
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.AppVersion
 import ir.baios.toolbox.nava.GlassScreen
 
@@ -50,11 +52,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val DeepGreen = Color(0xFF1A1015)
-private val PanelGreen = Color(0xE6271D21)
-private val Gold = Color(0xFFB8E933)
+private val DeepGreen = AuroraPalette.Ink
+private val PanelGreen = AuroraPalette.ReadingPanel
+private val Gold = AuroraPalette.Lime
 private val Pearl = Color(0xFFF5EFE0)
-private val Muted = Color(0xFFC4C9AF)
+private val Muted = AuroraPalette.Muted
 
 /** «انتخاب بخش‌ها» — the modular choice page with the trust ledger.
  *  Every section starts off, each one switches separately, choices stay

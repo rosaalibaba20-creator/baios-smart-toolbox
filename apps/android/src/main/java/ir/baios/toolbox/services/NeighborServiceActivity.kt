@@ -1,5 +1,7 @@
 package ir.baios.toolbox.services
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -46,13 +48,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SrvBg = Color(0xFF1A1015)
-private val SrvCard = Color(0xE6271D21)
-private val SrvDeep = Color(0xCC150B10)
-private val SrvGold = Color(0xFFB8E933)
-private val SrvSoftText = Color(0xFFF1DDE4)
+private val SrvBg = AuroraPalette.Ink
+private val SrvCard = AuroraPalette.ReadingPanel
+private val SrvDeep = AuroraPalette.Inset
+private val SrvGold = AuroraPalette.Lime
+private val SrvSoftText = AuroraPalette.Text
 private val SrvWarn = Color(0xFFFFD180)
-private val SrvSaved = Color(0xFFE5FFA4)
+private val SrvSaved = AuroraPalette.PaleLime
 
 /**
  * Local demo screen for «خدمت همسایه».

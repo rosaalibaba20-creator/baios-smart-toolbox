@@ -1,5 +1,7 @@
 package ir.baios.toolbox.lostfound
 
+import ir.baios.toolbox.ui.AuroraPalette
+
 import ir.baios.toolbox.nava.GlassScreen
 
 import android.os.Bundle
@@ -48,13 +50,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val LfBg = Color(0xFF1A1015)
-private val LfCard = Color(0xE6271D21)
-private val LfDeep = Color(0xCC150B10)
-private val LfGold = Color(0xFFB8E933)
-private val LfSoftText = Color(0xFFF1DDE4)
+private val LfBg = AuroraPalette.Ink
+private val LfCard = AuroraPalette.ReadingPanel
+private val LfDeep = AuroraPalette.Inset
+private val LfGold = AuroraPalette.Lime
+private val LfSoftText = AuroraPalette.Text
 private val LfLostColor = Color(0xFFFFB4B4)
-private val LfFoundColor = Color(0xFFE5FFA4)
+private val LfFoundColor = AuroraPalette.PaleLime
 
 private data class PendingLostFoundDraft(
     val type: LostFoundType,
