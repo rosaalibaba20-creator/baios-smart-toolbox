@@ -259,6 +259,8 @@ internal fun capturePageShot(name: String) {
     FileOutputStream(File(dir, "page-$name.png")).use { out ->
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
     }
+    // The CI evidence step pulls these from the emulator shell path.
+    captureQaScreen("page-$name.png")
 }
 
 private fun swipeUpScreen() {

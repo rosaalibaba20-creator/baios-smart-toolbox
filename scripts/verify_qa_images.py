@@ -7,11 +7,23 @@ evidence artifact carries every page without a workflow change.
 """
 from pathlib import Path
 import shutil
+import subprocess
 import struct
 import zlib
 
 qa = Path("qa-screenshots")
 qa.mkdir(exist_ok=True)
+try:
+    listing = subprocess.run(
+        ["adb", "shell", "ls", "/data/local/tmp/baios-qa-page-*.png"],
+        capture_output=True, text=True, timeout=60,
+    ).stdout.split()
+    for remote in listing:
+        local = qa / remote.rsplit("baios-qa-", 1)[-1]
+        subprocess.run(["adb", "pull", remote, str(local)],
+                       capture_output=True, timeout=60)
+except Exception as exc:  # adb absent locally; Gradle output may still exist
+    print(f"adb pull skipped: {exc}")
 collected = 0
 for found in sorted(Path(".").glob("**/build/outputs/androidTest-results/**/*.png")):
     if found.name.startswith("page-"):
