@@ -1,6 +1,9 @@
 package ir.baios.toolbox.nava
 
 import ir.baios.toolbox.ui.AuroraPalette
+import ir.baios.toolbox.ui.auroraGlass
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
 import ir.baios.toolbox.ui.AuroraAtmosphere
 import ir.baios.toolbox.ui.AuroraMaterialTheme
 
@@ -60,21 +63,8 @@ object Nava {
 fun NavaBackdrop(modifier: Modifier = Modifier) = AuroraAtmosphere(modifier)
 
 /** Glass panel: translucent indigo, bright rim, top highlight, soft shadow. */
-fun Modifier.navaGlass(cornerDp: Int = 24, alpha: Float = 0.65f): Modifier {
-    val shape = RoundedCornerShape(cornerDp.dp)
-    return this
-        .shadow(8.dp, shape, clip = false)
-        .clip(shape)
-        .background(Nava.SurfaceContainer.copy(alpha = alpha))
-        .background(
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.09f), Color.Transparent)
-            )
-        )
-        .border(1.dp, Brush.linearGradient(listOf(
-            AuroraPalette.Cyan.copy(alpha = .55f), Nava.GlassBorder, AuroraPalette.Violet.copy(alpha = .70f)
-        )), shape)
-}
+fun Modifier.navaGlass(cornerDp: Int = 24, alpha: Float = 0.65f): Modifier =
+    auroraGlass(cornerDp, alpha)
 
 /** Raised neumorphic glass tile, as in the design's smart controls. */
 fun Modifier.navaRaised(cornerDp: Int = 20): Modifier = navaGlass(cornerDp, alpha = 0.70f)
@@ -146,7 +136,7 @@ fun GlassVoiceBar(onVoice: () -> Unit, modifier: Modifier = Modifier) {
                 .clip(CircleShape)
                 .background(Nava.PrimaryContainer),
             contentAlignment = Alignment.Center
-        ) { Text("🎙️", fontSize = 18.sp) }
+        ) { AuroraIllustration(AuroraArt.MIC, Modifier.size(36.dp)) }
         Text(
             "دستور صوتی",
             color = Nava.Primary,

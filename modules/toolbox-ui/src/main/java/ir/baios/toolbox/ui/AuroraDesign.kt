@@ -3,6 +3,13 @@ package ir.baios.toolbox.ui
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -34,7 +41,7 @@ object AuroraPalette {
     val Rose = Color(0xFFF2B9B1)
     val Cyan = Color(0xFF36DDEB)
     val Violet = Color(0xFF9364F5)
-    val Rim = Color(0xFFBEAAFF).copy(alpha = .40f)
+    val Rim = Color(0xFFD8B6FF).copy(alpha = .78f)
     // The denser reading plane protects Persian labels and numeric form results.
     val ReadingPanel = Panel.copy(alpha = .85f)
     val ReadingRaised = Raised.copy(alpha = .90f)
@@ -76,7 +83,7 @@ fun AuroraAtmosphere(modifier: Modifier = Modifier, night: Boolean = AuroraAppea
     val colors = if (night) {
         listOf(Color(0xFF090C20), Color(0xFF101027), Color(0xFF070919))
     } else {
-        listOf(Color(0xFF10132D), Color(0xFF21163F), Color(0xFF161A42), Color(0xFF0C0D24))
+        listOf(Color(0xFF080B27), Color(0xFF171039), Color(0xFF100B30), Color(0xFF070C25))
     }
     Canvas(modifier.fillMaxSize().background(Brush.verticalGradient(colors))) {
         val w = size.width
@@ -94,7 +101,34 @@ fun AuroraAtmosphere(modifier: Modifier = Modifier, night: Boolean = AuroraAppea
                 glow(point.first, point.second, .025f + (i % 3) * .014f,
                     Color(0xFFBAAAFF).copy(alpha = .27f))
             }
-        // The background may remain visible; maintain a dark reading plane.
-        drawRect(AuroraPalette.Ink.copy(alpha = if (night) .42f else .28f))
+        // Fine aurora ribbons, drawn locally, behind the actual interactive controls.
+        fun ribbon(y: Float, color: Color) {
+            val path = Path().apply {
+                moveTo(-w * .15f, h * (y + .14f))
+                cubicTo(w * .25f, h * (y - .18f), w * .60f, h * (y + .14f), w * 1.15f, h * (y - .08f))
+            }
+            drawPath(path, color.copy(alpha = .06f), style = Stroke(width = 22.dp.toPx()))
+            drawPath(path, color.copy(alpha = .13f), style = Stroke(width = 8.dp.toPx()))
+            drawPath(path, color.copy(alpha = .37f), style = Stroke(width = 1.3.dp.toPx()))
+        }
+        ribbon(.18f, AuroraPalette.Violet)
+        ribbon(.72f, AuroraPalette.Cyan)
+        drawRect(AuroraPalette.Ink.copy(alpha = if (night) .42f else .15f))
     }
+}
+
+
+/** Layered jewel glass: actual reusable Compose surface, not a screenshot. */
+fun Modifier.auroraGlass(cornerDp: Int = 24, alpha: Float = .70f, accent: Color = AuroraPalette.Violet): Modifier {
+    val shape = RoundedCornerShape(cornerDp.dp)
+    return this
+        .shadow(8.dp, shape, clip = false, ambientColor = accent, spotColor = accent)
+        .clip(shape)
+        .background(Brush.linearGradient(listOf(
+            accent.copy(alpha = .33f), AuroraPalette.Panel.copy(alpha = alpha), AuroraPalette.Lowest.copy(alpha = .93f)
+        )))
+        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .13f), Color.Transparent, accent.copy(alpha = .15f))))
+        .border(1.5.dp, Brush.linearGradient(listOf(
+            Color.White.copy(alpha = .72f), accent.copy(alpha = .85f), AuroraPalette.Cyan.copy(alpha = .62f), accent
+        )), shape)
 }

@@ -1,6 +1,10 @@
 package ir.baios.toolbox.week
 
 import ir.baios.toolbox.ui.AuroraPalette
+import ir.baios.toolbox.ui.auroraGlass
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
+import androidx.compose.foundation.layout.size
 
 import ir.baios.toolbox.nava.GlassScreen
 
@@ -166,9 +170,8 @@ private fun MyWeekScreen(
 
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = WeekCard),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                modifier = Modifier.fillMaxWidth()
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth().auroraGlass(18, .72f)
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -229,9 +232,8 @@ private fun MyWeekScreen(
                 interests.forEach { interest ->
                     Card(
                         shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = WeekCard),
-                        border = BorderStroke(1.dp, WeekGold.copy(alpha = 0.3f)),
-                        modifier = Modifier.fillMaxWidth()
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth().auroraGlass(18, .72f)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -309,14 +311,20 @@ private fun MyWeekScreen(
 private fun SummaryMetricCard(label: String, count: Int, modifier: Modifier = Modifier) {
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = WeekCard),
-        border = BorderStroke(1.dp, WeekGold.copy(alpha = 0.4f)),
-        modifier = modifier
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = modifier.auroraGlass(16, .74f)
     ) {
         Column(
             Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            val art = when {
+                label.contains("ابزار") -> AuroraArt.TOOLBOX
+                label.contains("پیشنهاد") -> AuroraArt.WALLET
+                label.contains("مغازه") -> AuroraArt.BUSINESS
+                else -> AuroraArt.CALENDAR
+            }
+            AuroraIllustration(art, Modifier.size(32.dp))
             Text(count.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = WeekGold)
             Text(label, fontSize = 12.sp, color = Color.White)
             Text(WEEK_DEMO_LABEL, fontSize = 10.sp, color = WeekSoftText)

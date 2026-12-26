@@ -384,9 +384,7 @@ private fun BrandHeader(onClose: (() -> Unit)?) {
 private fun ToolkitHero(count: Int, groupCount: Int, workbenchCount: Int) {
     val shape = RoundedCornerShape(28.dp)
     Row(
-        modifier = Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(listOf(PanelRaised.copy(alpha = 0.72f), Panel.copy(alpha = 0.65f), PanelLowest.copy(alpha = 0.72f))))
-            .border(1.dp, GlassBorder, shape).padding(18.dp),
+        modifier = Modifier.fillMaxWidth().auroraGlass(28, .76f).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -399,17 +397,7 @@ private fun ToolkitHero(count: Int, groupCount: Int, workbenchCount: Int) {
                 style = MaterialTheme.typography.labelMedium
             )
         }
-        Box(modifier = Modifier.size(74.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val r = size.minDimension / 2f
-                drawCircle(Gold.copy(alpha = .13f), radius = r)
-                drawCircle(Gold.copy(alpha = .29f), radius = r * .86f, style = Stroke(1.dp.toPx()))
-                drawCircle(Mint.copy(alpha = .23f), radius = r * .60f, style = Stroke(1.dp.toPx()))
-                drawCircle(Gold, radius = 3.dp.toPx(), center = Offset(center.x + r * .75f, center.y - r * .42f))
-                drawCircle(Mint, radius = 2.5.dp.toPx(), center = Offset(center.x - r * .58f, center.y + r * .63f))
-            }
-            Icon(painterResource(R.drawable.tb_ui_toolbox), contentDescription = null, tint = Gold, modifier = Modifier.size(40.dp))
-        }
+        AuroraIllustration(AuroraArt.TOOLBOX, Modifier.size(98.dp))
     }
 }
 
@@ -468,12 +456,14 @@ private fun WorkbenchCard(
 private fun ToolSymbol(tool: ToolTile, size: Int = 58) {
     val shape = RoundedCornerShape(19.dp)
     Box(
-        modifier = Modifier.size(size.dp).clip(shape)
-            .background(Brush.linearGradient(listOf(tool.accent.copy(alpha = .40f), AuroraPalette.Violet.copy(alpha = .22f), PanelLowest)))
-            .border(1.dp, tool.accent.copy(alpha = .68f), shape),
+        modifier = Modifier.size(size.dp).auroraGlass(19, .72f, tool.accent),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(tool.icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size((size * .66f).dp))
+        if (tool.entry.id == LengthTool.id) {
+            AuroraIllustration(AuroraArt.RULER, Modifier.size((size * .85f).dp))
+        } else {
+            Icon(painterResource(tool.icon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size((size * .76f).dp))
+        }
     }
 }
 
@@ -620,9 +610,14 @@ private fun ToolScreen(
                 }
             }
         }
-        ToolSymbol(tool, 72)
-        Text(tool.entry.title, color = Pearl, style = MaterialTheme.typography.headlineLarge)
-        Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyLarge)
+        Row(Modifier.fillMaxWidth().auroraGlass(24, .65f, tool.accent).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ToolSymbol(tool, 84)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tool.entry.title, color = Pearl, style = MaterialTheme.typography.headlineLarge)
+                Text(tool.entry.description, color = Muted, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
         Surface(shape = RoundedCornerShape(18.dp), color = Panel.copy(alpha = 0.65f), border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("راهنمای استفاده", color = Gold, style = MaterialTheme.typography.labelLarge)

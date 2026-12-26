@@ -1,6 +1,11 @@
 package ir.baios.toolbox.converter
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,11 +70,15 @@ object LengthTool : ToolEntry {
             }
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF55385F), Color(0xFF21204B), Color(0xFF173B52))))
+                    .border(1.5.dp, Brush.linearGradient(listOf(Color(0xFFFFC58C), Color(0xFFB88CFF), Color(0xFF56DDEA))), RoundedCornerShape(24.dp))
             ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("نتیجه", style = MaterialTheme.typography.labelLarge)
+                    Text("نتیجه", style = MaterialTheme.typography.labelLarge, color = Color(0xFFFFD580))
                     Text(result?.toString()?.removeSuffix(".0") ?: "—", style = MaterialTheme.typography.headlineLarge)
                     Text("سانتی‌متر", style = MaterialTheme.typography.bodyLarge)
                 }

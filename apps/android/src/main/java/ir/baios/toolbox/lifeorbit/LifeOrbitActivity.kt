@@ -1,6 +1,9 @@
 package ir.baios.toolbox.lifeorbit
 
 import ir.baios.toolbox.ui.AuroraPalette
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
+import ir.baios.toolbox.ui.auroraGlass
 
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
@@ -368,6 +371,23 @@ private fun OrbitNavItem(
 
 @Composable
 private fun OrbitIconImage(iconName: String, description: String, modifier: Modifier) {
+    val heroArt = when {
+        description.contains("مدیریت زندگی روزمره") -> AuroraArt.CALENDAR
+        description.contains("اقتصاد و مدیریت مالی") -> AuroraArt.WALLET
+        description.contains("سلامت و تندرستی") -> AuroraArt.HEART
+        description.contains("آموزش و رشد فردی") -> AuroraArt.EDUCATION
+        description.contains("خانواده و روابط اجتماعی") -> AuroraArt.FAMILY
+        description.contains("شغل و کسب") -> AuroraArt.BUSINESS
+        description.contains("خانه و خدمات زندگی") -> AuroraArt.HOME
+        description.contains("هوش مصنوعی پیشرفته") -> AuroraArt.NAVA
+        description.contains("امنیت و حمایت") -> AuroraArt.SUPPORT
+        description.contains("رادار فرصت") -> AuroraArt.RADAR
+        else -> null
+    }
+    if (heroArt != null) {
+        AuroraIllustration(heroArt, modifier, description)
+        return
+    }
     val bitmap = remember(iconName) {
         OrbitIcons.byName[iconName]?.let { encoded ->
             val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
@@ -390,42 +410,12 @@ private fun OrbitIconImage(iconName: String, description: String, modifier: Modi
 @Composable
 private fun GoldMic(size: Int, listening: Boolean = false) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        AuroraPalette.Raised.copy(alpha = 0.92f),
-                        AuroraPalette.Lowest.copy(alpha = 0.94f)
-                    )
-                )
-            )
-            .border(
-                if (listening) 4.dp else 2.dp,
-                if (listening) AuroraPalette.Lime else OrbitGold,
-                CircleShape
-            ),
+        Modifier.size(size.dp)
+            .background(Brush.radialGradient(listOf(if (listening) AuroraPalette.Lime.copy(alpha = .30f) else OrbitGold.copy(alpha = .22f), Color.Transparent)), CircleShape)
+            .border(if (listening) 2.dp else 1.dp, if (listening) AuroraPalette.Lime else OrbitGold.copy(alpha = .45f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.size((size * 0.45f).dp)) {
-            val w = this.size.width; val h = this.size.height
-            // Golden microphone, as in rosa's original design.
-            drawRoundRect(
-                color = OrbitGold,
-                topLeft = Offset(w * 0.36f, h * 0.05f),
-                size = androidx.compose.ui.geometry.Size(w * 0.28f, h * 0.52f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.14f, w * 0.14f)
-            )
-            drawArc(
-                color = OrbitGold, startAngle = 0f, sweepAngle = 180f, useCenter = false,
-                topLeft = Offset(w * 0.18f, h * 0.28f),
-                size = androidx.compose.ui.geometry.Size(w * 0.64f, h * 0.52f),
-                style = Stroke(width = w * 0.07f)
-            )
-            drawLine(
-                OrbitGold, Offset(w * 0.5f, h * 0.8f), Offset(w * 0.5f, h * 0.95f),
-                strokeWidth = w * 0.07f
-            )
-        }
+        AuroraIllustration(AuroraArt.MIC, Modifier.fillMaxSize().padding(3.dp))
     }
 }
 
@@ -851,7 +841,7 @@ private fun TilesView(
                     ) {
                         OrbitIconImage(
                             domain.iconName, domain.fullTitleFa,
-                            Modifier.size(48.dp).clip(CircleShape)
+                            Modifier.size(66.dp)
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -883,12 +873,12 @@ private fun SubcategoryPage(
         mutableStateOf<LifeOrbitCatalog.Subcategory?>(null)
     }
     Column(
-        Modifier.fillMaxWidth().navaGlass(cornerDp = 28, alpha = 0.58f)
+        Modifier.fillMaxWidth().auroraGlass(cornerDp = 28, alpha = 0.58f, accent = Color(domain.colorHex))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(
-            Modifier.fillMaxWidth().navaGlass(cornerDp = 28, alpha = 0.62f)
+            Modifier.fillMaxWidth().auroraGlass(cornerDp = 28, alpha = 0.62f, accent = Color(domain.colorHex))
                 .background(
                     Brush.verticalGradient(
                         listOf(Color(domain.colorHex).copy(alpha = 0.40f), Color.Transparent)
@@ -908,8 +898,7 @@ private fun SubcategoryPage(
             ) {
                 OrbitIconImage(
                     domain.iconName, domain.fullTitleFa,
-                    Modifier.size(72.dp).clip(CircleShape)
-                        .border(2.dp, OrbitGold, CircleShape)
+                    Modifier.size(82.dp)
                 )
                 Column {
                     Text(
@@ -926,7 +915,7 @@ private fun SubcategoryPage(
                     val soon = sub.status == LifeOrbitCatalog.SubStatus.SOON
                     Column(
                         Modifier.weight(1f).heightIn(min = TILE_HEIGHT_DP.dp)
-                            .navaGlass(cornerDp = 24, alpha = if (soon) 0.42f else 0.58f)
+                            .auroraGlass(cornerDp = 24, alpha = if (soon) 0.55f else 0.68f, accent = Color(domain.colorHex))
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
@@ -942,14 +931,11 @@ private fun SubcategoryPage(
                             .clickable {
                                 if (sub.route != null) onOpenRoute(sub.route)
                                 else selected = sub
-                            }.padding(14.dp)
+                            }.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
-                            Modifier.size(64.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Brush.linearGradient(listOf(Color(domain.colorHex).copy(alpha = .35f), AuroraPalette.Lowest.copy(alpha = .65f))))
-                                .border(1.dp, AuroraPalette.Rim, RoundedCornerShape(16.dp))
-                                .padding(4.dp),
+                            Modifier.size(72.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             OrbitIconImage(
@@ -960,7 +946,7 @@ private fun SubcategoryPage(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             sub.titleFa, color = Color.White,
-                            fontWeight = FontWeight.Bold, maxLines = 2,
+                            fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.height(46.dp)
                         )
@@ -1015,7 +1001,7 @@ private fun SubcategoryPage(
 
 @Composable
 private fun NightlyReportCard(context: android.content.Context, room: AppRoom) {
-    val lines = remember(room) {
+    val (lines, progress) = remember(room) {
         val today = JalaliCalendar.today()
         val reminders = RoomReminderStore.fromContext(context).reminders(room)
         val doneToday = reminders.count { it.jalaliDate == today && it.isDone }
@@ -1032,7 +1018,8 @@ private fun NightlyReportCard(context: android.content.Context, room: AppRoom) {
             }
             "${item.kind.titleFa} ${item.name}، $whenFa"
         }
-        NightlyReport.build(doneToday, openToday, overdue, tomorrow, annualSoon)
+        NightlyReport.build(doneToday, openToday, overdue, tomorrow, annualSoon) to
+            if (doneToday + openToday > 0) doneToday.toFloat() / (doneToday + openToday) else 0f
     }
     Column(
         Modifier.fillMaxWidth().navaGlass(cornerDp = 28, alpha = 0.62f)
@@ -1043,6 +1030,18 @@ private fun NightlyReportCard(context: android.content.Context, room: AppRoom) {
                 "گزارش شبانه", fontSize = 19.sp,
                 fontWeight = FontWeight.Bold, color = OrbitGold
             )
+            Box(Modifier.fillMaxWidth().height(116.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(108.dp)) {
+                    drawCircle(AuroraPalette.Violet.copy(alpha = .30f), style = Stroke(10.dp.toPx()))
+                    drawArc(Brush.sweepGradient(listOf(AuroraPalette.Cyan, AuroraPalette.Lime, AuroraPalette.Cyan)),
+                        startAngle = -90f, sweepAngle = progress * 360f, useCenter = false,
+                        style = Stroke(10.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${NightlyReport.fa((progress * 100).toInt())}٪", fontSize = 24.sp, color = AuroraPalette.Text, fontWeight = FontWeight.Bold)
+                    Text("کارهای امروز", fontSize = 11.sp, color = AuroraPalette.Muted)
+                }
+            }
             lines.forEach { line ->
                 Text(line, fontSize = 14.sp, color = AuroraPalette.Text, lineHeight = 24.sp)
             }

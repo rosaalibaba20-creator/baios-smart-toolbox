@@ -83,6 +83,8 @@ import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.ui.AuroraAppearance
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
 import ir.baios.toolbox.nava.GlassTheme
 import ir.baios.toolbox.nava.AuroraBackdrop
 import ir.baios.toolbox.nava.AuroraGlassMenu
@@ -1162,7 +1164,16 @@ private fun HomeCard(
             Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(colors)),
             contentAlignment = Alignment.Center
         ) {
-            Text(emoji, fontSize = 26.sp)
+            val art = when {
+                title.contains("زندگی") -> AuroraArt.NAVA
+                title.contains("محله") -> AuroraArt.HOME
+                title.contains("کیف") -> AuroraArt.WALLET
+                title.contains("ابزار") -> AuroraArt.TOOLBOX
+                title.contains("امروز") || title.contains("برنامه") -> AuroraArt.CHECKLIST
+                else -> null
+            }
+            if (art != null) AuroraIllustration(art, Modifier.size(44.dp))
+            else Text(emoji, fontSize = 26.sp)
         }
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
         Text(body, fontSize = 12.sp, color = Nava.OnSurfaceVariant, lineHeight = 20.sp)
@@ -1263,7 +1274,14 @@ private fun NavItem(
             Modifier.size(44.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (walletIcon) WalletNavIcon() else Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+            val art = when {
+                walletIcon -> AuroraArt.WALLET
+                label == "جعبه ابزار" -> AuroraArt.TOOLBOX
+                label == "خانه" || label == "محله من" -> AuroraArt.HOME
+                else -> null
+            }
+            if (art != null) AuroraIllustration(art, Modifier.size(42.dp))
+            else Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
             if (alertDot) {
                 Box(
                     Modifier
