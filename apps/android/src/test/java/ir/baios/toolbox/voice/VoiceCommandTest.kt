@@ -412,6 +412,17 @@ class VoiceCommandTest {
         assertEquals("second_memory_open", VoiceCommandParser.parse("حافظه دوم").action)
     }
 
+    @Test fun treeOfLifeOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس درخت زندگی")
+        assertEquals("tree_of_life_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("tree_of_life_open", VoiceCommandParser.parse("درخت زندگی").action)
+        // Existing goal and memory commands remain unchanged.
+        assertEquals("second_memory_open", VoiceCommandParser.parse("بایوس حافظه دوم").action)
+        assertEquals("goals_show", VoiceCommandParser.parse("هدف‌هایم را نشان بده").action)
+        assertEquals("goal_add", VoiceCommandParser.parse("هدفم ورزش روزانه است").action)
+    }
+
     @Test fun financeBoxOpensByVoice() {
         val cmd = VoiceCommandParser.parse("بایوس صندوق مالی")
         assertEquals("finance_box_open", cmd.action)

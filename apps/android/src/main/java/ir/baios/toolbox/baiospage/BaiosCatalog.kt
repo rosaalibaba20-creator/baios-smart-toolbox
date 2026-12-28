@@ -22,7 +22,7 @@ data class BaiosCategory(val title: String, val items: List<BaiosItem>)
  */
 fun baiosCatalog(): List<BaiosCategory> = listOf(
     BaiosCategory("زندگی، حافظه و روز", listOf(
-        BaiosItem("tree", "درخت زندگی", BaiosStatus.SOON, "در دستیار قبلی بود؛ هنوز به اپ یکپارچه نیامده"),
+        BaiosItem("tree", "درخت زندگی", BaiosStatus.BUILT, "روی گوشی با ثبت شاخه، هدف و عادت و تأیید لمسی؛ از اینجا باز می‌شود", "tree"),
         BaiosItem("garden", "باغ روابط انسانی", BaiosStatus.SOON, "صفحه و اتصال به حوزه خانواده هنوز نیامده"),
         BaiosItem("second-memory", "حافظه دوم انسان", BaiosStatus.BUILT, "از اینجا باز می‌شود", "second_memory"),
         BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.BUILT, "حلقه واقعی روی گوشی با پاسخ لمسی و گزارش پنج از هفت؛ از اینجا باز می‌شود", "plan_day"),
