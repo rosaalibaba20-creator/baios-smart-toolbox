@@ -50,6 +50,7 @@ import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
+import ir.baios.toolbox.shopmode.ShopModeActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.voice.VoiceActivity
 
@@ -71,6 +72,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "plan_day" -> PlanMyDayActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
                             "finance" -> FinanceBoxActivity::class.java
+                            "shop_mode" -> ShopModeActivity::class.java
                             "wallet" -> WalletActivity::class.java
                             "neighborhood" -> NeighborhoodActivity::class.java
                             "groupbuy" -> GroupBuyActivity::class.java

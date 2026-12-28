@@ -817,6 +817,11 @@ private fun BusinessRoomContent(
                     "🧩", "انتخاب بخش‌ها", alert = false, modifier = Modifier.weight(1f)
                 ) { open(ModulesActivity::class.java) }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessQuickTile(
+                    "🏪", "حالت مغازه و گزارش پایان روز", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ir.baios.toolbox.shopmode.ShopModeActivity::class.java) }
+            }
         }
 
         RoomNotesCard(
