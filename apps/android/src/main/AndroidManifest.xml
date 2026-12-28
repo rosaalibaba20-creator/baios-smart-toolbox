@@ -74,6 +74,7 @@
         <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
         <activity android:name=".secondmemory.SecondMemoryActivity" android:exported="false"/>
         <activity android:name=".tree.TreeOfLifeActivity" android:exported="false"/>
+        <activity android:name=".garden.RelationshipGardenActivity" android:exported="false"/>
         <activity android:name=".lifeorbit.LifeOrbitActivity" android:exported="false"/>
         <activity android:name=".cafe.CafeMenuActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
