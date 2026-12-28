@@ -1,78 +1,157 @@
 package ir.baios.toolbox.today
 
+import ir.baios.toolbox.calendar.JalaliDate
+import ir.baios.toolbox.reminders.RoomReminder
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.secondmemory.SecondMemoryNote
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlanMyDayTest {
+    private val today = JalaliDate(1405, 10, 7)
+
     @Test
-    fun demoFallbackCoversAllFourSourcesWithDomainAndOneSentenceReason() {
-        val demos = TodayPlanner.demoFallbackCandidates()
-        assertEquals(CardSource.entries.toSet(), demos.map { it.source }.toSet())
-        demos.forEach { card ->
-            assertTrue("Demo card ${card.id} must be marked demo", card.isDemo)
-            assertTrue("Demo card ${card.id} must have Persian domain label", card.domain.label in setOf("شخصی", "کسب‌وکار"))
-            assertTrue("Demo card ${card.id} must have a reason", card.reason.isNotBlank())
-            assertFalse("Demo card ${card.id} reason should be single sentence", card.reason.contains('\n'))
+    fun emptyPhoneDataProducesNoFabricatedCards() {
+        val candidates = TodayPlanner.buildCandidates(
+            reminders = emptyList(),
+            notes = emptyList(),
+            tasks = emptyList(),
+            goals = emptyList(),
+            today = today,
+            businessActivated = false
+        )
+        assertTrue(candidates.isEmpty())
+        assertTrue(TodayPlanner.selectTodayCards(candidates, emptyList(), today).isEmpty())
+    }
+
+    @Test
+    fun realRemindersTasksGoalsAndMemoryAreCappedAtThreeWithReasons() {
+        val candidates = TodayPlanner.buildCandidates(
+            reminders = listOf(
+                RoomReminder(
+                    id = "rem-life-1",
+                    room = AppRoom.LIFE,
+                    title = "ورزش صبحگاهی",
+                    jalaliDate = today,
+                    timeLabel = "۰۸:۰۰"
+                ),
+                RoomReminder(
+                    id = "rem-business-1",
+                    room = AppRoom.BUSINESS,
+                    title = "بررسی سفارش مغازه",
+                    jalaliDate = today,
+                    timeLabel = "۰۹:۰۰"
+                )
+            ),
+            notes = listOf(
+                SecondMemoryNote(
+                    id = "mem-life-1",
+                    room = AppRoom.LIFE,
+                    text = "تماس با خانواده",
+                    tags = listOf("مهم"),
+                    jalaliDate = today
+                )
+            ),
+            tasks = listOf("خرید نان"),
+            goals = listOf("مطالعه روزانه"),
+            today = today,
+            businessActivated = true
+        )
+
+        val selected = TodayPlanner.selectTodayCards(candidates, emptyList(), today)
+        assertEquals(3, selected.size)
+        assertEquals(
+            listOf(CardSource.REMINDER, CardSource.REMINDER, CardSource.TASK),
+            selected.map { it.source }
+        )
+        selected.forEach { card ->
+            assertTrue(card.reason.isNotBlank())
+            assertFalse(card.reason.contains('\n'))
         }
     }
 
     @Test
-    fun plannerCapsActiveCardsAtThreeAndPrioritizesDeviceData() {
+    fun businessDataStaysHiddenUntilBusinessRoomIsActivated() {
         val candidates = TodayPlanner.buildCandidates(
-            deviceReminders = listOf("یادآوری آزمایشی گوشی"),
-            deviceTasks = listOf("کار آزمایشی گوشی"),
-            deviceSavedOffers = listOf("پیشنهاد آزمایشی گوشی"),
-            deviceNeeds = listOf("نیاز آزمایشی گوشی")
+            reminders = listOf(
+                RoomReminder(
+                    id = "rem-business-1",
+                    room = AppRoom.BUSINESS,
+                    title = "کار مغازه",
+                    jalaliDate = today,
+                    timeLabel = "۰۹:۰۰"
+                )
+            ),
+            notes = listOf(
+                SecondMemoryNote(
+                    id = "mem-business-1",
+                    room = AppRoom.BUSINESS,
+                    text = "یادداشت مغازه",
+                    jalaliDate = today
+                )
+            ),
+            tasks = emptyList(),
+            goals = emptyList(),
+            today = today,
+            businessActivated = false
         )
-        val selected = TodayPlanner.selectTodayCards(candidates, emptyMap())
-        assertEquals(3, selected.size)
-        assertTrue(selected.all { !it.isDemo })
-        assertEquals(
-            listOf(CardSource.REMINDER, CardSource.TASK, CardSource.NEED),
-            selected.map { it.source }
-        )
+        assertTrue(candidates.isEmpty())
     }
 
     @Test
-    fun acceptSnoozeDismissAndUndoBehaveAsExpected() {
-        val candidates = TodayPlanner.demoFallbackCandidates()
-        val first = TodayPlanner.selectTodayCards(candidates, emptyMap())
-        assertEquals(3, first.size)
+    fun responsesPersistByDayAndDoNotHideCardsForever() {
+        val candidates = TodayPlanner.voiceCards(
+            tasks = listOf("کار یک", "کار دو", "کار سه", "کار چهار"),
+            goals = emptyList()
+        )
+        val first = TodayPlanner.selectTodayCards(candidates, emptyList(), today)
+        var responses = TodayPlanner.applyResponse(
+            emptyList(), first[0].id, CardDecision.ACCEPTED, today
+        )
+        responses = TodayPlanner.applyResponse(
+            responses, first[1].id, CardDecision.SNOOZED, today
+        )
+        responses = TodayPlanner.applyResponse(
+            responses, first[2].id, CardDecision.DISMISSED, today
+        )
 
-        val acceptedMap = TodayPlanner.applyDecision(emptyMap(), first[0].id, CardDecision.ACCEPTED)
-        val afterAccept = TodayPlanner.selectTodayCards(candidates, acceptedMap)
-        assertEquals(first[0].id, afterAccept.first().id)
+        val encoded = TodayPlanner.encodeResponses(responses)
+        assertEquals(responses.toSet(), TodayPlanner.decodeResponses(encoded).toSet())
 
-        val snoozedMap = TodayPlanner.applyDecision(acceptedMap, first[1].id, CardDecision.SNOOZED)
-        val afterSnooze = TodayPlanner.selectTodayCards(candidates, snoozedMap)
-        assertEquals(3, afterSnooze.size)
-        assertFalse(afterSnooze.any { it.id == first[1].id })
+        val afterResponses = TodayPlanner.selectTodayCards(candidates, responses, today)
+        assertEquals(first[0].id, afterResponses.first().id)
+        assertFalse(afterResponses.any { it.id == first[1].id })
+        assertFalse(afterResponses.any { it.id == first[2].id })
 
-        val dismissedMap = TodayPlanner.applyDecision(snoozedMap, first[2].id, CardDecision.DISMISSED)
-        val afterDismiss = TodayPlanner.selectTodayCards(candidates, dismissedMap)
-        assertFalse(afterDismiss.any { it.id == first[2].id })
-
-        val undone = TodayPlanner.clearDecision(dismissedMap, first[1].id)
-        assertFalse(first[1].id in undone)
+        val tomorrow = today.plusDays(1)
+        val tomorrowCards = TodayPlanner.selectTodayCards(candidates, responses, tomorrow)
+        assertTrue(tomorrowCards.any { it.id == first[1].id })
     }
 
     @Test
-    fun decisionCodecAndLocalListParsersRoundTripCleanly() {
-        val decisions = mapOf(
-            "c1" to CardDecision.ACCEPTED,
-            "c2" to CardDecision.SNOOZED,
-            "c3" to CardDecision.DISMISSED
+    fun fiveOfSevenReportUsesOnlyRecordedAcceptedDays() {
+        var responses = emptyList<DailyResponse>()
+        for (offset in 0..4) {
+            responses = TodayPlanner.applyResponse(
+                responses,
+                "card-$offset",
+                CardDecision.ACCEPTED,
+                today.plusDays(-offset)
+            )
+        }
+        responses = TodayPlanner.applyResponse(
+            responses, "rejected", CardDecision.DISMISSED, today.plusDays(-5)
         )
-        val encoded = TodayPlanner.encodeDecisions(decisions)
-        assertEquals(decisions, TodayPlanner.decodeDecisions(encoded))
+        responses = TodayPlanner.applyResponse(
+            responses, "old", CardDecision.ACCEPTED, today.plusDays(-8)
+        )
 
-        assertEquals(listOf("الف", "ب"), TodayPlanner.parseNewlineList("الف\n\nب\n"))
-        assertEquals(listOf("id-1", "id-2"), TodayPlanner.parseSimplePipeList("id-1||id-2"))
-        assertEquals(
-            listOf("برنج ۵ کیلویی"),
-            TodayPlanner.parseNeedTitles("n1\u001Fبرنج ۵ کیلویی\u001Fخواربار\u001Fیادداشت")
-        )
+        val report = TodayPlanner.report(responses, today)
+        assertEquals(6, report.recordedDaysInLastSeven)
+        assertEquals(5, report.acceptedDaysInLastSeven)
+        assertEquals(6, report.responsesInLastSeven)
+        assertTrue(report.goalReached)
     }
 }

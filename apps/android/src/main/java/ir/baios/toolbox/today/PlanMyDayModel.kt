@@ -1,9 +1,16 @@
 package ir.baios.toolbox.today
 
 import android.content.Context
+import ir.baios.toolbox.calendar.JalaliCalendar
+import ir.baios.toolbox.calendar.JalaliDate
+import ir.baios.toolbox.reminders.RoomReminder
+import ir.baios.toolbox.reminders.RoomReminderStore
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.LocalRoomStateStore
+import ir.baios.toolbox.secondmemory.SecondMemoryNote
+import ir.baios.toolbox.secondmemory.SecondMemoryStore
 
 const val MAX_TODAY_CARDS = 3
-const val TODAY_DEMO_LABEL = "نمایشی"
 
 enum class CardDomain(val label: String) {
     PERSONAL("شخصی"),
@@ -13,8 +20,8 @@ enum class CardDomain(val label: String) {
 enum class CardSource(val label: String) {
     REMINDER("یادآوری"),
     TASK("کار"),
-    SAVED_OFFER("پیشنهاد ذخیره‌شده"),
-    NEED("نیاز ثبت‌شده")
+    MEMORY("حافظه دوم"),
+    GOAL("هدف")
 }
 
 enum class CardDecision(val label: String) {
@@ -29,237 +36,293 @@ data class TodayCard(
     val source: CardSource,
     val domain: CardDomain,
     val reason: String,
-    val isDemo: Boolean = true
+    val priority: Int = 50
 )
 
+data class DailyResponse(
+    val cardId: String,
+    val decision: CardDecision,
+    val jalaliDate: JalaliDate
+)
+
+data class DailyLoopReport(
+    val recordedDaysInLastSeven: Int,
+    val acceptedDaysInLastSeven: Int,
+    val responsesInLastSeven: Int,
+    val goalDays: Int = 5,
+    val windowDays: Int = 7
+) {
+    val goalReached: Boolean get() = acceptedDaysInLastSeven >= goalDays
+}
+
 /**
- * Pure local planner for "امروزم را بچین".
- * Picks at most 3 important cards from on-device data (or clearly labeled demo fallbacks).
- * No network calls, no real personal data, no side effects.
+ * Real on-phone planner for «امروزم را بچین».
+ *
+ * Candidates come only from records already stored on this phone:
+ * Jalali room reminders, second-memory notes, and voice tasks/goals.
+ * There is deliberately no demo fallback and no network or shop access.
  */
 object TodayPlanner {
-    private val sourcePriority = mapOf(
-        CardSource.REMINDER to 0,
-        CardSource.TASK to 1,
-        CardSource.NEED to 2,
-        CardSource.SAVED_OFFER to 3
-    )
-
-    fun demoFallbackCandidates(): List<TodayCard> = listOf(
-        TodayCard(
-            id = "demo-reminder-water",
-            title = "یادآوری نمونه: نوشیدن آب و استراحت کوتاه",
-            source = CardSource.REMINDER,
-            domain = CardDomain.PERSONAL,
-            reason = "این یادآوری نمایشی برای نگه داشتن نظم و انرژی امروز پیشنهاد شده است.",
-            isDemo = true
-        ),
-        TodayCard(
-            id = "demo-task-calls",
-            title = "کار نمونه: مرور کارهای اصلی روز",
-            source = CardSource.TASK,
-            domain = CardDomain.PERSONAL,
-            reason = "مرور یک‌دقیقه‌ای کارها کمک می‌کند فقط روی سه اولویت مهم تمرکز کنید.",
-            isDemo = true
-        ),
-        TodayCard(
-            id = "demo-need-restock",
-            title = "نیاز نمونه: بررسی کالای ضروری فروشگاه محله",
-            source = CardSource.NEED,
-            domain = CardDomain.BUSINESS,
-            reason = "این نیاز ثبت‌شده نمونه می‌تواند با مقایسه پیشنهادهای محلی هزینه‌تان را کم کند.",
-            isDemo = true
-        ),
-        TodayCard(
-            id = "demo-offer-breakfast",
-            title = "پیشنهاد نمونه: تخفیف نمایشی سبد صبحانه",
-            source = CardSource.SAVED_OFFER,
-            domain = CardDomain.BUSINESS,
-            reason = "این پیشنهاد نمایشی در کیف گوشی ذخیره شده و پیش از پایان مهلت قابل بررسی است.",
-            isDemo = true
-        )
-    )
-
-    /**
-     * Merges device items with synthetic demo items so the planner always has
-     * clean candidates covering reminders, tasks, saved offers, and submitted needs.
-     * Device items take priority over demo fallbacks.
-     */
-    fun buildCandidates(
-        deviceReminders: List<String>,
-        deviceTasks: List<String>,
-        deviceSavedOffers: List<String>,
-        deviceNeeds: List<String>
-    ): List<TodayCard> {
-        val result = mutableListOf<TodayCard>()
-
-        deviceReminders.filter { it.isNotBlank() }.forEachIndexed { idx, text ->
-            result += TodayCard(
-                id = "dev-reminder-${text.trim().hashCode()}-$idx",
-                title = text.trim(),
+    fun reminderCards(
+        reminders: List<RoomReminder>,
+        today: JalaliDate,
+        businessActivated: Boolean
+    ): List<TodayCard> = reminders
+        .filter { reminder ->
+            !reminder.isDone &&
+                (reminder.room == AppRoom.LIFE || businessActivated) &&
+                (reminder.occursOn(today) || isOverdueOnce(reminder, today))
+        }
+        .sortedWith(compareBy<RoomReminder> { !isOverdueOnce(it, today) }.thenBy { it.timeLabel })
+        .map { reminder ->
+            val overdue = isOverdueOnce(reminder, today)
+            TodayCard(
+                id = "reminder:${reminder.room.id}:${reminder.id}:${today.formatNumericFa()}",
+                title = reminder.title,
                 source = CardSource.REMINDER,
-                domain = CardDomain.PERSONAL,
-                reason = "این یادآوری روی گوشی شما ثبت شده و برای پیگیری امروز در اولویت است.",
-                isDemo = false
+                domain = if (reminder.room == AppRoom.BUSINESS) {
+                    CardDomain.BUSINESS
+                } else {
+                    CardDomain.PERSONAL
+                },
+                reason = if (overdue) {
+                    "این یادآوری ${reminder.dateLongFa} ساعت ${reminder.timeLabel} ثبت شده و هنوز انجام‌نشده مانده است."
+                } else {
+                    "این یادآوری برای امروز، ${today.formatLongFa()} ساعت ${reminder.timeLabel}، روی گوشی ثبت شده است."
+                },
+                priority = if (overdue) 0 else 10
             )
         }
-        deviceTasks.filter { it.isNotBlank() }.forEachIndexed { idx, text ->
-            result += TodayCard(
-                id = "dev-task-${text.trim().hashCode()}-$idx",
+
+    private fun isOverdueOnce(reminder: RoomReminder, today: JalaliDate): Boolean =
+        reminder.intervalDays <= 0 && reminder.jalaliDate < today
+
+    fun memoryCards(
+        notes: List<SecondMemoryNote>,
+        today: JalaliDate,
+        businessActivated: Boolean
+    ): List<TodayCard> = notes
+        .filter { note ->
+            (note.room == AppRoom.LIFE || businessActivated) &&
+                note.text.isNotBlank() &&
+                note.jalaliDate <= today &&
+                note.jalaliDate.daysUntil(today) <= 7
+        }
+        .sortedWith(
+            compareByDescending<SecondMemoryNote> { note ->
+                note.tags.any { it in setOf("هدف", "کار", "مهم", "امروز") }
+            }.thenByDescending { it.jalaliDate }
+        )
+        .map { note ->
+            val important = note.tags.any { it in setOf("هدف", "کار", "مهم", "امروز") }
+            TodayCard(
+                id = "memory:${note.room.id}:${note.id}",
+                title = note.text.trim(),
+                source = CardSource.MEMORY,
+                domain = if (note.room == AppRoom.BUSINESS) {
+                    CardDomain.BUSINESS
+                } else {
+                    CardDomain.PERSONAL
+                },
+                reason = if (important) {
+                    "این یادداشت حافظه دوم با برچسب مهم در ${note.dateLongFa} روی گوشی ثبت شده است."
+                } else {
+                    "این یادداشت تازه حافظه دوم در ${note.dateLongFa} روی گوشی ثبت شده است."
+                },
+                priority = if (important) 30 else 45
+            )
+        }
+
+    fun voiceCards(tasks: List<String>, goals: List<String>): List<TodayCard> {
+        val taskCards = tasks.filter { it.isNotBlank() }.distinct().mapIndexed { index, text ->
+            TodayCard(
+                id = "voice-task:${text.trim().hashCode()}:$index",
                 title = text.trim(),
                 source = CardSource.TASK,
                 domain = CardDomain.PERSONAL,
-                reason = "این کار در فهرست امروز گوشی شما قرار دارد و هنوز تکمیل نشده است.",
-                isDemo = false
+                reason = "این کار در فهرست کارهای روی گوشی ثبت شده و هنوز در آن فهرست مانده است.",
+                priority = 20
             )
         }
-        deviceNeeds.filter { it.isNotBlank() }.forEachIndexed { idx, text ->
-            result += TodayCard(
-                id = "dev-need-${text.trim().hashCode()}-$idx",
+        val goalCards = goals.filter { it.isNotBlank() }.distinct().mapIndexed { index, text ->
+            TodayCard(
+                id = "voice-goal:${text.trim().hashCode()}:$index",
                 title = text.trim(),
-                source = CardSource.NEED,
-                domain = CardDomain.BUSINESS,
-                reason = "این نیاز را روی گوشی ثبت کرده‌اید و می‌توانید پیشنهادهای مربوطه را بررسی کنید.",
-                isDemo = false
+                source = CardSource.GOAL,
+                domain = CardDomain.PERSONAL,
+                reason = "این هدف روی گوشی ثبت شده است تا برای امروز یک قدم روشن از آن انتخاب شود.",
+                priority = 40
             )
         }
-        deviceSavedOffers.filter { it.isNotBlank() }.forEachIndexed { idx, text ->
-            result += TodayCard(
-                id = "dev-offer-${text.trim().hashCode()}-$idx",
-                title = text.trim(),
-                source = CardSource.SAVED_OFFER,
-                domain = CardDomain.BUSINESS,
-                reason = "این پیشنهاد را قبلاً ذخیره کرده‌اید و مرور امروز آن ممکن است مفید باشد.",
-                isDemo = false
-            )
-        }
-
-        val existingSources = result.map { it.source }.toSet()
-        demoFallbackCandidates().forEach { demo ->
-            if (demo.source !in existingSources || result.size < MAX_TODAY_CARDS) {
-                result += demo
-            }
-        }
-        return result.distinctBy { it.id }
+        return taskCards + goalCards
     }
 
+    fun buildCandidates(
+        reminders: List<RoomReminder>,
+        notes: List<SecondMemoryNote>,
+        tasks: List<String>,
+        goals: List<String>,
+        today: JalaliDate,
+        businessActivated: Boolean
+    ): List<TodayCard> = (
+        reminderCards(reminders, today, businessActivated) +
+            voiceCards(tasks, goals) +
+            memoryCards(notes, today, businessActivated)
+        )
+        .distinctBy { it.id }
+        .sortedWith(compareBy<TodayCard> { it.priority }.thenBy { it.title })
+
     /**
-     * Returns at most [maxCards] cards that have not been dismissed or snoozed.
-     * Accepted cards stay visible so the user sees their chosen focus for today.
+     * At most three cards. A card answered today as rejected/postponed is
+     * hidden for today; an accepted card stays visible as today's focus.
+     * Yesterday's answer never hides a recurring item forever.
      */
     fun selectTodayCards(
         candidates: List<TodayCard>,
-        decisions: Map<String, CardDecision>,
+        responses: List<DailyResponse>,
+        today: JalaliDate,
         maxCards: Int = MAX_TODAY_CARDS
     ): List<TodayCard> {
-        val active = candidates.filter { card ->
-            val decision = decisions[card.id]
-            decision != CardDecision.DISMISSED && decision != CardDecision.SNOOZED
-        }
-        return active
+        val todayDecisions = responses
+            .filter { it.jalaliDate == today }
+            .associate { it.cardId to it.decision }
+        return candidates
+            .filter { card ->
+                val decision = todayDecisions[card.id]
+                decision != CardDecision.DISMISSED && decision != CardDecision.SNOOZED
+            }
             .sortedWith(
-                compareBy<TodayCard> { if (it.isDemo) 1 else 0 }
-                    .thenBy { if (decisions[it.id] == CardDecision.ACCEPTED) 0 else 1 }
-                    .thenBy { sourcePriority[it.source] ?: 99 }
+                compareBy<TodayCard> {
+                    if (todayDecisions[it.id] == CardDecision.ACCEPTED) 0 else 1
+                }.thenBy { it.priority }.thenBy { it.title }
             )
             .take(maxCards.coerceIn(0, MAX_TODAY_CARDS))
     }
 
-    fun applyDecision(
-        decisions: Map<String, CardDecision>,
+    fun applyResponse(
+        responses: List<DailyResponse>,
         cardId: String,
-        decision: CardDecision
-    ): Map<String, CardDecision> {
-        if (cardId.isBlank()) return decisions
-        return decisions + (cardId to decision)
+        decision: CardDecision,
+        today: JalaliDate
+    ): List<DailyResponse> {
+        if (cardId.isBlank() || !today.isValid()) return responses
+        return responses.filterNot { it.cardId == cardId && it.jalaliDate == today } +
+            DailyResponse(cardId, decision, today)
     }
 
-    fun clearDecision(
-        decisions: Map<String, CardDecision>,
-        cardId: String
-    ): Map<String, CardDecision> = decisions - cardId
+    fun clearResponse(
+        responses: List<DailyResponse>,
+        cardId: String,
+        today: JalaliDate
+    ): List<DailyResponse> =
+        responses.filterNot { it.cardId == cardId && it.jalaliDate == today }
 
-    fun encodeDecisions(decisions: Map<String, CardDecision>): String =
-        decisions.entries
-            .sortedBy { it.key }
-            .joinToString("\u001E") { (id, decision) -> "${id}\u001F${decision.name}" }
+    /** Honest report from recorded response days only; nothing is inferred. */
+    fun report(responses: List<DailyResponse>, today: JalaliDate): DailyLoopReport {
+        val firstDay = today.plusDays(-6)
+        val recent = responses.filter { it.jalaliDate in firstDay..today }
+        return DailyLoopReport(
+            recordedDaysInLastSeven = recent.map { it.jalaliDate }.distinct().size,
+            acceptedDaysInLastSeven = recent
+                .filter { it.decision == CardDecision.ACCEPTED }
+                .map { it.jalaliDate }
+                .distinct()
+                .size,
+            responsesInLastSeven = recent.size
+        )
+    }
 
-    fun decodeDecisions(raw: String?): Map<String, CardDecision> =
-        raw.orEmpty()
-            .split("\u001E")
-            .mapNotNull { entry ->
-                if (entry.isBlank()) return@mapNotNull null
-                val parts = entry.split("\u001F")
-                if (parts.size != 2 || parts[0].isBlank()) return@mapNotNull null
-                val decision = CardDecision.entries.firstOrNull { it.name == parts[1] }
-                    ?: return@mapNotNull null
-                parts[0] to decision
-            }
-            .toMap()
+    fun encodeResponses(responses: List<DailyResponse>): String = responses
+        .sortedWith(compareBy<DailyResponse> { it.jalaliDate }.thenBy { it.cardId })
+        .joinToString("\u001E") { response ->
+            listOf(
+                response.cardId,
+                response.decision.name,
+                "${response.jalaliDate.year}/${response.jalaliDate.month}/${response.jalaliDate.day}"
+            ).joinToString("\u001F")
+        }
 
-    fun parseSimplePipeList(raw: String?): List<String> =
-        raw.orEmpty().split('|').map { it.trim() }.filter { it.isNotBlank() }
+    fun decodeResponses(raw: String?): List<DailyResponse> = raw.orEmpty()
+        .split("\u001E")
+        .mapNotNull { entry ->
+            if (entry.isBlank()) return@mapNotNull null
+            val parts = entry.split("\u001F")
+            if (parts.size != 3 || parts[0].isBlank()) return@mapNotNull null
+            val decision = CardDecision.entries.firstOrNull { it.name == parts[1] }
+                ?: return@mapNotNull null
+            val dateParts = parts[2].split('/')
+            if (dateParts.size != 3) return@mapNotNull null
+            val date = JalaliDate(
+                dateParts[0].toIntOrNull() ?: return@mapNotNull null,
+                dateParts[1].toIntOrNull() ?: return@mapNotNull null,
+                dateParts[2].toIntOrNull() ?: return@mapNotNull null
+            )
+            if (!date.isValid()) return@mapNotNull null
+            DailyResponse(parts[0], decision, date)
+        }
 
     fun parseNewlineList(raw: String?): List<String> =
         raw.orEmpty().split('\n').map { it.trim() }.filter { it.isNotBlank() }
-
-    fun parseNeedTitles(raw: String?): List<String> =
-        raw.orEmpty()
-            .split('\u001E')
-            .mapNotNull { record ->
-                val parts = record.split('\u001F')
-                if (parts.size >= 2 && parts[1].isNotBlank()) parts[1].trim() else null
-            }
 }
 
-/** Local-only store. Reads other on-device lists read-only; writes decisions only to its own prefs. */
+/** Local-only store. Other records are read in place; responses stay on-phone. */
 object LocalTodayStore {
     private const val PREFS_TODAY = "baios-plan-my-day"
-    private const val KEY_DECISIONS = "card-decisions"
-
+    private const val KEY_RESPONSES = "daily-loop-responses-v1"
     private const val PREFS_VOICE = "baios-voice"
-    private const val PREFS_WALLET = "baios-local-wallet"
-    private const val PREFS_DEALS = "baios-local-deals"
 
     private fun todayPrefs(context: Context) =
         context.getSharedPreferences(PREFS_TODAY, Context.MODE_PRIVATE)
 
-    fun decisions(context: Context): Map<String, CardDecision> =
-        TodayPlanner.decodeDecisions(todayPrefs(context).getString(KEY_DECISIONS, null))
+    fun responses(context: Context): List<DailyResponse> =
+        TodayPlanner.decodeResponses(todayPrefs(context).getString(KEY_RESPONSES, null))
 
-    fun setDecision(context: Context, cardId: String, decision: CardDecision): Map<String, CardDecision> {
-        val updated = TodayPlanner.applyDecision(decisions(context), cardId, decision)
-        todayPrefs(context).edit().putString(KEY_DECISIONS, TodayPlanner.encodeDecisions(updated)).apply()
+    fun setDecision(
+        context: Context,
+        cardId: String,
+        decision: CardDecision,
+        today: JalaliDate = JalaliCalendar.today()
+    ): List<DailyResponse> {
+        val updated = TodayPlanner.applyResponse(responses(context), cardId, decision, today)
+        todayPrefs(context).edit()
+            .putString(KEY_RESPONSES, TodayPlanner.encodeResponses(updated))
+            .apply()
         return updated
     }
 
-    fun undoDecision(context: Context, cardId: String): Map<String, CardDecision> {
-        val updated = TodayPlanner.clearDecision(decisions(context), cardId)
-        todayPrefs(context).edit().putString(KEY_DECISIONS, TodayPlanner.encodeDecisions(updated)).apply()
+    fun undoDecision(
+        context: Context,
+        cardId: String,
+        today: JalaliDate = JalaliCalendar.today()
+    ): List<DailyResponse> {
+        val updated = TodayPlanner.clearResponse(responses(context), cardId, today)
+        todayPrefs(context).edit()
+            .putString(KEY_RESPONSES, TodayPlanner.encodeResponses(updated))
+            .apply()
         return updated
     }
 
-    fun resetAllDecisions(context: Context) {
-        todayPrefs(context).edit().remove(KEY_DECISIONS).apply()
-    }
-
-    fun loadCandidates(context: Context): List<TodayCard> {
+    fun loadCandidates(
+        context: Context,
+        today: JalaliDate = JalaliCalendar.today()
+    ): List<TodayCard> {
+        val roomState = LocalRoomStateStore.load(context)
+        val rooms = if (roomState.businessActivated) {
+            listOf(AppRoom.LIFE, AppRoom.BUSINESS)
+        } else {
+            listOf(AppRoom.LIFE)
+        }
+        val reminderStore = RoomReminderStore.fromContext(context)
+        val memoryStore = SecondMemoryStore.fromContext(context)
         val voicePrefs = context.getSharedPreferences(PREFS_VOICE, Context.MODE_PRIVATE)
-        val walletPrefs = context.getSharedPreferences(PREFS_WALLET, Context.MODE_PRIVATE)
-        val dealsPrefs = context.getSharedPreferences(PREFS_DEALS, Context.MODE_PRIVATE)
-
-        val reminders = TodayPlanner.parseNewlineList(voicePrefs.getString("notes", null))
-        val tasks = TodayPlanner.parseNewlineList(voicePrefs.getString("tasks", null))
-        val voiceOffers = TodayPlanner.parseNewlineList(voicePrefs.getString("saved-offers", null))
-        val walletOffers = TodayPlanner.parseSimplePipeList(walletPrefs.getString("saved-offer-ids", null))
-            .map { "پیشنهاد ذخیره‌شده کیف ($it)" }
-        val needs = TodayPlanner.parseNeedTitles(dealsPrefs.getString("local-needs", null))
 
         return TodayPlanner.buildCandidates(
-            deviceReminders = reminders,
-            deviceTasks = tasks,
-            deviceSavedOffers = voiceOffers + walletOffers,
-            deviceNeeds = needs
+            reminders = rooms.flatMap { reminderStore.reminders(it) },
+            notes = rooms.flatMap { memoryStore.notes(it) },
+            tasks = TodayPlanner.parseNewlineList(voicePrefs.getString("tasks", null)),
+            goals = TodayPlanner.parseNewlineList(voicePrefs.getString("goals", null)),
+            today = today,
+            businessActivated = roomState.businessActivated
         )
     }
 }
