@@ -25,7 +25,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("tree", "درخت زندگی", BaiosStatus.SOON, "در دستیار قبلی بود؛ هنوز به اپ یکپارچه نیامده"),
         BaiosItem("garden", "باغ روابط انسانی", BaiosStatus.SOON, "صفحه و اتصال به حوزه خانواده هنوز نیامده"),
         BaiosItem("second-memory", "حافظه دوم انسان", BaiosStatus.BUILT, "از اینجا باز می‌شود", "second_memory"),
-        BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.PARTIAL, "نسخه نمایشی و محلی موجود است؛ حلقه واقعی و گزارش پنج از هفت هنوز نه", "plan_day"),
+        BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.BUILT, "حلقه واقعی روی گوشی با پاسخ لمسی و گزارش پنج از هفت؛ از اینجا باز می‌شود", "plan_day"),
         BaiosItem("morning", "گزارش صبحگاهی و مدیر روز", BaiosStatus.PARTIAL, "از منظومه و دستیار صوتی در دسترس است", "orbit"),
         BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.PARTIAL, "از حافظه دوم و دستیار صوتی در دسترس است", "second_memory"),
         BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "در دنیای زندگی من", "orbit")
