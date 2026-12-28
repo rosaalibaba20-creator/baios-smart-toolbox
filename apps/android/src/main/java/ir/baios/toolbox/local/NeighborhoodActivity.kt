@@ -76,6 +76,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenKitchen = {
                         startActivity(Intent(this, ir.baios.toolbox.kitchen.NeighborhoodKitchenActivity::class.java))
+                    },
+                    onOpenCare = {
+                        startActivity(Intent(this, ir.baios.toolbox.care.NeighborhoodCareActivity::class.java))
                     }
                 )
             }
@@ -88,7 +91,8 @@ private fun NeighborhoodScreen(
     context: android.content.Context,
     onBack: () -> Unit,
     onOpenWallet: () -> Unit,
-    onOpenKitchen: () -> Unit
+    onOpenKitchen: () -> Unit,
+    onOpenCare: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -190,6 +194,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("آشپزخانه همسایه (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenCare,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("نگهداری کودک و سالمند محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             Text(
