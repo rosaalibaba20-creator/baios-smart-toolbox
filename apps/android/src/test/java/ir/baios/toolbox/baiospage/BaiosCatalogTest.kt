@@ -20,5 +20,8 @@ class BaiosCatalogTest {
         assertEquals(items.size, items.map { it.id }.toSet().size)
         assertTrue(items.all { it.routeFa.isNotBlank() })
         assertTrue(items.filter { it.status == BaiosStatus.BUILT }.all { it.action != null })
+        val finance = items.first { it.id == "finance" }
+        assertEquals(BaiosStatus.BUILT, finance.status)
+        assertEquals("finance", finance.action)
     }
 }

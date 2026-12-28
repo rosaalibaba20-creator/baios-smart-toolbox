@@ -37,6 +37,7 @@ import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
 import ir.baios.toolbox.dailyshopping.NeighborhoodDailyShoppingActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
+import ir.baios.toolbox.finance.FinanceBoxActivity
 import ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity
 import ir.baios.toolbox.kitchen.NeighborhoodKitchenActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
@@ -69,6 +70,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
+                            "finance" -> FinanceBoxActivity::class.java
                             "wallet" -> WalletActivity::class.java
                             "neighborhood" -> NeighborhoodActivity::class.java
                             "groupbuy" -> GroupBuyActivity::class.java
