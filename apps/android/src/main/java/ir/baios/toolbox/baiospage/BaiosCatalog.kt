@@ -57,7 +57,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
     )),
     BaiosCategory("منظومه، ماژول‌ها و موضوع‌ها", listOf(
         BaiosItem("orbit", "دنیای زندگی من و منظومه ۱۰ حوزه", BaiosStatus.BUILT, "از اینجا باز می‌شود", "orbit"),
-        BaiosItem("subcategories", "صفحه‌های زیرگروه ۱۰ حوزه با ۱۰۰ آیکون", BaiosStatus.PARTIAL, "منظومه و لایه دوم هست؛ عمق همه زیرصفحه‌ها هنوز برابر نیست", "orbit"),
+        BaiosItem("subcategories", "صفحه‌های زیرگروه ۱۰ حوزه با ۱۰۰ آیکون", BaiosStatus.BUILT, "۱۰ حوزه و ۱۰۰ زیرگروه با آیکون‌های اصلی، وضعیت، مسیر واقعی، فیلتر و فرمان صوتی؛ از منظومه و کاشی‌ها باز می‌شود", "orbit"),
         BaiosItem("modules", "ماژول‌ها و انتخاب بخش‌ها", BaiosStatus.BUILT, "از اینجا باز می‌شود", "modules"),
         BaiosItem("module-depth", "عمق واقعی ماژول‌ها: عادت، سلامت، خرید هوشمند، رادار فرصت، آموزش، مکالمه فارسی، شخصی‌سازی، اعلان‌ها", BaiosStatus.PARTIAL, "کارت‌ها هستند؛ برابری عمق با دستیار قبلی هنوز اثبات نشده", "modules"),
         BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.SOON, "هنوز نیامده")

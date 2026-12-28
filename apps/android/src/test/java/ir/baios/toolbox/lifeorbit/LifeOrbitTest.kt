@@ -29,16 +29,48 @@ class LifeOrbitTest {
         LifeOrbitCatalog.domains.forEach { domain ->
             assertEquals(10, LifeOrbitCatalog.subcategoriesOf(domain.id).size)
             assertTrue(OrbitIcons.byName.containsKey(domain.iconName))
+            val (b, p, s) = LifeOrbitCatalog.statusCountsOf(domain.id)
+            assertEquals(10, b + p + s)
         }
+        val (tb, tp, ts) = LifeOrbitCatalog.totalStatusCounts
+        assertEquals(100, tb + tp + ts)
         assertTrue(LifeOrbitCatalog.subcategories.all {
-            OrbitIcons.byName.containsKey(it.iconName)
-        })
-        assertTrue(LifeOrbitCatalog.subcategories.any {
-            it.status == LifeOrbitCatalog.SubStatus.BUILT && it.route != null
+            OrbitIcons.byName.containsKey(it.iconName) && it.routeFa.isNotBlank()
         })
         assertTrue(LifeOrbitCatalog.subcategories
+            .filter { it.status == LifeOrbitCatalog.SubStatus.BUILT || it.status == LifeOrbitCatalog.SubStatus.PARTIAL }
+            .all { it.route != null })
+        assertTrue(LifeOrbitCatalog.subcategories
             .filter { it.status == LifeOrbitCatalog.SubStatus.SOON }
-            .all { it.route == null })
+            .all { it.route == null && it.routeFa.contains("به‌زودی") })
+        val financeManager = LifeOrbitCatalog.subcategoryById(21)
+        assertEquals(LifeRoute.FINANCE, financeManager?.route)
+        assertEquals(LifeOrbitCatalog.SubStatus.BUILT, financeManager?.status)
+    }
+
+    @Test
+    fun voiceMatcherResolvesDomainsAndSubcategoriesAccurately() {
+        val domainMatch = LifeOrbitVoiceMatcher.matchGlobal("بایوس سلامت")
+        assertTrue(domainMatch is LifeOrbitVoiceMatcher.Match.DomainMatch)
+        assertEquals("health", (domainMatch as LifeOrbitVoiceMatcher.Match.DomainMatch).domain.id)
+
+        val arabicDomain = LifeOrbitVoiceMatcher.matchGlobal("مالي را باز کن")
+        assertTrue(arabicDomain is LifeOrbitVoiceMatcher.Match.DomainMatch)
+        assertEquals("money", (arabicDomain as LifeOrbitVoiceMatcher.Match.DomainMatch).domain.id)
+
+        val subMatch = LifeOrbitVoiceMatcher.matchGlobal("مدیر مالی شخصی")
+        assertTrue(subMatch is LifeOrbitVoiceMatcher.Match.SubcategoryMatch)
+        assertEquals(21, (subMatch as LifeOrbitVoiceMatcher.Match.SubcategoryMatch).subcategory.id)
+
+        val soonSub = LifeOrbitVoiceMatcher.matchGlobal("بایوس دوقلوی دیجیتال انسان")
+        assertTrue(soonSub is LifeOrbitVoiceMatcher.Match.SubcategoryMatch)
+        assertNull((soonSub as LifeOrbitVoiceMatcher.Match.SubcategoryMatch).subcategory.route)
+
+        val radarSub = LifeOrbitVoiceMatcher.match("حوزه نوآوری رادار فرصت های زندگی")
+        assertTrue(radarSub is LifeOrbitVoiceMatcher.Match.SubcategoryMatch)
+        assertEquals(15, (radarSub as LifeOrbitVoiceMatcher.Match.SubcategoryMatch).subcategory.id)
+
+        assertNull(LifeOrbitVoiceMatcher.matchGlobal("یک چیز کاملاً نامربوط"))
     }
 
     @Test

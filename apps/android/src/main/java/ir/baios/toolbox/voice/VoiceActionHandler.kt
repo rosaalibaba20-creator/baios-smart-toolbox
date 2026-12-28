@@ -454,6 +454,29 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.deposit.DepositReceiptActivity::class.java))
                 status = "صفحه رسید واریز با تأیید مالک (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "life_domain_open" -> {
+                endSession(speak = false)
+                startActivity(
+                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                        .putExtra(ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_DOMAIN_ID, cmd.target)
+                )
+                status = "حوزه «${cmd.body}» در دنیای زندگی من باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_subcategory_open" -> {
+                val sub = ir.baios.toolbox.lifeorbit.LifeOrbitCatalog.subcategoryById(cmd.target.toIntOrNull())
+                endSession(speak = false)
+                val intent = Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                if (sub != null) {
+                    intent.putExtra(ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_DOMAIN_ID, sub.domainId)
+                    intent.putExtra(ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_SUBCATEGORY_ID, sub.id)
+                }
+                startActivity(intent)
+                status = if (sub != null) {
+                    "زیرگروه «${sub.titleFa}» (${sub.status.labelFa}) باز شد. جلسه گفت‌وگو بسته شد."
+                } else {
+                    "صفحه دنیای زندگی من باز شد. جلسه گفت‌وگو بسته شد."
+                }
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))

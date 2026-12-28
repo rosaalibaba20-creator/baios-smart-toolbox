@@ -423,6 +423,25 @@ object VoiceCommandParser {
         if ("کیف" in t || "عضویت" in t) return VoiceCommand("wallet_show", VoiceRisk.GREEN, t)
         if ("سررسید" in t || "قسط" in t) return VoiceCommand("dues_show", VoiceRisk.GREEN, t)
         if ("راهنما" in t || "کمک" in t) return VoiceCommand("help", VoiceRisk.GREEN, t)
+        when (val orbitMatch = ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.matchGlobal(t)) {
+            is ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.Match.SubcategoryMatch ->
+                return VoiceCommand(
+                    "life_subcategory_open",
+                    VoiceRisk.GREEN,
+                    t,
+                    target = orbitMatch.subcategory.id.toString(),
+                    body = orbitMatch.subcategory.titleFa
+                )
+            is ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.Match.DomainMatch ->
+                return VoiceCommand(
+                    "life_domain_open",
+                    VoiceRisk.GREEN,
+                    t,
+                    target = orbitMatch.domain.id,
+                    body = orbitMatch.domain.titleFa
+                )
+            null -> Unit
+        }
         return VoiceCommand("unknown", VoiceRisk.GREEN, t)
     }
 }

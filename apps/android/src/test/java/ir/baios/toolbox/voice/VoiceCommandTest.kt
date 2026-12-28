@@ -472,4 +472,24 @@ class VoiceCommandTest {
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
+
+    @Test fun lifeDomainsAndSubcategoriesOpenByVoice() {
+        val domainCmd = VoiceCommandParser.parse("بایوس سلامت")
+        assertEquals("life_domain_open", domainCmd.action)
+        assertEquals(VoiceRisk.GREEN, domainCmd.risk)
+        assertEquals("health", domainCmd.target)
+
+        val subCmd = VoiceCommandParser.parse("مدیر مالی شخصی")
+        assertEquals("life_subcategory_open", subCmd.action)
+        assertEquals(VoiceRisk.GREEN, subCmd.risk)
+        assertEquals("21", subCmd.target)
+
+        val soonCmd = VoiceCommandParser.parse("دوقلوی دیجیتال انسان")
+        assertEquals("life_subcategory_open", soonCmd.action)
+        assertEquals("11", soonCmd.target)
+
+        // Existing specific commands stay intact.
+        assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
+        assertEquals(VoiceRisk.RED, VoiceCommandParser.parse("پرداخت کن").risk)
+    }
 }
