@@ -85,6 +85,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenDailyShopping = {
                         startActivity(Intent(this, ir.baios.toolbox.dailyshopping.NeighborhoodDailyShoppingActivity::class.java))
+                    },
+                    onOpenAlerts = {
+                        startActivity(Intent(this, ir.baios.toolbox.alerts.NeighborhoodAlertsActivity::class.java))
                     }
                 )
             }
@@ -100,7 +103,8 @@ private fun NeighborhoodScreen(
     onOpenKitchen: () -> Unit,
     onOpenCare: () -> Unit,
     onOpenGatherings: () -> Unit,
-    onOpenDailyShopping: () -> Unit
+    onOpenDailyShopping: () -> Unit,
+    onOpenAlerts: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -229,6 +233,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("خرید روزانه محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenAlerts,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("امنیت و هشدار محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             Text(

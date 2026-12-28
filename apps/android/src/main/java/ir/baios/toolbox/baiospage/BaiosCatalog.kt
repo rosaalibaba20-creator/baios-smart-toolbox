@@ -51,7 +51,8 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("care", "نگهداری کودک و سالمند محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "care"),
         BaiosItem("gatherings", "جلسه و دورهمی محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "gatherings"),
         BaiosItem("daily-shopping", "خرید روزانه محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "daily_shopping"),
-        BaiosItem("neighborhood-next", "تعمیرکار، باغ و گل، حیوان خانگی، امنیت و هشدار محله", BaiosStatus.SOON, "بخش‌های بعدی محله؛ هنوز ساخته نشده‌اند")
+        BaiosItem("alerts", "امنیت و هشدار محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "alerts"),
+        BaiosItem("neighborhood-next", "تعمیرکار، باغ و گل، حیوان خانگی", BaiosStatus.SOON, "بخش‌های بعدی محله؛ هنوز ساخته نشده‌اند")
     )),
     BaiosCategory("منظومه، ماژول‌ها و موضوع‌ها", listOf(
         BaiosItem("orbit", "دنیای زندگی من و منظومه ۱۰ حوزه", BaiosStatus.BUILT, "از اینجا باز می‌شود", "orbit"),
