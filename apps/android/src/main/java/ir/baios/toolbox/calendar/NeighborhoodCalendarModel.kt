@@ -30,6 +30,29 @@ data class JalaliDate(
 
     fun formatLongFa(): String =
         NeighborhoodCalendarOps.toPersianDigits("$day ${monthNameFa()} $year")
+
+    /** Days since the Unix epoch (UTC), for exact day arithmetic. */
+    fun epochDay(): Long {
+        val (gy, gm, gd) = JalaliMonthCalendar.toGregorian(this)
+        val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        cal.clear()
+        cal.set(gy, gm - 1, gd)
+        return cal.timeInMillis / 86_400_000L
+    }
+
+    fun plusDays(days: Int): JalaliDate {
+        val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        cal.clear()
+        cal.timeInMillis = (epochDay() + days) * 86_400_000L
+        return JalaliCalendar.fromGregorian(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    /** Signed distance in days from this date to [other]. */
+    fun daysUntil(other: JalaliDate): Long = other.epochDay() - epochDay()
 }
 
 /**

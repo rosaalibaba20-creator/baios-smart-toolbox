@@ -582,29 +582,65 @@ private fun OrbitHome(
                     "۱۰ حوزه، یک خانه",
                     color = AuroraPalette.Muted
                 )
+                // Attractive orbit/tiles switch in the same installed
+                // colours: glowing lime pill for the active side, a
+                // clear glyph and label on both sides. Domain icons and
+                // every other colour stay exactly as rosa approved.
                 Row(
-                    Modifier.fillMaxWidth().navaInset(cornerDp = 50).padding(4.dp)
+                    Modifier.fillMaxWidth().navaInset(cornerDp = 50).padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    listOf(false to "کاشی‌ها", true to "منظومه").forEach { (value, label) ->
+                    listOf(
+                        false to ("▦" to "کاشی‌ها"),
+                        true to ("◎" to "منظومه")
+                    ).forEach { (value, glyphLabel) ->
+                        val (glyph, label) = glyphLabel
+                        val active = orbit == value
                         Box(
                             Modifier.weight(1f).clip(RoundedCornerShape(50))
                                 .background(
-                                    if (orbit == value) AuroraPalette.Lime
-                                    else Color.Transparent
+                                    if (active) Brush.horizontalGradient(
+                                        listOf(
+                                            AuroraPalette.PaleLime,
+                                            AuroraPalette.Lime
+                                        )
+                                    ) else Brush.horizontalGradient(
+                                        listOf(Color.Transparent, Color.Transparent)
+                                    )
+                                )
+                                .border(
+                                    1.dp,
+                                    if (active) AuroraPalette.Lime
+                                    else AuroraPalette.Muted.copy(alpha = 0.35f),
+                                    RoundedCornerShape(50)
                                 )
                                 .semantics {
                                     contentDescription = label; role = Role.Tab
-                                    selected = orbit == value
+                                    selected = active
                                 }
                                 .clickable { switchMode(value) }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                label, fontWeight = FontWeight.Bold,
-                                color = if (orbit == value) AuroraPalette.OnLime
-                                else AuroraPalette.Text
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Text(
+                                    glyph,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) AuroraPalette.OnLime
+                                    else AuroraPalette.Lime
+                                )
+                                Text(
+                                    label,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) AuroraPalette.OnLime
+                                    else AuroraPalette.Text
+                                )
+                            }
                         }
                     }
                 }

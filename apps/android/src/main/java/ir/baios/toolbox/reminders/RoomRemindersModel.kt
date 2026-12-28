@@ -18,11 +18,44 @@ data class RoomReminder(
     val title: String,
     val jalaliDate: JalaliDate,
     val timeLabel: String,
-    val isDone: Boolean = false
+    val isDone: Boolean = false,
+    /** 0 = once, 1 = daily, 2 = every other day, 7 = weekly, n = every n days. */
+    val intervalDays: Int = 0,
+    /** Optional last day of a repeating reminder (بازه زمانی). */
+    val endJalaliDate: JalaliDate? = null
 ) {
     val roomLabel: String get() = room.titleFa
     val dateNumericFa: String get() = jalaliDate.formatNumericFa()
     val dateLongFa: String get() = jalaliDate.formatLongFa()
+
+    val repeatLabelFa: String
+        get() = when (intervalDays) {
+            0 -> "یک‌بار"
+            1 -> "هر روز"
+            2 -> "یک روز در میان"
+            7 -> "هر هفته"
+            else -> RoomReminderOps.toPersianDigits("هر $intervalDays روز")
+        }
+
+    /** True when this reminder (once or repeating) falls on [date]. */
+    fun occursOn(date: JalaliDate): Boolean {
+        if (date < jalaliDate) return false
+        if (endJalaliDate != null && date > endJalaliDate) return false
+        if (intervalDays <= 0) return date == jalaliDate
+        return jalaliDate.daysUntil(date) % intervalDays == 0L
+    }
+
+    /** First occurrence on or after [from], or null when the range ended. */
+    fun nextOccurrence(from: JalaliDate): JalaliDate? {
+        if (intervalDays <= 0) return jalaliDate.takeIf { it >= from }
+        val start = if (from <= jalaliDate) jalaliDate else {
+            val elapsed = jalaliDate.daysUntil(from)
+            val steps = (elapsed + intervalDays - 1) / intervalDays
+            jalaliDate.plusDays((steps * intervalDays).toInt())
+        }
+        if (endJalaliDate != null && start > endJalaliDate) return null
+        return start
+    }
 }
 
 /** Pure logic for Solar Hijri reminders with strict room isolation. */
@@ -68,7 +101,9 @@ object RoomReminderOps {
         rawTitle: String,
         rawJalaliDate: String,
         rawTime: String,
-        nextId: Int
+        nextId: Int,
+        intervalDays: Int = 0,
+        endJalaliDate: JalaliDate? = null
     ): Pair<List<RoomReminder>, RoomReminder?> {
         val cleanTitle = rawTitle.trim()
         val parsedDate = parseJalaliDate(rawJalaliDate) ?: return existing to null
@@ -82,7 +117,9 @@ object RoomReminderOps {
             title = cleanTitle,
             jalaliDate = parsedDate,
             timeLabel = finalTime,
-            isDone = false
+            isDone = false,
+            intervalDays = intervalDays.coerceIn(0, 366),
+            endJalaliDate = endJalaliDate?.takeIf { it >= parsedDate }
         )
         val sameRoomOnly = existing.filter { it.room == room }
         return (listOf(reminder) + sameRoomOnly)
@@ -116,6 +153,15 @@ object RoomReminderOps {
         return updated to (updated.size != sameRoom.size)
     }
 
+    /** Reminders of one room falling on [date], earliest time first. */
+    fun remindersOn(
+        existing: List<RoomReminder>,
+        room: AppRoom,
+        date: JalaliDate
+    ): List<RoomReminder> = existing
+        .filter { it.room == room && it.occursOn(date) }
+        .sortedBy { it.timeLabel }
+
     private fun escape(s: String): String =
         s.replace("\\", "\\\\").replace("|", "\\p").replace("\n", "\\n")
 
@@ -148,7 +194,9 @@ object RoomReminderOps {
                     item.title,
                     "${item.jalaliDate.year}/${item.jalaliDate.month}/${item.jalaliDate.day}",
                     item.timeLabel,
-                    if (item.isDone) "1" else "0"
+                    if (item.isDone) "1" else "0",
+                    item.intervalDays.toString(),
+                    item.endJalaliDate?.let { "${it.year}/${it.month}/${it.day}" } ?: ""
                 ).joinToString("|") { escape(it) }
             }
 
@@ -157,7 +205,7 @@ object RoomReminderOps {
         raw.orEmpty().lines().mapNotNull { line ->
             if (line.isBlank()) return@mapNotNull null
             val parts = line.split('|')
-            if (parts.size != 6) return@mapNotNull null
+            if (parts.size != 6 && parts.size != 8) return@mapNotNull null
             if (unescape(parts[1]) != expectedRoom.id) return@mapNotNull null
             val date = parseJalaliDate(unescape(parts[3])) ?: return@mapNotNull null
             RoomReminder(
@@ -166,7 +214,13 @@ object RoomReminderOps {
                 title = unescape(parts[2]),
                 jalaliDate = date,
                 timeLabel = unescape(parts[4]),
-                isDone = unescape(parts[5]) == "1"
+                isDone = unescape(parts[5]) == "1",
+                intervalDays = if (parts.size == 8) {
+                    unescape(parts[6]).toIntOrNull()?.coerceIn(0, 366) ?: 0
+                } else 0,
+                endJalaliDate = if (parts.size == 8) {
+                    parseJalaliDate(unescape(parts[7]))
+                } else null
             )
         }
 
@@ -185,7 +239,9 @@ class RoomReminderStore(private val storeFor: (AppRoom) -> RoomKeyValueStore) {
         room: AppRoom,
         title: String,
         rawJalaliDate: String,
-        rawTime: String
+        rawTime: String,
+        intervalDays: Int = 0,
+        endJalaliDate: JalaliDate? = null
     ): RoomReminder? {
         val kv = storeFor(room)
         val nextId = kv.getInt(keyNextId, 1)
@@ -195,7 +251,9 @@ class RoomReminderStore(private val storeFor: (AppRoom) -> RoomKeyValueStore) {
             rawTitle = title,
             rawJalaliDate = rawJalaliDate,
             rawTime = rawTime,
-            nextId = nextId
+            nextId = nextId,
+            intervalDays = intervalDays,
+            endJalaliDate = endJalaliDate
         )
         if (created != null) {
             kv.putString(keyItems, RoomReminderOps.encodeReminders(updated, room))

@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -57,6 +59,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.calendar.JalaliCalendar
+import ir.baios.toolbox.calendar.JalaliDate
+import ir.baios.toolbox.calendar.JalaliMonthCalendar
+import ir.baios.toolbox.reminders.RoomReminderOps
+import ir.baios.toolbox.reminders.RoomReminderStore
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.rooms.AppRoomOps
 import ir.baios.toolbox.rooms.LocalRoomStateStore
@@ -112,6 +119,11 @@ private fun RoomCalendarScreen(
         mutableStateOf(RoomCalendarOps.resolveVisibleRoom(roomState, requestedRoom))
     }
     var events by remember(currentRoom) { mutableStateOf(store.events(currentRoom)) }
+    val reminderStore = remember { RoomReminderStore.fromContext(context) }
+    var reminders by remember(currentRoom) { mutableStateOf(reminderStore.reminders(currentRoom)) }
+    var viewYear by remember { mutableStateOf(todayJalali.year) }
+    var viewMonth by remember { mutableStateOf(todayJalali.month) }
+    var selectedDate by remember { mutableStateOf(todayJalali) }
 
     var titleInput by remember { mutableStateOf("") }
     var dateInput by remember { mutableStateOf(todayJalali.formatNumericFa()) }
@@ -133,6 +145,7 @@ private fun RoomCalendarScreen(
         saveState(nextState)
         currentRoom = target
         events = store.events(target)
+        reminders = reminderStore.reminders(target)
         feedback = null
         if (shouldShowNotice) {
             dontShowAgain = false
@@ -240,6 +253,240 @@ private fun RoomCalendarScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(msg, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+                }
+            }
+
+
+            // Month grid: registered reminders are marked on their days
+            // (repeating ones on every occurrence) and the selected day
+            // lists its reminders and events below the grid.
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = RcalCard),
+                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = {
+                            if (viewMonth == 1) { viewMonth = 12; viewYear -= 1 } else viewMonth -= 1
+                        }) { Text("ماه قبل", color = RcalGold, fontSize = 13.sp) }
+                        Text(
+                            "${JalaliCalendar.monthNamesFa[viewMonth - 1]} " +
+                                RoomCalendarOps.toPersianDigits(viewYear.toString()),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        TextButton(onClick = {
+                            if (viewMonth == 12) { viewMonth = 1; viewYear += 1 } else viewMonth += 1
+                        }) { Text("ماه بعد", color = RcalGold, fontSize = 13.sp) }
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        JalaliMonthCalendar.weekdayNamesFa.forEach { name ->
+                            Text(
+                                name,
+                                fontSize = 11.sp,
+                                color = RcalSoftText,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    val firstWeekday = JalaliMonthCalendar.weekdayIndex(
+                        JalaliDate(viewYear, viewMonth, 1)
+                    )
+                    val daysInMonth = JalaliCalendar.daysInMonth(viewYear, viewMonth)
+                    val cells = firstWeekday + daysInMonth
+                    val rows = (cells + 6) / 7
+                    for (row in 0 until rows) {
+                        Row(Modifier.fillMaxWidth()) {
+                            for (col in 0 until 7) {
+                                val day = row * 7 + col - firstWeekday + 1
+                                if (day !in 1..daysInMonth) {
+                                    Box(Modifier.weight(1f).height(46.dp))
+                                } else {
+                                    val date = JalaliDate(viewYear, viewMonth, day)
+                                    val dayReminders = RoomReminderOps.remindersOn(
+                                        reminders, currentRoom, date
+                                    )
+                                    val dayEvents = RoomCalendarOps.eventsForDate(
+                                        events, currentRoom, date
+                                    )
+                                    val selected = date == selectedDate
+                                    val isToday = date == todayJalali
+                                    Column(
+                                        Modifier
+                                            .weight(1f)
+                                            .height(46.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (selected) RcalGold
+                                                else if (isToday) RcalGold.copy(alpha = 0.22f)
+                                                else Color.Transparent
+                                            )
+                                            .semantics {
+                                                contentDescription = date.formatLongFa() +
+                                                    if (dayReminders.isNotEmpty()) {
+                                                        "، " + RoomCalendarOps.toPersianDigits(
+                                                            dayReminders.size.toString()
+                                                        ) + " یادآور"
+                                                    } else ""
+                                                role = Role.Tab
+                                                this.selected = selected
+                                            }
+                                            .clickable { selectedDate = date }
+                                            .padding(vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            RoomCalendarOps.toPersianDigits(day.toString()),
+                                            fontSize = 14.sp,
+                                            fontWeight = if (selected || isToday) {
+                                                FontWeight.Bold
+                                            } else FontWeight.Medium,
+                                            color = if (selected) RcalBg else Color.White
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (dayReminders.isNotEmpty()) {
+                                                Box(
+                                                    Modifier.size(6.dp).clip(CircleShape)
+                                                        .background(
+                                                            if (selected) RcalBg else RcalGold
+                                                        )
+                                                )
+                                            }
+                                            if (dayEvents.isNotEmpty()) {
+                                                Box(
+                                                    Modifier.size(6.dp).clip(CircleShape)
+                                                        .background(
+                                                            if (selected) RcalBg else RcalSoftText
+                                                        )
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "نقطه روشن یعنی آن روز یادآور دارد؛ روی هر روز بزنید تا یادآورهایش را ببینید.",
+                        fontSize = 11.sp,
+                        color = RcalSoftText
+                    )
+                    val selectedReminders = RoomReminderOps.remindersOn(
+                        reminders, currentRoom, selectedDate
+                    )
+                    val selectedEvents = RoomCalendarOps.eventsForDate(
+                        events, currentRoom, selectedDate
+                    )
+                    Text(
+                        "${JalaliMonthCalendar.weekdayNameFa(selectedDate)} ${selectedDate.formatLongFa()}",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = RcalGold
+                    )
+                    if (selectedReminders.isEmpty() && selectedEvents.isEmpty()) {
+                        Text(
+                            "این روز یادآور و رویدادی ندارد.",
+                            fontSize = 12.sp,
+                            color = RcalSoftText
+                        )
+                    }
+                    selectedReminders.forEach { item ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = RcalDeep,
+                            border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = RcalGold
+                                ) {
+                                    Text(
+                                        "⏰ ${item.timeLabel}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RcalBg,
+                                        modifier = Modifier.padding(
+                                            horizontal = 8.dp, vertical = 4.dp
+                                        )
+                                    )
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        item.title,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        "یادآور • ${item.repeatLabelFa}" +
+                                            (item.endJalaliDate?.let {
+                                                " تا ${it.formatLongFa()}"
+                                            } ?: ""),
+                                        fontSize = 11.sp,
+                                        color = RcalSoftText
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    selectedEvents.forEach { item ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = RcalDeep,
+                            border = BorderStroke(1.dp, RcalSoftText.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = RcalGold.copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        item.timeRange,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RcalGold,
+                                        modifier = Modifier.padding(
+                                            horizontal = 8.dp, vertical = 4.dp
+                                        )
+                                    )
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        item.title,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    if (item.note.isNotBlank()) {
+                                        Text(item.note, fontSize = 11.sp, color = RcalSoftText)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

@@ -1,5 +1,9 @@
 package ir.baios.toolbox.voice
 
+import ir.baios.toolbox.calendar.JalaliCalendar
+import ir.baios.toolbox.calendar.JalaliDate
+import ir.baios.toolbox.reminders.PersianReminderParser
+
 /** Risk classes from the board decision: green runs with the result shown,
  *  yellow needs a full preview plus a touch confirmation, red is refused. */
 enum class VoiceRisk { GREEN, YELLOW, RED }
@@ -112,7 +116,7 @@ object VoiceCommandParser {
         }
     }
 
-    fun parse(raw: String): VoiceCommand {
+    fun parse(raw: String, today: JalaliDate = JalaliCalendar.today()): VoiceCommand {
         val t = normalize(raw)
         if (t.isEmpty()) return VoiceCommand("unknown", VoiceRisk.GREEN, t)
         // Session control for continuous conversation. Exact match only,
@@ -123,6 +127,17 @@ object VoiceCommandParser {
         if (t == "بایوس") return VoiceCommand("session_prompt", VoiceRisk.GREEN, t)
         redPhrases.firstOrNull { it in t }?.let {
             return VoiceCommand("refused", VoiceRisk.RED, t, body = it)
+        }
+        // Smart reminder, as in the last smart-assistant version:
+        // «یک روز در میان ساعت ۸ صبح ورزش کنم» is understood whole —
+        // task, Jalali date, clock time and repeat interval — and
+        // stored on the phone. Checked before section names so a
+        // reminder mentioning ورزش/تقویم never opens another page.
+        PersianReminderParser.parse(t, today)?.let { parsed ->
+            return VoiceCommand(
+                "smart_reminder_create", VoiceRisk.GREEN, t,
+                body = t, target = parsed.title
+            )
         }
         shortcutName(t)?.let {
             return VoiceCommand("shortcut_open", VoiceRisk.GREEN, t, target = it)

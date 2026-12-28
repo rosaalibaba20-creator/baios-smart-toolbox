@@ -7,7 +7,13 @@ import ir.baios.toolbox.nava.GlassScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -119,10 +125,24 @@ private fun RoomRemindersScreen(
     }
     var reminders by remember(currentRoom) { mutableStateOf(store.reminders(currentRoom)) }
 
+    var smartInput by remember { mutableStateOf("") }
     var titleInput by remember { mutableStateOf("") }
     var dateInput by remember { mutableStateOf(RoomReminderOps.todayJalaliNumericFa()) }
     var timeInput by remember { mutableStateOf("۰۹:۰۰") }
     var feedback by remember { mutableStateOf<String?>(null) }
+
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+    fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     var showBusinessNotice by remember { mutableStateOf(false) }
     var dontShowAgain by remember { mutableStateOf(false) }
@@ -262,6 +282,69 @@ private fun RoomRemindersScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
+                        "یادآور هوشمند؛ مثل دستیار قبلی با یک جمله",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = RemGold
+                    )
+                    Text(
+                        "تاریخ شمسی، ساعت، کار و تکرار را خودش می‌فهمد؛ مثلاً: «یک روز در میان ساعت ۸ صبح ورزش کنم» یا «هر شنبه ساعت ۹ صبح جلسه تیم».",
+                        fontSize = 12.sp,
+                        color = remSoftText
+                    )
+                    OutlinedTextField(
+                        value = smartInput,
+                        onValueChange = { smartInput = it },
+                        label = { Text("جمله یادآور") },
+                        singleLine = false,
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            val parsed = PersianReminderParser.parse(smartInput)
+                            if (parsed == null) {
+                                feedback = "جمله را کامل نفهمیدم؛ کار، ساعت یا تکرار را روشن‌تر بگویید، مثلاً: یک روز در میان ساعت ۸ صبح ورزش کنم."
+                            } else {
+                                ensureNotificationPermission()
+                                val created = store.addReminder(
+                                    room = currentRoom,
+                                    title = parsed.title,
+                                    rawJalaliDate = "${parsed.startDate.year}/${parsed.startDate.month}/${parsed.startDate.day}",
+                                    rawTime = parsed.timeLabel,
+                                    intervalDays = parsed.intervalDays,
+                                    endJalaliDate = parsed.endDate
+                                )
+                                if (created != null) {
+                                    ReminderAlarmScheduler.schedule(context, created)
+                                    reminders = store.reminders(currentRoom)
+                                    smartInput = ""
+                                    feedback = "یادآور تنظیم شد: ${parsed.summaryFa()}؛ در تقویم شمسی هم مشخص است."
+                                } else {
+                                    feedback = "یادآور ذخیره نشد؛ یک بار دیگر تلاش کنید."
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = RemGold),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "تنظیم یادآور هوشمند",
+                            color = remBg,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = remCard),
+                border = BorderStroke(1.dp, RemGold.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
                         "افزودن یادآور به «${currentRoom.titleFa}»",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
@@ -302,6 +385,8 @@ private fun RoomRemindersScreen(
                                 rawTime = timeInput
                             )
                             if (created != null) {
+                                ensureNotificationPermission()
+                                ReminderAlarmScheduler.schedule(context, created)
                                 reminders = store.reminders(currentRoom)
                                 titleInput = ""
                                 feedback = "یادآور «${created.title}» برای ${created.dateLongFa} در «${created.roomLabel}» ذخیره شد."
@@ -371,7 +456,8 @@ private fun RoomRemindersScreen(
                                 }
                             }
                             Text(
-                                "تاریخ شمسی: ${item.dateLongFa} (${item.dateNumericFa}) • ساعت ${item.timeLabel}",
+                                "تاریخ شمسی: ${item.dateLongFa} (${item.dateNumericFa}) • ساعت ${item.timeLabel} • ${item.repeatLabelFa}" +
+                                    (item.endJalaliDate?.let { " تا ${it.formatLongFa()}" } ?: ""),
                                 fontSize = 12.sp,
                                 color = if (item.isDone) remDone else remSoftText
                             )
@@ -380,6 +466,12 @@ private fun RoomRemindersScreen(
                                     onClick = {
                                         store.toggleDone(currentRoom, item.id)
                                         reminders = store.reminders(currentRoom)
+                                        val updated = reminders.firstOrNull { it.id == item.id }
+                                        if (updated == null || updated.isDone) {
+                                            ReminderAlarmScheduler.cancel(context, item)
+                                        } else {
+                                            ReminderAlarmScheduler.schedule(context, updated)
+                                        }
                                     },
                                     border = BorderStroke(1.dp, remDone.copy(alpha = 0.7f)),
                                     modifier = Modifier.weight(1f)
@@ -392,6 +484,7 @@ private fun RoomRemindersScreen(
                                 }
                                 OutlinedButton(
                                     onClick = {
+                                        ReminderAlarmScheduler.cancel(context, item)
                                         store.deleteReminder(currentRoom, item.id)
                                         reminders = store.reminders(currentRoom)
                                         feedback = "یادآور از «${currentRoom.titleFa}» حذف شد."
