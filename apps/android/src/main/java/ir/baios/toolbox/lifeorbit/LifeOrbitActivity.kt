@@ -254,7 +254,7 @@ private fun LifeOrbitScreen(
                 ) { Text("⚙️", fontSize = 22.sp) }
             }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 RoomToggleChip("شخصی", selected = room == AppRoom.LIFE, modifier = Modifier.weight(1f)) {

@@ -7,6 +7,8 @@ import ir.baios.toolbox.ui.AuroraIllustration
 import ir.baios.toolbox.ui.AuroraAtmosphere
 import ir.baios.toolbox.ui.AuroraMaterialTheme
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalOverscrollConfiguration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -92,10 +94,16 @@ fun Modifier.navaInset(cornerDp: Int = 20): Modifier {
  * each screen; no destination, handler or stored data changes.
  */
 /** Shared Aurora Material theme; existing Persian layout direction is retained. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GlassTheme(content: @Composable () -> Unit) {
     AuroraMaterialTheme {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { content() }
+        // No stretch overscroll: on rosa's phone it distorted the room
+        // toggle and pulled the card below it out of place (0.10.111).
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalOverscrollConfiguration provides null
+        ) { content() }
     }
 }
 
