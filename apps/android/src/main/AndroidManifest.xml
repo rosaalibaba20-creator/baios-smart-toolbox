@@ -38,6 +38,7 @@
         <activity android:name=".baiospage.BaiosPageActivity" android:exported="false"/>
         <activity android:name=".modules.ModulesActivity" android:exported="false"/>
         <activity android:name=".local.WalletActivity" android:exported="false"/>
+        <activity android:name=".shopmode.ShopModeActivity" android:exported="false"/>
         <activity android:name=".finance.FinanceBoxActivity" android:exported="false"/>
         <activity android:name=".deposit.DepositReceiptActivity" android:exported="false"/>
         <activity android:name=".local.NeighborhoodActivity" android:exported="false"/>

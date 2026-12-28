@@ -412,6 +412,17 @@ class VoiceCommandTest {
         assertEquals("second_memory_open", VoiceCommandParser.parse("حافظه دوم").action)
     }
 
+    @Test fun shopModeOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس حالت مغازه")
+        assertEquals("shop_mode_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("shop_mode_open", VoiceCommandParser.parse("گزارش پایان روز").action)
+        assertEquals("shop_mode_open", VoiceCommandParser.parse("تور نمونه مغازه").action)
+        // Generic order remains YELLOW order_prepare; finance stays unchanged.
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("سفارش نان").risk)
+        assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
+    }
+
     @Test fun treeOfLifeOpensByVoice() {
         val cmd = VoiceCommandParser.parse("بایوس درخت زندگی")
         assertEquals("tree_of_life_open", cmd.action)

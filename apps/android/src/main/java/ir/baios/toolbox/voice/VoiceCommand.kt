@@ -261,6 +261,9 @@ object VoiceCommandParser {
         if ("باغ روابط انسانی" in t || "باغ روابط" in t) {
             return VoiceCommand("relationship_garden_open", VoiceRisk.GREEN, t)
         }
+        if ("حالت مغازه" in t || "گزارش پایان روز" in t || "تور نمونه مغازه" in t || "تور مغازه" in t) {
+            return VoiceCommand("shop_mode_open", VoiceRisk.GREEN, t)
+        }
         if ("صندوق مالی" in t || "طلب و بدهی" in t || "پولم کجا رفت" in t) {
             return VoiceCommand("finance_box_open", VoiceRisk.GREEN, t)
         }
