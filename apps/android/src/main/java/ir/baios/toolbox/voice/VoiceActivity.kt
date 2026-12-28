@@ -71,7 +71,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import ir.baios.toolbox.calendar.JalaliCalendar
 import ir.baios.toolbox.modules.ModuleSelection
+import ir.baios.toolbox.reminders.PersianReminderParser
+import ir.baios.toolbox.reminders.ReminderAlarmScheduler
+import ir.baios.toolbox.reminders.RoomReminderStore
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.LocalRoomStateStore
 import ir.baios.toolbox.modules.ModuleStore
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
@@ -441,6 +447,43 @@ class VoiceActivity : ComponentActivity() {
                 val notes = getSharedPreferences("baios-voice", MODE_PRIVATE)
                     .getString("notes", "").orEmpty()
                 say(if (notes.isEmpty()) "یادداشتی ذخیره نشده است." else "یادداشت‌ها:\n$notes")
+            }
+            "smart_reminder_create" -> {
+                val parsed = PersianReminderParser.parse(cmd.body, JalaliCalendar.today())
+                if (parsed == null) {
+                    say("یادآور را کامل نفهمیدم؛ مثلاً بگو: یک روز در میان ساعت ۸ صبح ورزش کنم.")
+                } else {
+                    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(
+                            this, Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        ActivityCompat.requestPermissions(
+                            this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 41
+                        )
+                    }
+                    val roomState = LocalRoomStateStore.load(this)
+                    val room = if (roomState.activeRoom == AppRoom.BUSINESS &&
+                        roomState.businessActivated
+                    ) AppRoom.BUSINESS else AppRoom.LIFE
+                    val created = RoomReminderStore.fromContext(this).addReminder(
+                        room = room,
+                        title = parsed.title,
+                        rawJalaliDate = "${parsed.startDate.year}/${parsed.startDate.month}/${parsed.startDate.day}",
+                        rawTime = parsed.timeLabel,
+                        intervalDays = parsed.intervalDays,
+                        endJalaliDate = parsed.endDate
+                    )
+                    if (created == null) {
+                        say("یادآور ذخیره نشد؛ یک بار دیگر بگو.")
+                    } else {
+                        ReminderAlarmScheduler.schedule(this, created)
+                        say(
+                            "یادآور تنظیم شد: ${parsed.summaryFa()}؛ " +
+                                "در تقویم شمسی «${room.titleFa}» هم دیده می‌شود."
+                        )
+                    }
+                }
             }
             "reminder_minutes", "timer_minutes" -> {
                 val minutes = cmd.minutes ?: 0
