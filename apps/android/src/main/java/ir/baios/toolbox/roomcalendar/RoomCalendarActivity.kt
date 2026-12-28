@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,6 +68,8 @@ import ir.baios.toolbox.reminders.RoomReminderOps
 import ir.baios.toolbox.reminders.RoomRemindersActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.week.MyWeekActivity
+import ir.baios.toolbox.lifeorbit.PrayerTimes
+import ir.baios.toolbox.reminders.RoomReminder
 import ir.baios.toolbox.reminders.RoomReminderStore
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.rooms.AppRoomOps
@@ -141,6 +144,8 @@ private fun RoomCalendarScreen(
     var noteInput by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf<String?>(null) }
 
+    var occasionsOpen by remember { mutableStateOf(false) }
+    var prayerOpen by remember { mutableStateOf(false) }
     var showBusinessNotice by remember { mutableStateOf(false) }
     var dontShowAgain by remember { mutableStateOf(false) }
 
@@ -366,11 +371,14 @@ private fun RoomCalendarScreen(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            if (dayReminders.isNotEmpty()) {
+                                            dayReminders.take(5).forEach { item ->
                                                 Box(
                                                     Modifier.size(6.dp).clip(CircleShape)
                                                         .background(
-                                                            if (selected) RcalBg else RcalGold
+                                                            Color(
+                                                                RoomReminderOps
+                                                                    .reminderColorHex(item)
+                                                            )
                                                         )
                                                 )
                                             }
@@ -389,7 +397,7 @@ private fun RoomCalendarScreen(
                         }
                     }
                     Text(
-                        "نقطه روشن یعنی آن روز یادآور دارد؛ روی هر روز بزنید تا یادآورهایش را ببینید.",
+                        "هر دایره رنگی یعنی همان یادآوری که کنار عنوانش در فهرست پایین دایره هم‌رنگ دارد.",
                         fontSize = 11.sp,
                         color = RcalSoftText
                     )
@@ -424,6 +432,7 @@ private fun RoomCalendarScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                ReminderColorDot(item)
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = RcalGold
@@ -500,6 +509,66 @@ private fun RoomCalendarScreen(
                 }
             }
 
+
+            // مناسبت‌ها و اوقات شرعی: منوهای بازشونده پویا زیر تقویم.
+            ExpandableCalendarMenu(
+                title = "مناسبت‌های تقویم",
+                subtitle = "${JalaliCalendar.monthNamesFa[viewMonth - 1]} " +
+                    RoomCalendarOps.toPersianDigits(viewYear.toString()),
+                open = occasionsOpen,
+                onToggle = { occasionsOpen = !occasionsOpen }
+            ) {
+                val occasions = JalaliMonthCalendar.occasionsOfMonth(viewYear, viewMonth)
+                if (occasions.isEmpty()) {
+                    Text("این ماه مناسبت ثبت‌شده‌ای ندارد.", fontSize = 12.sp, color = RcalSoftText)
+                }
+                occasions.forEach { occasion ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            selectedDate = JalaliDate(viewYear, viewMonth, occasion.day)
+                        }.padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            Modifier.size(8.dp).clip(RoundedCornerShape(2.dp))
+                                .background(if (occasion.isHoliday) Color(0xFFFF6B6B) else RcalGold)
+                        )
+                        Text(
+                            "${RoomCalendarOps.toPersianDigits(occasion.day.toString())} " +
+                                "${JalaliCalendar.monthNamesFa[viewMonth - 1]} — ${occasion.titleFa}" +
+                                if (occasion.isHoliday) " (تعطیل)" else "",
+                            fontSize = 13.sp,
+                            fontWeight = if (occasion.isHoliday) FontWeight.Bold else FontWeight.Normal,
+                            color = if (occasion.isHoliday) Color(0xFFFFB4B4) else Color.White,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Text(
+                    "جمعه‌ها و تعطیل‌های رسمی قرمزند؛ مناسبت‌های قمری ممکن است یک روز تفاوت داشته باشند.",
+                    fontSize = 11.sp, color = RcalSoftText
+                )
+            }
+            ExpandableCalendarMenu(
+                title = "اوقات شرعی همدان",
+                subtitle = "${JalaliMonthCalendar.weekdayNameFa(selectedDate)} ${selectedDate.formatLongFa()}",
+                open = prayerOpen,
+                onToggle = { prayerOpen = !prayerOpen }
+            ) {
+                val (gy, gm, gd) = JalaliMonthCalendar.toGregorian(selectedDate)
+                val prayer = PrayerTimes.compute(gy, gm, gd, PrayerTimes.cities.first())
+                prayer.rowsFa().forEach { (label, time) ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(label, fontSize = 13.sp, color = Color.White)
+                        Text(time, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = RcalGold)
+                    }
+                }
+            }
+
             if (programMode) {
                 // Program content below the marked calendar: the smart
                 // reminder entry, every registered reminder, today's plan
@@ -512,7 +581,7 @@ private fun RoomCalendarScreen(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            "🔔 برنامه و یادآورها",
+                            "🔔 یادآورهای ثبت‌شده",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = RcalGold
@@ -530,6 +599,7 @@ private fun RoomCalendarScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                ReminderColorDot(item)
                                 Surface(shape = RoundedCornerShape(10.dp), color = RcalGold) {
                                     Text(
                                         "⏰ ${item.timeLabel}",
@@ -554,6 +624,26 @@ private fun RoomCalendarScreen(
                                 }
                             }
                         }
+                    }
+                }
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = RcalCard),
+                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "یادآور هوشمند",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = RcalGold
+                        )
+                        Text(
+                            "مثلاً بگو یا بنویس: «یک روز در میان ساعت ۸ صبح ورزش کنم».",
+                            fontSize = 12.sp,
+                            color = RcalSoftText
+                        )
                         Button(
                             onClick = {
                                 context.startActivity(
@@ -564,7 +654,7 @@ private fun RoomCalendarScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = RcalGold),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("یادآور هوشمند", color = RcalBg, fontWeight = FontWeight.Bold)
+                            Text("ثبت یادآور هوشمند", color = RcalBg, fontWeight = FontWeight.Bold)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -775,5 +865,48 @@ private fun RoomCalendarScreen(
                 }
             }
         )
+    }
+}
+
+
+@Composable
+private fun ReminderColorDot(item: RoomReminder) {
+    Box(
+        Modifier.size(12.dp).clip(CircleShape)
+            .background(Color(RoomReminderOps.reminderColorHex(item)))
+    )
+}
+
+@Composable
+private fun ExpandableCalendarMenu(
+    title: String,
+    subtitle: String,
+    open: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = RcalCard),
+        border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { onToggle() }
+                    .semantics { contentDescription = title; role = Role.Button; selected = open },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RcalGold)
+                    Text(subtitle, fontSize = 12.sp, color = RcalSoftText)
+                }
+                Text(if (open) "⌃" else "⌄", fontSize = 24.sp, color = RcalGold)
+            }
+            AnimatedVisibility(visible = open) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+            }
+        }
     }
 }

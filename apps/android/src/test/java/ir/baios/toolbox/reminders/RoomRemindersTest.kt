@@ -108,4 +108,19 @@ class RoomRemindersTest {
         assertEquals("پرداخت فاکتور", onlyBiz[0].title)
         assertTrue(onlyBiz[0].isDone)
     }
+
+    @Test
+    fun reminderColoursAreStableAndDistinctForFirstTen() {
+        val colours = (1..10).map { n ->
+            val (_, item) = RoomReminderOps.addReminder(
+                emptyList(), AppRoom.LIFE, "یادآور $n", "۱۴۰۵/۱۰/۰۵", "۰۸:۰۰", n
+            )
+            RoomReminderOps.reminderColorHex(item!!)
+        }
+        assertEquals(10, colours.toSet().size)
+        val (_, again) = RoomReminderOps.addReminder(
+            emptyList(), AppRoom.LIFE, "آب بخورم", "۱۴۰۵/۱۰/۰۵", "۰۸:۰۰", 1
+        )
+        assertEquals(colours.first(), RoomReminderOps.reminderColorHex(again!!))
+    }
 }
