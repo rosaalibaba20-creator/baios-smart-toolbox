@@ -26,5 +26,8 @@ class BaiosCatalogTest {
         val deposit = items.first { it.id == "deposit" }
         assertEquals(BaiosStatus.BUILT, deposit.status)
         assertEquals("deposit", deposit.action)
+        val clubBridge = items.first { it.id == "checklist-club" }
+        assertEquals(BaiosStatus.BUILT, clubBridge.status)
+        assertEquals("checklist_club", clubBridge.action)
     }
 }

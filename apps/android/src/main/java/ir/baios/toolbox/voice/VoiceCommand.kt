@@ -261,6 +261,9 @@ object VoiceCommandParser {
         if ("رسید واریز" in t) {
             return VoiceCommand("deposit_receipt_open", VoiceRisk.GREEN, t)
         }
+        if ("چک لیست باشگاه" in t || "چک‌لیست باشگاه" in t || "پل باشگاه" in t || "چک لیست نمونه" in t) {
+            return VoiceCommand("club_checklist_open", VoiceRisk.GREEN, t)
+        }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
         }

@@ -822,6 +822,11 @@ private fun BusinessRoomContent(
                     "🧾", "رسید واریز با تأیید مالک", alert = false, modifier = Modifier.weight(1f)
                 ) { open(ir.baios.toolbox.deposit.DepositReceiptActivity::class.java) }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessQuickTile(
+                    "✅", "چک‌لیست نمونه و پل باشگاه", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java) }
+            }
         }
 
         RoomNotesCard(

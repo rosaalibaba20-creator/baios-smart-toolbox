@@ -449,6 +449,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.deposit.DepositReceiptActivity::class.java))
                 status = "صفحه رسید واریز با تأیید مالک (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "club_checklist_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java))
+                status = "صفحه چک‌لیست نمونه و پل باشگاه (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
