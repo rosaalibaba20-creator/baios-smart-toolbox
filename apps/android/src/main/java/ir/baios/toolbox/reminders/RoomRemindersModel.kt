@@ -153,6 +153,19 @@ object RoomReminderOps {
         return updated to (updated.size != sameRoom.size)
     }
 
+    /** Stable colour for one reminder: same dot in calendar and list. */
+    val reminderColorPaletteHex: List<Long> = listOf(
+        0xFFF472B6, 0xFF38BDF8, 0xFFA3E635, 0xFFFFD580, 0xFFC084FC,
+        0xFFFB923C, 0xFF2DD4BF, 0xFFF87171, 0xFF818CF8, 0xFFFACC15
+    )
+
+    fun reminderColorHex(reminder: RoomReminder): Long {
+        val number = reminder.id.substringAfterLast('-').toIntOrNull()
+        val index = if (number != null) (number - 1).mod(reminderColorPaletteHex.size)
+        else reminder.id.hashCode().mod(reminderColorPaletteHex.size)
+        return reminderColorPaletteHex[index]
+    }
+
     /** Reminders of one room falling on [date], earliest time first. */
     fun remindersOn(
         existing: List<RoomReminder>,

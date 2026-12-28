@@ -806,7 +806,7 @@ private fun OrbitView(
                 ) {
                     OrbitIconImage(
                         domain.iconName, domain.fullTitleFa,
-                        Modifier.size(if (highlighted) 84.dp else 56.dp).clip(CircleShape)
+                        Modifier.size(if (highlighted) 80.dp else 52.dp)
                     )
                 }
                 Text(

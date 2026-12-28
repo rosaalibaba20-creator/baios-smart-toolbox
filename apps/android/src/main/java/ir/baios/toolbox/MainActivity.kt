@@ -8,6 +8,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,6 +60,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -1288,6 +1292,9 @@ private fun BottomNav(
     onTools: () -> Unit,
     onBaios: () -> Unit
 ) {
+    var selectedNav by remember(showTools) {
+        mutableStateOf(if (showTools) "جعبه ابزار" else "خانه")
+    }
     // Rosa's order (2026-12-28), first on the right: خانه، دستیار، برنامه
     // with the golden bell in the middle, جعبه ابزار، بایوس. The row is
     // laid out LTR so the visual order is fixed on every phone; icons,
@@ -1304,29 +1311,33 @@ private fun BottomNav(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
-                "", "بایوس", selected = false, modifier = Modifier.weight(1f),
-                testTag = "nav-baios", art = AuroraArt.NAVA, onClick = onBaios
+                "", "بایوس", selected = selectedNav == "بایوس", modifier = Modifier.weight(1f),
+                testTag = "nav-baios", art = AuroraArt.NAVA,
+                onClick = { selectedNav = "بایوس"; onBaios() }
             )
             NavItem(
-                "🧰", "جعبه ابزار", selected = showTools,
+                "🧰", "جعبه ابزار", selected = selectedNav == "جعبه ابزار",
                 modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
                 selectedColor = Color(bottomPanelPaletteHex(showTools, businessActive)[2]),
-                selectedTextColor = Nava.OnPrimaryContainer, onClick = onTools
+                selectedTextColor = Nava.OnPrimaryContainer,
+                onClick = { selectedNav = "جعبه ابزار"; onTools() }
             )
             NavItem(
-                "🔔", "برنامه", selected = false, modifier = Modifier.weight(1f),
-                testTag = "nav-program", goldenBell = true, onClick = onProgram
+                "🔔", "برنامه", selected = selectedNav == "برنامه", modifier = Modifier.weight(1f),
+                testTag = "nav-program", goldenBell = true,
+                onClick = { selectedNav = "برنامه"; onProgram() }
             )
             NavItem(
-                "", "دستیار", selected = false, modifier = Modifier.weight(1f),
-                testTag = "nav-assistant", art = AuroraArt.MIC, onClick = onAssistant
+                "", "دستیار", selected = selectedNav == "دستیار", modifier = Modifier.weight(1f),
+                testTag = "nav-assistant", art = AuroraArt.MIC,
+                onClick = { selectedNav = "دستیار"; onAssistant() }
             )
             NavItem(
-                "🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f),
+                "🏠", "خانه", selected = selectedNav == "خانه", modifier = Modifier.weight(1f),
                 testTag = "nav-home",
                 selectedColor = Color(bottomPanelPaletteHex(showTools, businessActive)[2]),
                 selectedTextColor = Nava.OnPrimaryContainer,
-                onClick = onHome
+                onClick = { selectedNav = "خانه"; onHome() }
             )
         }
     }
@@ -1346,6 +1357,11 @@ private fun NavItem(
     goldenBell: Boolean = false,
     onClick: () -> Unit
 ) {
+    val glow by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(420),
+        label = "nav-glow"
+    )
     Column(
         modifier
             .semantics {
@@ -1355,7 +1371,7 @@ private fun NavItem(
             }
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) selectedColor else Color.Transparent)
+            .background(selectedColor.copy(alpha = glow * 0.92f))
             .clickable { onClick() }
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1365,7 +1381,7 @@ private fun NavItem(
         // artwork size, aligned on the same baseline; the original shape,
         // colours and aspect ratio are untouched (no zoom, no crop).
         Box(
-            Modifier.size(44.dp),
+            Modifier.size(44.dp).offset(y = (-4 * glow).dp).scale(1f + 0.10f * glow),
             contentAlignment = Alignment.Center
         ) {
             val itemArt = art ?: when {
