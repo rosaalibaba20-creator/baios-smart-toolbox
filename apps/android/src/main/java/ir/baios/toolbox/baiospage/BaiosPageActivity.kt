@@ -1,0 +1,144 @@
+package ir.baios.toolbox.baiospage
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import ir.baios.toolbox.cafe.CafeMenuActivity
+import ir.baios.toolbox.deals.GroupBuyActivity
+import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
+import ir.baios.toolbox.local.NeighborhoodActivity
+import ir.baios.toolbox.local.WalletActivity
+import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.nava.GlassScreen
+import ir.baios.toolbox.nava.Nava
+import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.reviews.ShopReviewsActivity
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.secondmemory.SecondMemoryActivity
+import ir.baios.toolbox.today.PlanMyDayActivity
+import ir.baios.toolbox.voice.VoiceActivity
+
+/** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
+class BaiosPageActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        setContent {
+            GlassScreen {
+                BaiosPageScreen(
+                    onBack = { finish() },
+                    onAction = { action ->
+                        val cls = when (action) {
+                            "second_memory" -> SecondMemoryActivity::class.java
+                            "plan_day" -> PlanMyDayActivity::class.java
+                            "orbit" -> LifeOrbitActivity::class.java
+                            "wallet" -> WalletActivity::class.java
+                            "neighborhood" -> NeighborhoodActivity::class.java
+                            "groupbuy" -> GroupBuyActivity::class.java
+                            "reviews" -> ShopReviewsActivity::class.java
+                            "cafe" -> CafeMenuActivity::class.java
+                            "modules" -> ModulesActivity::class.java
+                            "voice" -> VoiceActivity::class.java
+                            else -> null
+                        }
+                        if (cls != null) {
+                            val intent = Intent(this, cls)
+                            if (action == "second_memory") {
+                                intent.putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+                            }
+                            startActivity(intent)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BaiosPageScreen(onBack: () -> Unit, onAction: (String) -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("بایوس", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
+                    Text(
+                        "همه قابلیت‌های نسخه‌های قبل اینجا نگه داشته شده‌اند تا دسته‌دسته به حسابشان برسیم؛ هیچ‌کدام حذف نشده است.",
+                        fontSize = 13.sp, color = Nava.OnSurfaceVariant
+                    )
+                }
+                TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
+            }
+            baiosCatalog().forEach { category ->
+                Column(
+                    Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(category.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
+                    category.items.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(Nava.SurfaceContainer.copy(alpha = 0.55f))
+                                .clickable(enabled = item.action != null) {
+                                    item.action?.let(onAction)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
+                                Text(item.routeFa, fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+                            }
+                            Text(
+                                item.status.titleFa, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = when (item.status) {
+                                    BaiosStatus.BUILT -> Nava.PrimaryContainer
+                                    BaiosStatus.PARTIAL -> Nava.Primary
+                                    BaiosStatus.SOON -> Nava.OnSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
