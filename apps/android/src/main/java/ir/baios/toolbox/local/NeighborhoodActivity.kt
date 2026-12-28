@@ -79,6 +79,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenCare = {
                         startActivity(Intent(this, ir.baios.toolbox.care.NeighborhoodCareActivity::class.java))
+                    },
+                    onOpenPets = {
+                        startActivity(Intent(this, ir.baios.toolbox.pets.NeighborhoodPetsActivity::class.java))
                     }
                 )
             }
@@ -92,7 +95,8 @@ private fun NeighborhoodScreen(
     onBack: () -> Unit,
     onOpenWallet: () -> Unit,
     onOpenKitchen: () -> Unit,
-    onOpenCare: () -> Unit
+    onOpenCare: () -> Unit,
+    onOpenPets: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -203,6 +207,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("نگهداری کودک و سالمند محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenPets,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("حیوان خانگی محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             Text(
