@@ -423,6 +423,16 @@ class VoiceCommandTest {
         assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
     }
 
+    @Test fun deadlineGuardianOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس نگهبان مهلت")
+        assertEquals("deadline_guardian_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("deadline_guardian_open", VoiceCommandParser.parse("مهلت و سررسیدها").action)
+        // Generic dues query stays dues_show.
+        assertEquals("dues_show", VoiceCommandParser.parse("سررسید چک").action)
+        assertEquals("deposit_receipt_open", VoiceCommandParser.parse("بایوس رسید واریز").action)
+    }
+
     @Test fun omidBatchOneAppsVolumeCameraMusic() {
         // Open named apps, bare or with «را باز کن».
         assertEquals("تلگرام", VoiceCommandParser.parse("تلگرام را باز کن").target)

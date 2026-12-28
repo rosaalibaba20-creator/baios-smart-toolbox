@@ -40,6 +40,7 @@
         <activity android:name=".local.WalletActivity" android:exported="false"/>
         <activity android:name=".finance.FinanceBoxActivity" android:exported="false"/>
         <activity android:name=".deposit.DepositReceiptActivity" android:exported="false"/>
+        <activity android:name=".deadline.DeadlineGuardianActivity" android:exported="false"/>
         <activity android:name=".local.NeighborhoodActivity" android:exported="false"/>
         <activity android:name=".deals.NeedsActivity" android:exported="false"/>
         <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>

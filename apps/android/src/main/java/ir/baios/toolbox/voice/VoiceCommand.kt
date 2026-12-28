@@ -261,6 +261,9 @@ object VoiceCommandParser {
         if ("رسید واریز" in t) {
             return VoiceCommand("deposit_receipt_open", VoiceRisk.GREEN, t)
         }
+        if ("نگهبان مهلت" in t || "مهلت و سررسید" in t) {
+            return VoiceCommand("deadline_guardian_open", VoiceRisk.GREEN, t)
+        }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
         }
