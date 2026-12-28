@@ -413,6 +413,16 @@ class VoiceCommandTest {
         assertEquals("second_memory_open", VoiceCommandParser.parse("بایوس حافظه دوم").action)
     }
 
+    @Test fun depositReceiptOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس رسید واریز")
+        assertEquals("deposit_receipt_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("deposit_receipt_open", VoiceCommandParser.parse("رسید واریز با تأیید مالک").action)
+        // Red payment commands MUST stay refused.
+        assertEquals(VoiceRisk.RED, VoiceCommandParser.parse("پرداخت کن").risk)
+        assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
+    }
+
     @Test fun omidBatchOneAppsVolumeCameraMusic() {
         // Open named apps, bare or with «را باز کن».
         assertEquals("تلگرام", VoiceCommandParser.parse("تلگرام را باز کن").target)
