@@ -22,9 +22,13 @@ data class VoiceCommand(
  *  action, then executes green actions or asks for touch confirmation. */
 object VoiceCommandParser {
     private val redPhrases = listOf(
-        "پرداخت کن", "انتقال پول", "پول بفرست", "حذف کن", "پاک کن", "قفل در",
-        "دزدگیر", "بخاری", "کد پیامکی", "رمز عبور", "رمز کارت", "شماره کارت",
-        "حساب دولتی", "ثبت نام سخا", "استعلام دهک",
+        "پرداخت کن", "پرداخت قبض", "کارت به کارت", "انتقال پول", "پول بفرست",
+        "حذف کن", "حذف همه", "پاک کن", "پاکسازی",
+        "قفل در", "دزدگیر", "بخاری",
+        "کد پیامکی", "کد تایید", "کد تأیید", "کد ورود",
+        "رمز عبور", "رمز کارت", "رمز دوم", "رمز پویا", "شماره کارت",
+        "حساب دولتی", "ورود دولتی", "سایت دولتی", "درگاه دولتی", "پنجره ملی",
+        "ثبت نام سخا", "استعلام دهک",
     )
     private val numberWords = mapOf(
         "یک" to 1, "دو" to 2, "سه" to 3, "چهار" to 4, "پنج" to 5, "شش" to 6,
@@ -175,6 +179,21 @@ object VoiceCommandParser {
         }
         if ("صف سفارش" in t || "صف سفارشات" in t) {
             return VoiceCommand("order_queue_open", VoiceRisk.GREEN, t)
+        }
+        if ("سفارش صوتی" in t || "خرید صوتی" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "voice_order", body = "سفارش صوتی")
+        }
+        if ("آخرین تماس گیرنده" in t || "آخرین تماس" in t || "کی زنگ زد" in t || "تماس های اخیر" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "last_caller", body = "آخرین تماس‌گیرنده")
+        }
+        if (t == "شماره ها" || "دفتر شماره" in t || "شماره تلفن های" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "phone_numbers", body = "شماره‌ها")
+        }
+        if (t == "نشانی ها" || t == "آدرس ها" || "همه نشانی ها" in t || "آدرس های ذخیره شده" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "addresses", body = "نشانی‌ها")
+        }
+        if ("خانه هوشمند" in t || "کنترل خانه هوشمند" in t) {
+            return VoiceCommand("smart_home_demo", VoiceRisk.GREEN, t, target = "overview", body = "خانه هوشمند (نمایشی)")
         }
         if ("سفارش" in t || "رزرو" in t) return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t)
         if ("لامپ" in t) return VoiceCommand("lamp", VoiceRisk.YELLOW, t)

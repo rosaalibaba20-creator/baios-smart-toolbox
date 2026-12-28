@@ -63,11 +63,11 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.SOON, "هنوز نیامده")
     )),
     BaiosCategory("فرمان‌های صوتی امید", listOf(
-        BaiosItem("voice-call", "تماس و پیام با تأیید لمسی", BaiosStatus.PARTIAL, "آماده‌سازی فرمان هست؛ تأیید لمسی کامل روی گوشی باید آزموده شود", "voice"),
+        BaiosItem("voice-call", "تماس و پیام با تأیید لمسی", BaiosStatus.PARTIAL, "پیش‌نمایش و تأیید لمسی بدون ارسال یا تماس خودکار؛ آزمون میدانی روی گوشی باقی است", "voice"),
         BaiosItem("voice-note", "یادداشت «یادت باشه» و هدف صوتی", BaiosStatus.BUILT, "از دستیار صوتی", "voice"),
         BaiosItem("voice-search", "جستجو و نقشه با صدا", BaiosStatus.BUILT, "از دستیار صوتی", "voice"),
-        BaiosItem("voice-home", "خانه هوشمند با صدا", BaiosStatus.SOON, "هنوز نیامده؛ سخت‌افزار لازم دارد"),
-        BaiosItem("voice-more", "آخرین تماس‌گیرنده، شماره‌ها، سفارش صوتی و نشانی‌ها", BaiosStatus.SOON, "دسته‌های بعدی فرمان امید؛ هنوز نیامده")
+        BaiosItem("voice-home", "خانه هوشمند با صدا", BaiosStatus.PARTIAL, "نمایشی و محلی بدون کنترل وسیله واقعی؛ فرمان‌های حساس مسدودند؛ از اینجا باز می‌شود", "smart_home_demo"),
+        BaiosItem("voice-more", "آخرین تماس‌گیرنده، شماره‌ها، سفارش صوتی و نشانی‌ها", BaiosStatus.SOON, "به‌دلیل نبود دسترسی امن صادقانه به‌زودی نمایش داده می‌شوند")
     )),
     BaiosCategory("حساب و تنظیمات", listOf(
         BaiosItem("settings", "تنظیمات و حالت شب", BaiosStatus.PARTIAL, "حالت شب در منوی شیشه‌ای هست؛ صفحه تنظیمات جدا هنوز نه"),

@@ -483,4 +483,45 @@ class VoiceCommandTest {
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
+
+    @Test fun omidNextBatchSafetyAndHonesty() {
+        // Smart home opens local demo panel only.
+        val smartHome = VoiceCommandParser.parse("بایوس خانه هوشمند")
+        assertEquals("smart_home_demo", smartHome.action)
+        assertEquals(VoiceRisk.GREEN, smartHome.risk)
+
+        // Sensitive actions MUST ALWAYS stay RED.
+        listOf(
+            "قفل در را باز کن",
+            "بخاری را روشن کن",
+            "دزدگیر را خاموش کن",
+            "کد پیامکی را بخوان",
+            "کد تأیید را بفرست",
+            "رمز دوم را بزن",
+            "ورود دولتی",
+            "کارت به کارت کن",
+            "پرداخت قبض",
+            "پرداخت کن",
+            "حذف کن",
+            "حذف همه"
+        ).forEach { phrase ->
+            assertEquals(phrase, VoiceRisk.RED, VoiceCommandParser.parse(phrase).risk)
+        }
+
+        // Honest "coming soon" items without safe access.
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("بایوس آخرین تماس‌گیرنده").action)
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("شماره‌ها").action)
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("سفارش صوتی").action)
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("نشانی‌ها").action)
+
+        // Existing rules remain strictly preserved.
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("به علی پیام بفرست").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("با علی تماس بگیر").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("سفارش غذا").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("جستجو کن قیمت نان").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("نقشه بازار").risk)
+        assertEquals("note_add", VoiceCommandParser.parse("یادت باشه خرید شیر").action)
+        assertEquals("goal_add", VoiceCommandParser.parse("هدفم مطالعه روزانه").action)
+        assertEquals("address_show", VoiceCommandParser.parse("آدرس خانه").action)
+    }
 }

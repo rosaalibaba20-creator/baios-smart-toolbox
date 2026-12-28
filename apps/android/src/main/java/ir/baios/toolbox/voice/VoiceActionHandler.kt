@@ -459,6 +459,14 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.deposit.DepositReceiptActivity::class.java))
                 status = "صفحه رسید واریز با تأیید مالک (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "smart_home_demo" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, SmartHomeDemoActivity::class.java))
+                status = "صفحه نمایشی و محلی «خانه هوشمند» باز شد؛ هیچ وسیله واقعی کنترل نمی‌شود."
+            }
+            "voice_soon_feature" -> {
+                say("«${cmd.body}» به‌زودی: چون دسترسی امن و تأییدشده برای این بخش فعال نیست، هیچ داده یا نتیجه ساختگی نمایش داده نمی‌شود.")
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))

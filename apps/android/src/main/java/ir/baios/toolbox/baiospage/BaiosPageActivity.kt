@@ -54,6 +54,7 @@ import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
+import ir.baios.toolbox.voice.SmartHomeDemoActivity
 import ir.baios.toolbox.voice.VoiceActivity
 
 /** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
@@ -88,6 +89,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "alerts" -> NeighborhoodAlertsActivity::class.java
                             "pets" -> NeighborhoodPetsActivity::class.java
                             "modules" -> ModulesActivity::class.java
+                            "smart_home_demo" -> SmartHomeDemoActivity::class.java
                             "voice" -> VoiceActivity::class.java
                             else -> null
                         }
