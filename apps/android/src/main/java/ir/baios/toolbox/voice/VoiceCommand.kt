@@ -258,6 +258,9 @@ object VoiceCommandParser {
         if ("درخت زندگی" in t) {
             return VoiceCommand("tree_of_life_open", VoiceRisk.GREEN, t)
         }
+        if ("باغ روابط انسانی" in t || "باغ روابط" in t) {
+            return VoiceCommand("relationship_garden_open", VoiceRisk.GREEN, t)
+        }
         if ("صندوق مالی" in t || "طلب و بدهی" in t || "پولم کجا رفت" in t) {
             return VoiceCommand("finance_box_open", VoiceRisk.GREEN, t)
         }

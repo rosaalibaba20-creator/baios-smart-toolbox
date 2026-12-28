@@ -423,6 +423,17 @@ class VoiceCommandTest {
         assertEquals("goal_add", VoiceCommandParser.parse("هدفم ورزش روزانه است").action)
     }
 
+    @Test fun relationshipGardenOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس باغ روابط انسانی")
+        assertEquals("relationship_garden_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("relationship_garden_open", VoiceCommandParser.parse("باغ روابط").action)
+        // Existing commands remain unchanged.
+        assertEquals("second_memory_open", VoiceCommandParser.parse("بایوس حافظه دوم").action)
+        assertEquals("tree_of_life_open", VoiceCommandParser.parse("بایوس درخت زندگی").action)
+        assertEquals("life_orbit_open", VoiceCommandParser.parse("بایوس منظومه").action)
+    }
+
     @Test fun financeBoxOpensByVoice() {
         val cmd = VoiceCommandParser.parse("بایوس صندوق مالی")
         assertEquals("finance_box_open", cmd.action)

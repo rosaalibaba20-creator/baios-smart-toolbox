@@ -449,6 +449,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.tree.TreeOfLifeActivity::class.java))
                 status = "صفحه درخت زندگی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "relationship_garden_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java))
+                status = "صفحه باغ روابط انسانی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "finance_box_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.finance.FinanceBoxActivity::class.java))
