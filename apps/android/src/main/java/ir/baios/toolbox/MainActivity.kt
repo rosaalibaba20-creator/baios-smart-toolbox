@@ -12,7 +12,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +21,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,7 +88,6 @@ import ir.baios.toolbox.ui.AuroraIllustration
 import ir.baios.toolbox.nava.GlassTheme
 import ir.baios.toolbox.nava.AuroraBackdrop
 import ir.baios.toolbox.nava.AuroraGlassMenu
-import ir.baios.toolbox.nava.AuroraLineIcon
 import ir.baios.toolbox.nava.AuroraMenuTrigger
 import ir.baios.toolbox.nava.auroraMenuItems
 import ir.baios.toolbox.nava.navaGlass
@@ -128,6 +125,28 @@ internal fun nextBannerIndex(current: Int, count: Int): Int =
  */
 internal fun bottomPanelPaletteHex(showTools: Boolean, businessActive: Boolean = false): List<Long> =
     listOf(0xFF232044L, 0xFF342D60L, 0xFFD9F875L, 0xFFFFD580L, 0xFFFFB445L)
+
+/**
+ * Bottom navigation order chosen by rosa (2026-12-28), first item on the
+ * right: خانه، دستیار، برنامه (golden bell in the middle)، جعبه ابزار، بایوس.
+ * Stage one keeps the useful tools, calendar and assistant up front; the
+ * BAIOS button gathers the modules, neighbourhood, wallet and the future
+ * BAIOS capabilities that are not launched yet.
+ */
+internal fun bottomNavLabelsFa(): List<String> =
+    listOf("خانه", "دستیار", "برنامه", "جعبه ابزار", "بایوس")
+
+/** One entry of the BAIOS panel; future capabilities stay visible but off. */
+internal data class BaiosPanelItem(val id: String, val title: String, val enabled: Boolean)
+
+internal fun baiosPanelItems(): List<BaiosPanelItem> = listOf(
+    BaiosPanelItem("modules", "ماژول‌ها", enabled = true),
+    BaiosPanelItem("neighborhood", "محله من", enabled = true),
+    BaiosPanelItem("wallet", "کیف پول", enabled = true),
+    BaiosPanelItem("groupbuy", "خرید گروهی", enabled = true),
+    BaiosPanelItem("reviews", "امتیاز و نظر مغازه", enabled = true),
+    BaiosPanelItem("club", "باشگاه مشتریان", enabled = false)
+)
 
 private data class HomeBanner(val title: String, val body: String, val emoji: String, val colors: List<Color>)
 
@@ -175,6 +194,7 @@ class MainActivity : ComponentActivity() {
             var showBusinessNotice by remember { mutableStateOf(false) }
             var dontShowNoticeAgain by remember { mutableStateOf(false) }
             var showTools by rememberSaveable { mutableStateOf(false) }
+            var showBaiosPanel by rememberSaveable { mutableStateOf(false) }
             var auroraMenuOpen by rememberSaveable { mutableStateOf(false) }
             val auroraNight by AuroraAppearance.observeNight()
 
@@ -256,43 +276,94 @@ class MainActivity : ComponentActivity() {
                         showTools = showTools,
                         businessActive = businessActive,
                         onHome = { showTools = false },
-                        onTools = { showTools = true },
-                        onNeighborhood = {
-                            startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
+                        onAssistant = {
+                            startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                         },
-                        onWallet = {
-                            startActivity(Intent(this@MainActivity, WalletActivity::class.java))
-                        }
+                        onProgram = {
+                            val room = if (roomState.businessActivated &&
+                                roomState.activeRoom == AppRoom.BUSINESS
+                            ) AppRoom.BUSINESS else AppRoom.LIFE
+                            startActivity(
+                                Intent(this@MainActivity, RoomCalendarActivity::class.java)
+                                    .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+                                    .putExtra(RoomCalendarActivity.EXTRA_PROGRAM, true)
+                            )
+                        },
+                        onTools = { showTools = true },
+                        onBaios = { showBaiosPanel = true }
                     )
                 }
-                // Golden microphone, always within reach above the bottom nav.
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 62.dp)
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(bottomPanelPaletteHex(showTools, businessActive)[3]),
-                                    Color(bottomPanelPaletteHex(showTools, businessActive)[4])
-                                )
-                            )
-                        )
-                        .border(3.dp, Nava.Background, CircleShape)
-                        .semantics { contentDescription = "فرمان صوتی"; role = Role.Button }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = false, radius = 40.dp)
-                        ) {
-                            startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
+            }
+
+            if (showBaiosPanel) {
+                // BAIOS panel: existing sections keep their destinations and
+                // graphics; capabilities not launched yet stay visible, off.
+                AlertDialog(
+                    onDismissRequest = { showBaiosPanel = false },
+                    title = { Text("بایوس") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            baiosPanelItems().forEach { item ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (item.enabled) Nava.SurfaceContainer
+                                            else Nava.SurfaceContainer.copy(alpha = 0.45f)
+                                        )
+                                        .semantics {
+                                            contentDescription = item.title
+                                            role = Role.Button
+                                        }
+                                        .clickable(enabled = item.enabled) {
+                                            showBaiosPanel = false
+                                            when (item.id) {
+                                                "modules" -> startActivity(
+                                                    Intent(this@MainActivity, ModulesActivity::class.java)
+                                                )
+                                                "neighborhood" -> startActivity(
+                                                    Intent(this@MainActivity, NeighborhoodActivity::class.java)
+                                                )
+                                                "wallet" -> startActivity(
+                                                    Intent(this@MainActivity, WalletActivity::class.java)
+                                                )
+                                                "groupbuy" -> startActivity(
+                                                    Intent(this@MainActivity, GroupBuyActivity::class.java)
+                                                )
+                                                "reviews" -> startActivity(
+                                                    Intent(this@MainActivity, ShopReviewsActivity::class.java)
+                                                )
+                                            }
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        item.title,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (item.enabled) Nava.OnSurface
+                                        else Nava.OnSurfaceVariant
+                                    )
+                                    if (!item.enabled) {
+                                        Text(
+                                            "به‌زودی",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Nava.Primary
+                                        )
+                                    }
+                                }
+                            }
                         }
-                        .testTag("home-mic"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AuroraLineIcon("voice", Nava.OnPrimaryContainer)
-                }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showBaiosPanel = false }) {
+                            Text("بستن")
+                        }
+                    }
+                )
             }
 
             if (auroraMenuOpen) {
@@ -1211,11 +1282,15 @@ private fun BottomNav(
     showTools: Boolean,
     businessActive: Boolean,
     onHome: () -> Unit,
+    onAssistant: () -> Unit,
+    onProgram: () -> Unit,
     onTools: () -> Unit,
-    onNeighborhood: () -> Unit,
-    onWallet: () -> Unit
+    onBaios: () -> Unit
 ) {
-    // Fixed visual order on every phone: home on the right, toolbox last.
+    // Rosa's order (2026-12-28), first on the right: خانه، دستیار، برنامه
+    // with the golden bell in the middle, جعبه ابزار، بایوس. The row is
+    // laid out LTR so the visual order is fixed on every phone; icons,
+    // colours and the glass panel are the installed ones, unchanged.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             Modifier
@@ -1228,18 +1303,26 @@ private fun BottomNav(
             verticalAlignment = Alignment.CenterVertically
         ) {
             NavItem(
+                "", "بایوس", selected = false, modifier = Modifier.weight(1f),
+                testTag = "nav-baios", art = AuroraArt.NAVA, onClick = onBaios
+            )
+            NavItem(
                 "🧰", "جعبه ابزار", selected = showTools,
                 modifier = Modifier.weight(1f), testTag = "nav-toolbox", alertDot = true,
                 selectedColor = Color(bottomPanelPaletteHex(showTools, businessActive)[2]),
                 selectedTextColor = Nava.OnPrimaryContainer, onClick = onTools
             )
             NavItem(
-                "", "کیف من", selected = false, modifier = Modifier.weight(1f),
-                walletIcon = true, onClick = onWallet
+                "🔔", "برنامه", selected = false, modifier = Modifier.weight(1f),
+                testTag = "nav-program", goldenBell = true, onClick = onProgram
             )
-            NavItem("🏘️", "محله من", selected = false, modifier = Modifier.weight(1f), onClick = onNeighborhood)
+            NavItem(
+                "", "دستیار", selected = false, modifier = Modifier.weight(1f),
+                testTag = "nav-assistant", art = AuroraArt.MIC, onClick = onAssistant
+            )
             NavItem(
                 "🏠", "خانه", selected = !showTools, modifier = Modifier.weight(1f),
+                testTag = "nav-home",
                 selectedColor = Color(bottomPanelPaletteHex(showTools, businessActive)[2]),
                 selectedTextColor = Nava.OnPrimaryContainer,
                 onClick = onHome
@@ -1258,6 +1341,8 @@ private fun NavItem(
     selectedColor: Color = Nava.PrimaryContainer,
     selectedTextColor: Color = Color.White,
     walletIcon: Boolean = false,
+    art: AuroraArt? = null,
+    goldenBell: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
@@ -1275,19 +1360,35 @@ private fun NavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        // Borderless PNG-style icon: same fixed size for all four, no frame or background.
+        // Borderless PNG-style icon: same fixed size for all, no frame or background.
         Box(
             Modifier.size(44.dp),
             contentAlignment = Alignment.Center
         ) {
-            val art = when {
+            val itemArt = art ?: when {
                 walletIcon -> AuroraArt.WALLET
                 label == "جعبه ابزار" -> AuroraArt.TOOLBOX
                 label == "خانه" || label == "محله من" -> AuroraArt.HOME
                 else -> null
             }
-            if (art != null) AuroraIllustration(art, Modifier.size(42.dp))
-            else Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+            when {
+                goldenBell -> Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(bottomPanelPaletteHex(false)[3]),
+                                    Color(bottomPanelPaletteHex(false)[4])
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) { Text(emoji, fontSize = 24.sp, lineHeight = 24.sp) }
+                itemArt != null -> AuroraIllustration(itemArt, Modifier.size(42.dp))
+                else -> Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
+            }
             if (alertDot) {
                 Box(
                     Modifier
@@ -1302,8 +1403,12 @@ private fun NavItem(
         Text(
             label,
             fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) selectedTextColor else Color(0xFFC4C9AF)
+            fontWeight = if (selected || goldenBell) FontWeight.Bold else FontWeight.Normal,
+            color = when {
+                selected -> selectedTextColor
+                goldenBell -> Color(bottomPanelPaletteHex(false)[3])
+                else -> Color(0xFFC4C9AF)
+            }
         )
     }
 }

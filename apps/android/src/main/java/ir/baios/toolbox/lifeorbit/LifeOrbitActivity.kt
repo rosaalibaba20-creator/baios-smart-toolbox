@@ -155,6 +155,9 @@ class LifeOrbitActivity : ComponentActivity() {
                 .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
             LifeRoute.CALENDAR -> Intent(this, RoomCalendarActivity::class.java)
                 .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+            LifeRoute.PROGRAM -> Intent(this, RoomCalendarActivity::class.java)
+                .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+                .putExtra(RoomCalendarActivity.EXTRA_PROGRAM, true)
             LifeRoute.SECOND_MEMORY -> Intent(this, SecondMemoryActivity::class.java)
                 .putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id)
             LifeRoute.PLAN_DAY -> Intent(this, PlanMyDayActivity::class.java)
@@ -309,7 +312,7 @@ private fun LifeOrbitScreen(
                 OrbitNavItem("🏠", "خانه", false, Modifier.weight(1f)) { onHome() }
                 OrbitNavItem("🎙️", "دستیار", false, Modifier.weight(1f)) { onVoice() }
                 OrbitNavItem("🔔", "برنامه", false, Modifier.weight(1f)) {
-                    onOpenRoute(LifeRoute.REMINDERS, room)
+                    onOpenRoute(LifeRoute.PROGRAM, room)
                 }
                 OrbitNavItem("📅", "تقویم", page == OrbitPage.CALENDAR, Modifier.weight(1f)) {
                     page = OrbitPage.CALENDAR
