@@ -82,6 +82,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenGatherings = {
                         startActivity(Intent(this, ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity::class.java))
+                    },
+                    onOpenAlerts = {
+                        startActivity(Intent(this, ir.baios.toolbox.alerts.NeighborhoodAlertsActivity::class.java))
                     }
                 )
             }
@@ -96,7 +99,8 @@ private fun NeighborhoodScreen(
     onOpenWallet: () -> Unit,
     onOpenKitchen: () -> Unit,
     onOpenCare: () -> Unit,
-    onOpenGatherings: () -> Unit
+    onOpenGatherings: () -> Unit,
+    onOpenAlerts: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -216,6 +220,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("جلسه و دورهمی محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenAlerts,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("امنیت و هشدار محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             Text(
