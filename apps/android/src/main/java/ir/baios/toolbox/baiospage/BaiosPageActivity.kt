@@ -40,6 +40,7 @@ import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deposit.DepositReceiptActivity
 import ir.baios.toolbox.finance.FinanceBoxActivity
 import ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity
+import ir.baios.toolbox.inbox.LifeInboxActivity
 import ir.baios.toolbox.kitchen.NeighborhoodKitchenActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
@@ -71,6 +72,7 @@ class BaiosPageActivity : ComponentActivity() {
                         val cls = when (action) {
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
+                            "inbox" -> LifeInboxActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
                             "finance" -> FinanceBoxActivity::class.java
                             "deposit" -> DepositReceiptActivity::class.java

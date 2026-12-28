@@ -434,6 +434,16 @@ class VoiceCommandTest {
         assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
     }
 
+    @Test fun lifeInboxOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس صندوق ورودی زندگی")
+        assertEquals("life_inbox_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("life_inbox_open", VoiceCommandParser.parse("صندوق ورودی").action)
+        assertEquals("life_inbox_open", VoiceCommandParser.parse("کارهای فراموش‌شده").action)
+        assertEquals("life_inbox_open", VoiceCommandParser.parse("کارهای فراموش شده").action)
+        assertEquals("second_memory_open", VoiceCommandParser.parse("بایوس حافظه دوم").action)
+    }
+
     @Test fun omidBatchOneAppsVolumeCameraMusic() {
         // Open named apps, bare or with «را باز کن».
         assertEquals("تلگرام", VoiceCommandParser.parse("تلگرام را باز کن").target)

@@ -444,6 +444,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
                 status = "صفحه حافظه دوم باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "life_inbox_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.inbox.LifeInboxActivity::class.java))
+                status = "صفحه صندوق ورودی زندگی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "finance_box_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.finance.FinanceBoxActivity::class.java))

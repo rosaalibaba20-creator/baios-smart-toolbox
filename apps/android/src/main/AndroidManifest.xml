@@ -73,6 +73,7 @@
         <activity android:name=".reminders.RoomRemindersActivity" android:exported="false"/>
         <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
         <activity android:name=".secondmemory.SecondMemoryActivity" android:exported="false"/>
+        <activity android:name=".inbox.LifeInboxActivity" android:exported="false"/>
         <activity android:name=".lifeorbit.LifeOrbitActivity" android:exported="false"/>
         <activity android:name=".cafe.CafeMenuActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
