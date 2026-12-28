@@ -31,7 +31,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "در دنیای زندگی من", "orbit")
     )),
     BaiosCategory("مالی، مغازه و باشگاه", listOf(
-        BaiosItem("finance", "صندوق مالی، جدول طلب و بدهی، «پولم کجا رفت؟»", BaiosStatus.SOON, "در دستیار قبلی بود؛ هنوز نیامده"),
+        BaiosItem("finance", "صندوق مالی، جدول طلب و بدهی، «پولم کجا رفت؟»", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با گزارش ماهانه و جدول طلب و بدهی؛ از اینجا باز می‌شود", "finance"),
         BaiosItem("shop-mode", "حالت مغازه، گزارش پایان روز و تور نمونه مغازه", BaiosStatus.SOON, "اتاق کسب‌وکار هست؛ این سه بخش هنوز نه"),
         BaiosItem("deposit", "رسید واریز با تأیید مالک", BaiosStatus.SOON, "هنوز نیامده"),
         BaiosItem("returning", "پیگیری مشتری برگشتی", BaiosStatus.SOON, "بدون ارسال خودکار؛ هنوز نیامده"),
