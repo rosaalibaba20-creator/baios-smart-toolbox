@@ -29,5 +29,8 @@ class BaiosCatalogTest {
         val tree = items.first { it.id == "tree" }
         assertEquals(BaiosStatus.BUILT, tree.status)
         assertEquals("tree", tree.action)
+        val club = items.first { it.id == "club" }
+        assertEquals(BaiosStatus.BUILT, club.status)
+        assertEquals("club", club.action)
     }
 }

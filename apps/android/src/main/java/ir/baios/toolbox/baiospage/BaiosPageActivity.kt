@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import ir.baios.toolbox.alerts.NeighborhoodAlertsActivity
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
+import ir.baios.toolbox.club.CustomerClubActivity
 import ir.baios.toolbox.dailyshopping.NeighborhoodDailyShoppingActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deposit.DepositReceiptActivity
@@ -76,6 +77,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "orbit" -> LifeOrbitActivity::class.java
                             "finance" -> FinanceBoxActivity::class.java
                             "deposit" -> DepositReceiptActivity::class.java
+                            "club" -> CustomerClubActivity::class.java
                             "wallet" -> WalletActivity::class.java
                             "neighborhood" -> NeighborhoodActivity::class.java
                             "groupbuy" -> GroupBuyActivity::class.java

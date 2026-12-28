@@ -483,4 +483,12 @@ class VoiceCommandTest {
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
+
+    @Test fun customerClubOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس باشگاه مشتریان")
+        assertEquals("customer_club_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("customer_club_open", VoiceCommandParser.parse("باشگاه مشتریان").action)
+        assertEquals("wallet_show", VoiceCommandParser.parse("کیف من را نشان بده").action)
+    }
 }

@@ -37,7 +37,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("returning", "پیگیری مشتری برگشتی", BaiosStatus.SOON, "بدون ارسال خودکار؛ هنوز نیامده"),
         BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.SOON, "هنوز نیامده"),
         BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.SOON, "هنوز نیامده"),
-        BaiosItem("club", "باشگاه مشتریان", BaiosStatus.SOON, "کیف عضویت هست؛ باشگاه کامل هنوز راه نیفتاده", "wallet"),
+        BaiosItem("club", "باشگاه مشتریان", BaiosStatus.BUILT, "نمای مشتری در اتاق زندگی و مدیریت نمایشی عضو/امتیاز/پیشنهاد در اتاق کسب‌وکار؛ از اینجا باز می‌شود", "club"),
         BaiosItem("wallet", "کیف پول و کیف عضویت", BaiosStatus.BUILT, "از اینجا باز می‌شود", "wallet")
     )),
     BaiosCategory("محله من", listOf(
