@@ -1,0 +1,444 @@
+package ir.baios.toolbox.voice
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.view.HapticFeedbackConstants
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import ir.baios.toolbox.calendar.JalaliCalendar
+import ir.baios.toolbox.modules.ModuleSelection
+import ir.baios.toolbox.modules.ModuleStore
+import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.reminders.PersianReminderParser
+import ir.baios.toolbox.reminders.ReminderAlarmScheduler
+import ir.baios.toolbox.reminders.RoomReminderStore
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.LocalRoomStateStore
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/** Green-action executor for [VoiceActivity], kept in its own file. */
+internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
+        when (cmd.action) {
+            "flashlight_on" ->
+                say(if (tools.setFlashlight(true)) "چراغ‌قوه روشن شد؛ دکمه خاموش در همین صفحه است."
+                    else "چراغ دوربین این گوشی در دسترس نشد.")
+            "flashlight_off" -> { tools.setFlashlight(false); say("چراغ‌قوه خاموش شد.") }
+            "vibrate" -> {
+                val (diag, sent) = tools.vibrateDiagnostic()
+                // Extra path that ignores the global touch-vibration
+                // setting, in case that setting muted the other paths.
+                window.decorView.isHapticFeedbackEnabled = true
+                window.decorView.performHapticFeedback(
+                    HapticFeedbackConstants.LONG_PRESS,
+                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING,
+                )
+                say(
+                    if (sent) "ویبره انجام شد. $diag"
+                    else "$diag اگر باز هم حس نشد، در تنظیمات گوشی بخش صدا و ویبره، شدت ویبره را بیشتر کن و حالت بی‌صدا و مزاحم نشو را بررسی کن."
+                )
+            }
+            "volume_up" -> { tools.adjustVolume(true); say("صدای رسانه بیشتر شد.") }
+            "volume_down" -> { tools.adjustVolume(false); say("صدای رسانه کمتر شد.") }
+            "battery" -> {
+                val b = tools.batteryPercent()
+                // Percent spelled in Persian words: digits were read in
+                // another language or skipped by the phone voice.
+                say(if (b == null) "وضعیت باتری خوانده نشد."
+                    else PersianSpeech.battery(b.first, b.second))
+            }
+            "time_now" -> {
+                val now = Calendar.getInstance()
+                say(PersianSpeech.time(
+                    now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE)
+                ))
+            }
+            "date_now" -> say(
+                "امروز " + SimpleDateFormat("EEEE d MMMM yyyy", Locale("fa", "IR"))
+                    .format(Date()) + " است."
+            )
+            "note_add" -> {
+                if (cmd.body.isBlank()) say("متن یادداشت را هم بگو؛ مثلاً: یادت باشه نان بخرم.")
+                else {
+                    val prefs = getSharedPreferences("baios-voice", android.content.Context.MODE_PRIVATE)
+                    val old = prefs.getString("notes", "").orEmpty()
+                    prefs.edit().putString(
+                        "notes", if (old.isEmpty()) cmd.body else "$old\n${cmd.body}"
+                    ).apply()
+                    say("یادداشت ذخیره شد: ${cmd.body}")
+                }
+            }
+            "notes_show" -> {
+                val notes = getSharedPreferences("baios-voice", android.content.Context.MODE_PRIVATE)
+                    .getString("notes", "").orEmpty()
+                say(if (notes.isEmpty()) "یادداشتی ذخیره نشده است." else "یادداشت‌ها:\n$notes")
+            }
+            "smart_reminder_create" -> {
+                val parsed = PersianReminderParser.parse(cmd.body, JalaliCalendar.today())
+                if (parsed == null) {
+                    say("یادآور را کامل نفهمیدم؛ مثلاً بگو: یک روز در میان ساعت ۸ صبح ورزش کنم.")
+                } else {
+                    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(
+                            this, Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        ActivityCompat.requestPermissions(
+                            this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 41
+                        )
+                    }
+                    val roomState = LocalRoomStateStore.load(this)
+                    val room = if (roomState.activeRoom == AppRoom.BUSINESS &&
+                        roomState.businessActivated
+                    ) AppRoom.BUSINESS else AppRoom.LIFE
+                    val created = RoomReminderStore.fromContext(this).addReminder(
+                        room = room,
+                        title = parsed.title,
+                        rawJalaliDate = "${parsed.startDate.year}/${parsed.startDate.month}/${parsed.startDate.day}",
+                        rawTime = parsed.timeLabel,
+                        intervalDays = parsed.intervalDays,
+                        endJalaliDate = parsed.endDate
+                    )
+                    if (created == null) {
+                        say("یادآور ذخیره نشد؛ یک بار دیگر بگو.")
+                    } else {
+                        ReminderAlarmScheduler.schedule(this, created)
+                        say(
+                            "یادآور تنظیم شد: ${parsed.summaryFa()}؛ " +
+                                "در تقویم شمسی «${room.titleFa}» هم دیده می‌شود."
+                        )
+                    }
+                }
+            }
+            "reminder_minutes", "timer_minutes" -> {
+                val minutes = cmd.minutes ?: 0
+                if (minutes <= 0) say("زمان را هم بگو؛ مثلاً: ده دقیقه بعد خبرم کن.")
+                else {
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        tools.vibrate(longArrayOf(0, 500, 200, 500, 200, 800))
+                        status = "⏰ وقتش شد" + if (cmd.body.isBlank()) "" else ": ${cmd.body}"
+                    }, minutes * 60_000L)
+                    say("یادآوری ${PersianSpeech.number(minutes)} دقیقه‌ای تنظیم شد" +
+                        if (cmd.body.isBlank()) "؛ تا وقتی اپ باز است روی صفحه خبرت می‌کنم."
+                        else " برای «${cmd.body}»؛ تا وقتی اپ باز است روی صفحه خبرت می‌کنم.")
+                }
+            }
+            "camera_open" -> { endSession(speak = false); tools.openCamera(false); status = "دوربین باز شد؛ جلسه گفت‌وگو بسته شد." }
+            "camera_selfie" -> { endSession(speak = false); tools.openCamera(true); status = "دوربین سلفی باز شد؛ جلسه گفت‌وگو بسته شد." }
+            "music_play" -> { tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY); say("فرمان پخش موسیقی فرستاده شد.") }
+            "music_pause" -> { tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE); say("فرمان توقف موسیقی فرستاده شد.") }
+            "music_next" -> { tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT); say("فرمان آهنگ بعدی فرستاده شد.") }
+            "music_prev" -> { tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS); say("فرمان آهنگ قبلی فرستاده شد.") }
+            "goal_add" -> {
+                if (cmd.body.isBlank()) say("هدف را هم بگو؛ مثلاً: هدفم ورزش روزانه است.")
+                else say(if (addToList("goals", cmd.body)) "هدف ذخیره شد: ${cmd.body}" else "این هدف قبلاً ذخیره شده است.")
+            }
+            "goals_show" -> {
+                val g = storedList("goals")
+                say(if (g.isEmpty()) "هدفی ذخیره نشده است؛ بگو: هدفم …" else "هدف‌ها:\n" + g.joinToString("\n") { "• $it" })
+            }
+            "task_add" -> {
+                if (cmd.body.isBlank()) say("کار را هم بگو؛ مثلاً: کار اضافه کن خرید نان.")
+                else say(if (addToList("tasks", cmd.body)) "کار ذخیره شد: ${cmd.body}" else "این کار قبلاً در فهرست است.")
+            }
+            "tasks_show" -> {
+                val t = storedList("tasks")
+                say(if (t.isEmpty()) "کاری در فهرست نیست؛ بگو: کار اضافه کن …" else "کارها:\n" + t.joinToString("\n") { "• $it" })
+            }
+            "address_show" -> {
+                val a = prefs().getString("address-" + cmd.target, "").orEmpty()
+                say(if (a.isBlank()) "نشانی ${cmd.target} ذخیره نشده است." else "نشانی ${cmd.target}: $a")
+            }
+            "shortcuts_show" -> say(
+                "میانبرهای انتخابی تو: " + selectedShortcuts().joinToString("، ") +
+                    ". هر شش میانبر با صدا باز می‌شود؛ بگو: گالری، تنظیمات، مخاطبین، ماشین حساب، ساعت را باز کن، یا برنامه تقویم گوشی را باز کن."
+            )
+            "shortcut_open" -> {
+                val name = cmd.target.trim()
+                when {
+                    name.isBlank() -> say("نام برنامه را هم بگو؛ مثلاً: گالری را باز کن.")
+                    // All six shortcuts open by voice, selected or
+                    // not: selection only controls the chips. Rosa's
+                    // phone test had «مخاطبین» unselected, so voice
+                    // refused it while the other names worked.
+                    name !in ShortcutRow.names ->
+                        say("«$name» از میانبرهای گوشی نیست؛ بگو: ساعت، ماشین حساب، گالری، تنظیمات، تقویم گوشی یا مخاطبین.")
+                    else -> {
+                        endSession(speak = false)
+                        status = if (tools.openShortcut(name)) "برنامه $name باز شد؛ جلسه گفت‌وگو بسته شد."
+                            else "برنامه $name روی این گوشی باز نشد."
+                    }
+                }
+            }
+            "app_open" -> {
+                endSession(speak = false)
+                status = if (tools.openNamedApp(cmd.target)) "برنامه ${cmd.target} باز شد؛ جلسه گفت‌وگو بسته شد."
+                    else "برنامه ${cmd.target} روی این گوشی پیدا نشد؛ نصبش کن یا با لمس بازش کن."
+            }
+            "vpn_open" -> {
+                endSession(speak = false)
+                status = if (tools.openVpnSettings()) "تنظیمات فیلترشکن باز شد؛ جلسه گفت‌وگو بسته شد."
+                    else "تنظیمات فیلترشکن روی این گوشی باز نشد."
+            }
+            "music_random" -> {
+                tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_NEXT)
+                tools.mediaKey(android.view.KeyEvent.KEYCODE_MEDIA_PLAY)
+                say("آهنگ دیگری پخش شد.")
+            }
+            "music_search" -> {
+                endSession(speak = false)
+                status = if (tools.playMusicSearch(cmd.body)) "پخش «${cmd.body}» به برنامه موسیقی سپرده شد؛ جلسه گفت‌وگو بسته شد."
+                    else "برنامه موسیقی روی این گوشی پیدا نشد."
+            }
+            "music_open" -> {
+                endSession(speak = false)
+                status = if (tools.openMusicApp()) "برنامه موسیقی باز شد؛ جلسه گفت‌وگو بسته شد."
+                    else "برنامه موسیقی روی این گوشی پیدا نشد."
+            }
+            "screen_light" -> {
+                val lp = window.attributes
+                lp.screenBrightness = 1f
+                window.attributes = lp
+                say("نور صفحه بیشینه شد؛ چراغ صفحه روشن است.")
+            }
+            "volume_mute" -> { tools.adjustVolume(false); say("صدای رسانه کمتر شد؛ برای بی‌صدای کامل دکمه صدای گوشی را نگه دار.") }
+            "compass", "lux", "level", "magnifier", "sound_level" ->
+                say("این ابزار در بخش ابزارهای گوشی جعبه‌ابزار است؛ آنجا با لمس بازش کن تا عدد حسگر روی صفحه دیده شود.")
+            "dues_show" -> say("سررسیدها در بخش ابزار سریع جعبه‌ابزار دیده می‌شوند؛ قسط و چک را آنجا ثبت کن.")
+            "saved_offers_show" -> {
+                val o = storedList("saved-offers")
+                // A demo sample appears only when its section is on.
+                val demo = ModuleSelection.demoOffers(ModuleStore.enabled(this))
+                say(when {
+                    o.isNotEmpty() ->
+                        "پیشنهادهای ذخیره‌شده:\n" + o.joinToString("\n") { "• $it" }
+                    demo.isNotEmpty() ->
+                        "پیشنهاد ذخیره‌شده‌ای نیست. نمونه‌های بخش‌های فعال:\n" +
+                            demo.joinToString("\n") { "• $it" }
+                    else ->
+                        "پیشنهاد ذخیره‌شده‌ای نیست و هیچ بخشی هم روشن نیست؛ " +
+                            "از «انتخاب بخش‌ها» هر بخشی را خواستی روشن کن."
+                })
+            }
+            "offer_save" -> {
+                val offer = cmd.body.ifBlank { "پیشنهاد نمایشی مغازه محله" }
+                say(if (addToList("saved-offers", offer)) "پیشنهاد در کیف من ذخیره شد: $offer"
+                    else "این پیشنهاد قبلاً ذخیره شده است.")
+            }
+            "followed_shops_show" ->
+                say(if ("shop_discounts" in ModuleStore.enabled(this))
+                    "مغازه‌های دنبال‌شده (نمایشی): مغازه آزمایشی محله. در نسخه واقعی فقط مغازه‌هایی که خودت انتخاب کنی این‌جا می‌آیند."
+                else
+                    "بخش «تخفیف کسب‌وکار انتخابی» خاموش است، پس مغازه‌ای دنبال نمی‌شود. از «انتخاب بخش‌ها» می‌توانی روشنش کنی.")
+            "modules_show" -> {
+                // Like the camera commands: the session closes before
+                // another screen opens, so the mic never listens behind it.
+                endSession(speak = false)
+                startActivity(Intent(this, ModulesActivity::class.java))
+                status = "صفحه انتخاب بخش‌ها باز شد؛ هر بخش را خودت روشن و خاموش می‌کنی و دفتر اعتماد همان‌جاست. جلسه گفت‌وگو بسته شد."
+            }
+            "wallet_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.local.WalletActivity::class.java))
+                status = "صفحه کیف عضویت (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_show" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.local.NeighborhoodActivity::class.java))
+                status = "صفحه محله من (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "needs_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.deals.NeedsActivity::class.java))
+                status = "صفحه اعلام نیاز (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "group_buy_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.deals.GroupBuyActivity::class.java))
+                status = "صفحه خرید گروهی (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "plan_day_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.today.PlanMyDayActivity::class.java))
+                status = "صفحه امروزم را بچین باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "shop_reviews_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.reviews.ShopReviewsActivity::class.java))
+                status = "صفحه امتیاز و نظر مشتری (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "trust_receipts_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.trust.TrustReceiptsActivity::class.java))
+                status = "صفحه رسید اعتماد (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_map_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.trust.NeighborhoodMapActivity::class.java))
+                status = "صفحه نقشه زنده محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "capacity_ticket_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.tickets.CapacityTicketActivity::class.java))
+                status = "صفحه بلیت ظرفیت زنده (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "why_message_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.privacy.WhyThisMessageActivity::class.java))
+                status = "صفحه «این پیام چرا رسید؟» و کنترل سکوت (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "my_week_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.week.MyWeekActivity::class.java))
+                status = "صفحه هفته من (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "shop_visibility_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.visibility.ShopVisibilityActivity::class.java))
+                status = "صفحه «مغازه چه می‌بیند و چه نمی‌بیند؟» (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "open_slots_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.slots.OpenSlotsTodayActivity::class.java))
+                status = "صفحه ظرفیت خالی امروز (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighbor_baskets_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.baskets.NeighborBasketsActivity::class.java))
+                status = "صفحه سبد همسایه‌ها (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "cafe_menu_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.cafe.CafeMenuActivity::class.java))
+                status = "صفحه منوی سه‌بعدی کافه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "partner_shops_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.partners.PartnerShopsActivity::class.java))
+                status = "صفحه مغازه‌های مکمل (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "shopping_goal_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.goals.ShoppingGoalActivity::class.java))
+                status = "صفحه هدف خرید (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "discover_new_shop_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.discover.DiscoverNewShopActivity::class.java))
+                status = "صفحه کشف مغازه تازه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_calendar_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.calendar.NeighborhoodCalendarActivity::class.java))
+                status = "صفحه تقویم زنده محله (شمسی، نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "order_queue_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.orders.OrderQueueActivity::class.java))
+                status = "صفحه صف سفارش محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighbor_market_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.market.NeighborMarketActivity::class.java))
+                status = "صفحه بازارچه همسایه‌ها (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighbor_service_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.services.NeighborServiceActivity::class.java))
+                status = "صفحه خدمت همسایه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "lost_found_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.lostfound.LostFoundActivity::class.java))
+                status = "صفحه گمشده و پیداشده محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "carpool_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.carpool.NeighborhoodCarpoolActivity::class.java))
+                status = "صفحه همسفری محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_classes_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.classes.NeighborhoodClassesActivity::class.java))
+                status = "صفحه کلاس و آموزش محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_kitchen_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.kitchen.NeighborhoodKitchenActivity::class.java))
+                status = "صفحه آشپزخانه همسایه (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_care_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.care.NeighborhoodCareActivity::class.java))
+                status = "صفحه نگهداری کودک و سالمند محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "neighborhood_sports_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.sports.NeighborhoodSportsActivity::class.java))
+                status = "صفحه ورزش و بازی محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "room_reminders_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.reminders.RoomRemindersActivity::class.java))
+                status = "صفحه یادآورهای شمسی باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "room_calendar_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.roomcalendar.RoomCalendarActivity::class.java))
+                status = "صفحه تقویم شمسی باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_orbit_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java))
+                status = "صفحه «دنیای زندگی من» و منظومه باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "prayer_times_open" -> {
+                endSession(speak = false)
+                startActivity(
+                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                        .putExtra(
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_PAGE,
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.PAGE_CALENDAR
+                        )
+                )
+                status = "صفحه تقویم و اوقات شرعی همدان باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_modules_open" -> {
+                endSession(speak = false)
+                startActivity(
+                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                        .putExtra(
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_PAGE,
+                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.PAGE_MODULES
+                        )
+                )
+                status = "صفحه ماژول‌های زندگی باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "second_memory_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
+                status = "صفحه حافظه دوم باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "offers_show" -> {
+                // Demo offers only from sections the user switched on.
+                val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))
+                say(if (offers.isEmpty())
+                    "هیچ بخشی روشن نیست، پس هیچ پیشنهادی هم نمی‌آید. از «انتخاب بخش‌ها» هر بخشی را خواستی روشن کن؛ پیام فقط از همان بخش می‌آید."
+                else
+                    "پیشنهادهای بخش‌های فعال (همه نمایشی‌اند):\n" +
+                        offers.joinToString("\n") { "• $it" })
+            }
+            "wallet_show" -> {
+                val o = storedList("saved-offers")
+                say("کیف من: کارت عضویت نمایشی مغازه محله" +
+                    if (o.isEmpty()) " و پیشنهاد ذخیره‌شده‌ای نیست." else " و ${o.size} پیشنهاد ذخیره‌شده.")
+            }
+            "help" -> say("می‌توانی بگویی: بایوس چراغ‌قوه را روشن کن، ساعت چنده، باتری چقدر مانده، یادت باشه نان بخرم، هدفم ورزش است، کار اضافه کن خرید نان، ده دقیقه بعد یادم بنداز آب بخورم، گالری، تنظیمات، مخاطبین، ماشین حساب، ساعت را باز کن، موسیقی را باز کن، تخفیف‌های محله را نشان بده، انتخاب بخش‌ها؛ برای بستن جلسه بگو تمام. پاسخ‌ها روی صفحه نوشته می‌شوند و خوانده نمی‌شوند.")
+            else -> say("«${cmd.text}» را نفهمیدم و حدس نمی‌زنم؛ برای میانبرها بگو: گالری، تنظیمات، مخاطبین یا ماشین حساب؛ یا بگو راهنما.")
+        }
+    }
