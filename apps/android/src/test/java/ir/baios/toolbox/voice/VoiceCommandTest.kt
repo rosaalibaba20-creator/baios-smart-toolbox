@@ -472,4 +472,26 @@ class VoiceCommandTest {
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
+
+    @Test fun moduleDepthOpensByVoice() {
+        val cases = mapOf(
+            "بایوس عادت‌سازی" to "habits",
+            "سلامت و سبک زندگی" to "health-lifestyle",
+            "خرید هوشمند" to "smart-shopping",
+            "رادار فرصت‌ها" to "opportunity-radar",
+            "آموزش شخصی" to "personal-learning",
+            "مکالمه فارسی" to "persian-talk",
+            "شخصی‌سازی" to "personalize",
+            "اعلان‌ها" to "notifications"
+        )
+        for ((phrase, id) in cases) {
+            val cmd = VoiceCommandParser.parse(phrase)
+            assertEquals(phrase, "module_depth_open", cmd.action)
+            assertEquals(phrase, VoiceRisk.GREEN, cmd.risk)
+            assertEquals(phrase, id, cmd.target)
+        }
+        // Existing commands remain intact.
+        assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
+        assertEquals("modules_show", VoiceCommandParser.parse("انتخاب بخش‌ها").action)
+    }
 }

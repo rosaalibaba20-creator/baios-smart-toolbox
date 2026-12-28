@@ -252,6 +252,9 @@ object VoiceCommandParser {
         if ("ماژول ها" in t || "ماژولها" in t) {
             return VoiceCommand("life_modules_open", VoiceRisk.GREEN, t)
         }
+        ir.baios.toolbox.modules.ModuleDepthCatalog.matchVoice(t)?.let { entry ->
+            return VoiceCommand("module_depth_open", VoiceRisk.GREEN, t, target = entry.id, body = entry.titleFa)
+        }
         if ("حافظه دوم" in t) {
             return VoiceCommand("second_memory_open", VoiceRisk.GREEN, t)
         }
