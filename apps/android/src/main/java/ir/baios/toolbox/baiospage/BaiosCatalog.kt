@@ -60,7 +60,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("subcategories", "صفحه‌های زیرگروه ۱۰ حوزه با ۱۰۰ آیکون", BaiosStatus.PARTIAL, "منظومه و لایه دوم هست؛ عمق همه زیرصفحه‌ها هنوز برابر نیست", "orbit"),
         BaiosItem("modules", "ماژول‌ها و انتخاب بخش‌ها", BaiosStatus.BUILT, "از اینجا باز می‌شود", "modules"),
         BaiosItem("module-depth", "عمق واقعی ماژول‌ها: عادت، سلامت، خرید هوشمند، رادار فرصت، آموزش، مکالمه فارسی، شخصی‌سازی، اعلان‌ها", BaiosStatus.PARTIAL, "کارت‌ها هستند؛ برابری عمق با دستیار قبلی هنوز اثبات نشده", "modules"),
-        BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.SOON, "هنوز نیامده")
+        BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.BUILT, "محلی و نمایشی با انتخاب موضوع روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "topics")
     )),
     BaiosCategory("فرمان‌های صوتی امید", listOf(
         BaiosItem("voice-call", "تماس و پیام با تأیید لمسی", BaiosStatus.PARTIAL, "آماده‌سازی فرمان هست؛ تأیید لمسی کامل روی گوشی باید آزموده شود", "voice"),

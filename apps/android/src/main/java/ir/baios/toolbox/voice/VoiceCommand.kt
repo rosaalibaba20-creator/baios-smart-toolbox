@@ -255,6 +255,11 @@ object VoiceCommandParser {
         if ("حافظه دوم" in t) {
             return VoiceCommand("second_memory_open", VoiceRisk.GREEN, t)
         }
+        if ("موضوع ها و پیام های مدیر" in t || "موضوعها و پیامهای مدیر" in t ||
+            "موضوع های مدیر" in t || "پیام های مدیر" in t || "اشتراک موضوعی" in t
+        ) {
+            return VoiceCommand("topics_messages_open", VoiceRisk.GREEN, t)
+        }
         if ("صندوق مالی" in t || "طلب و بدهی" in t || "پولم کجا رفت" in t) {
             return VoiceCommand("finance_box_open", VoiceRisk.GREEN, t)
         }

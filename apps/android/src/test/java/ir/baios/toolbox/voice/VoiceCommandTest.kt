@@ -472,4 +472,14 @@ class VoiceCommandTest {
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
+
+    @Test fun topicsMessagesOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس موضوع‌ها و پیام‌های مدیر")
+        assertEquals("topics_messages_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("topics_messages_open", VoiceCommandParser.parse("پیام‌های مدیر").action)
+        assertEquals("topics_messages_open", VoiceCommandParser.parse("اشتراک موضوعی").action)
+        // Yellow send-message commands MUST stay yellow.
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("به فلانی پیام بفرست").risk)
+    }
 }

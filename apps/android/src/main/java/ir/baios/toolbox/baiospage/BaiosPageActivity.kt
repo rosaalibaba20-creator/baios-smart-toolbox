@@ -53,6 +53,7 @@ import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
+import ir.baios.toolbox.topics.TopicsMessagesActivity
 import ir.baios.toolbox.voice.VoiceActivity
 
 /** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
@@ -72,6 +73,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
+                            "topics" -> TopicsMessagesActivity::class.java
                             "finance" -> FinanceBoxActivity::class.java
                             "deposit" -> DepositReceiptActivity::class.java
                             "wallet" -> WalletActivity::class.java
