@@ -6,7 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -113,7 +112,6 @@ fun AuroraAtmosphere(modifier: Modifier = Modifier, night: Boolean = AuroraAppea
         }
         ribbon(.18f, AuroraPalette.Violet)
         ribbon(.72f, AuroraPalette.Cyan)
-        drawRect(AuroraPalette.Ink.copy(alpha = if (night) .42f else .15f))
     }
 }
 
@@ -121,13 +119,19 @@ fun AuroraAtmosphere(modifier: Modifier = Modifier, night: Boolean = AuroraAppea
 /** Layered jewel glass: actual reusable Compose surface, not a screenshot. */
 fun Modifier.auroraGlass(cornerDp: Int = 24, alpha: Float = .70f, accent: Color = AuroraPalette.Violet): Modifier {
     val shape = RoundedCornerShape(cornerDp.dp)
+    // One shaped gradient only: layered rectangular backgrounds and a
+    // coloured shadow showed through the translucent glass on rosa's
+    // phone (0.10.111) as a dark rectangle inside every card.
     return this
-        .shadow(8.dp, shape, clip = false, ambientColor = accent, spotColor = accent)
         .clip(shape)
-        .background(Brush.linearGradient(listOf(
-            accent.copy(alpha = .33f), AuroraPalette.Panel.copy(alpha = alpha), AuroraPalette.Lowest.copy(alpha = .93f)
-        )))
-        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .13f), Color.Transparent, accent.copy(alpha = .15f))))
+        .background(
+            Brush.verticalGradient(listOf(
+                accent.copy(alpha = .30f),
+                AuroraPalette.Panel.copy(alpha = alpha),
+                AuroraPalette.Lowest.copy(alpha = .92f)
+            )),
+            shape
+        )
         .border(1.5.dp, Brush.linearGradient(listOf(
             Color.White.copy(alpha = .72f), accent.copy(alpha = .85f), AuroraPalette.Cyan.copy(alpha = .62f), accent
         )), shape)

@@ -37,8 +37,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -134,25 +136,25 @@ private val homeBanners = listOf(
         "بایوس؛ دستیار هوشمند زندگی و محله",
         "ابزارهای سریع گوشی، باشگاه مغازه‌های محله و پیشنهادهای مفید، همه در یک اپ.",
         "🌿",
-        listOf(Color(0xFF083C2F), Color(0xFF159A73))
+        listOf(Color(0xFF21163F), Color(0xFF9364F5))
     ),
     HomeBanner(
         "پیشنهاد درست، نزدیک تو، بدون مزاحمت",
         "فقط پیشنهادهایی که خودت انتخاب کرده‌ای؛ با دلیل روشن و برچسب مشخص.",
         "🎁",
-        listOf(Color(0xFF7A2D12), Color(0xFFE06A2C))
+        listOf(Color(0xFF10132D), Color(0xFF36DDEB))
     ),
     HomeBanner(
         "۲۰۰ ابزار دم دست توست",
         "از یادداشت و تقویم تا ابزار عکس و سند؛ برای باز کردنشان آیکون قرمز پایین را بزن.",
         "🧰",
-        listOf(Color(0xFF3B2A7A), Color(0xFF7A5CFF))
+        listOf(Color(0xFF21163F), Color(0xFF6931CB))
     ),
     HomeBanner(
         "باشگاه مشتریان محله‌ات",
         "مغازه‌های همسایه را دنبال کن و ظرفیت خالی و تخفیف‌هایشان را زودتر ببین.",
         "🏘️",
-        listOf(Color(0xFF8A1450), Color(0xFFE0457B))
+        listOf(Color(0xFF10132D), Color(0xFF9364F5))
     )
 )
 
@@ -423,6 +425,7 @@ private fun HomeScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -1161,7 +1164,9 @@ private fun HomeCard(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
-            Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(colors)),
+            Modifier.size(48.dp).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(colors.first().copy(alpha = 0.35f), Nava.SurfaceLowest.copy(alpha = 0.85f))))
+                .border(1.dp, Nava.GlassBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             val art = when {
@@ -1215,6 +1220,7 @@ private fun BottomNav(
         Row(
             Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
                 .navaGlass(28, alpha = 0.75f)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
