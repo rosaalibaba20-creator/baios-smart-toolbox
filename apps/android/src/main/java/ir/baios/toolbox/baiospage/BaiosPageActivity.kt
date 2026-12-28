@@ -49,6 +49,7 @@ import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
+import ir.baios.toolbox.tree.TreeOfLifeActivity
 import ir.baios.toolbox.voice.VoiceActivity
 
 /** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
@@ -65,6 +66,7 @@ class BaiosPageActivity : ComponentActivity() {
                     onBack = { finish() },
                     onAction = { action ->
                         val cls = when (action) {
+                            "tree" -> TreeOfLifeActivity::class.java
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
