@@ -1360,7 +1360,9 @@ private fun NavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        // Borderless PNG-style icon: same fixed size for all, no frame or background.
+        // All five navigation icons share one fixed box and one fixed
+        // artwork size, aligned on the same baseline; the original shape,
+        // colours and aspect ratio are untouched (no zoom, no crop).
         Box(
             Modifier.size(44.dp),
             contentAlignment = Alignment.Center
@@ -1374,7 +1376,7 @@ private fun NavItem(
             when {
                 goldenBell -> Box(
                     Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
@@ -1385,8 +1387,8 @@ private fun NavItem(
                             )
                         ),
                     contentAlignment = Alignment.Center
-                ) { Text(emoji, fontSize = 24.sp, lineHeight = 24.sp) }
-                itemArt != null -> AuroraIllustration(itemArt, Modifier.size(42.dp))
+                ) { Text(emoji, fontSize = 22.sp, lineHeight = 22.sp) }
+                itemArt != null -> AuroraIllustration(itemArt, Modifier.size(40.dp))
                 else -> Text(emoji, fontSize = 30.sp, lineHeight = 30.sp)
             }
             if (alertDot) {
