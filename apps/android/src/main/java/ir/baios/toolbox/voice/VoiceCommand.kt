@@ -285,6 +285,9 @@ object VoiceCommandParser {
         if ("جلسه و دورهمی محله" in t || "جلسه و دورهمی" in t || "دورهمی محله" in t || "جلسه همسایه ها" in t || "جلسه همسایه‌ها" in t) {
             return VoiceCommand("neighborhood_gatherings_open", VoiceRisk.GREEN, t)
         }
+        if ("خرید روزانه محله" in t || "خرید روزانه" in t || "نیازهای روزانه محله" in t) {
+            return VoiceCommand("neighborhood_daily_shopping_open", VoiceRisk.GREEN, t)
+        }
         if ("ورزش محله" in t || "ورزش و بازی محله" in t || "بازی محله" in t) {
             return VoiceCommand("neighborhood_sports_open", VoiceRisk.GREEN, t)
         }
