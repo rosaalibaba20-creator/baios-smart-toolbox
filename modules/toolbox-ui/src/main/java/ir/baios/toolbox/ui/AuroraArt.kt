@@ -5,11 +5,9 @@ import android.util.Base64
 import androidx.annotation.RawRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -44,14 +42,14 @@ fun AuroraIllustration(art: AuroraArt, modifier: Modifier = Modifier, descriptio
         }.getOrNull()
     }
     if (bitmap != null) {
-        // The bundled artwork has an opaque square backdrop; clipping to a
-        // rounded shape removes the dark square corners seen on the phone
-        // (0.10.111) without changing the artwork itself.
+        // Rosa's approved artwork is shown whole, at its original aspect
+        // ratio: no zoom, no crop, no stretch and no rounded clipping
+        // (2026-12-28 — Crop zoomed and deformed the icons on her phone).
         Image(
             bitmap.asImageBitmap(),
             contentDescription = description,
-            modifier = modifier.clip(RoundedCornerShape(percent = 32)),
-            contentScale = ContentScale.Crop
+            modifier = modifier,
+            contentScale = ContentScale.Fit
         )
     } else {
         Box(modifier)
