@@ -69,6 +69,7 @@
         <activity android:name=".dailyshopping.NeighborhoodDailyShoppingActivity" android:exported="false"/>
         <activity android:name=".gatherings.NeighborhoodGatheringsActivity" android:exported="false"/>
         <activity android:name=".alerts.NeighborhoodAlertsActivity" android:exported="false"/>
+        <activity android:name=".pets.NeighborhoodPetsActivity" android:exported="false"/>
         <activity android:name=".reminders.RoomRemindersActivity" android:exported="false"/>
         <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
         <activity android:name=".secondmemory.SecondMemoryActivity" android:exported="false"/>

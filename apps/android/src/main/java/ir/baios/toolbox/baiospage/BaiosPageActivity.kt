@@ -48,6 +48,7 @@ import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.pets.NeighborhoodPetsActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
@@ -83,6 +84,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "daily_shopping" -> NeighborhoodDailyShoppingActivity::class.java
                             "gatherings" -> NeighborhoodGatheringsActivity::class.java
                             "alerts" -> NeighborhoodAlertsActivity::class.java
+                            "pets" -> NeighborhoodPetsActivity::class.java
                             "modules" -> ModulesActivity::class.java
                             "voice" -> VoiceActivity::class.java
                             else -> null
