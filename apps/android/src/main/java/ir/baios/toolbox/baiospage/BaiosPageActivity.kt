@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
+import ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity
 import ir.baios.toolbox.kitchen.NeighborhoodKitchenActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
@@ -73,6 +74,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "cafe" -> CafeMenuActivity::class.java
                             "kitchen" -> NeighborhoodKitchenActivity::class.java
                             "care" -> NeighborhoodCareActivity::class.java
+                            "gatherings" -> NeighborhoodGatheringsActivity::class.java
                             "modules" -> ModulesActivity::class.java
                             "voice" -> VoiceActivity::class.java
                             else -> null
