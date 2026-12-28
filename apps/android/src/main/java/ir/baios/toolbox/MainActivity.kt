@@ -78,6 +78,7 @@ import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
+import ir.baios.toolbox.baiospage.BaiosPageActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
@@ -290,7 +291,7 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         onTools = { showTools = true },
-                        onBaios = { showBaiosPanel = true }
+                        onBaios = { startActivity(Intent(this@MainActivity, BaiosPageActivity::class.java)) }
                     )
                 }
             }

@@ -1,0 +1,24 @@
+package ir.baios.toolbox.baiospage
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BaiosCatalogTest {
+    @Test fun everyMissingCategoryFromAuditIsKeptOnBaiosPage() {
+        val titles = baiosCatalog().flatMap { it.items }.joinToString(" ") { it.title }
+        listOf(
+            "درخت زندگی", "باغ روابط", "امروزم را بچین", "صندوق مالی", "حالت مغازه",
+            "رسید واریز", "مشتری برگشتی", "نگهبان مهلت", "چک‌لیست نمونه",
+            "گزارش صبحگاهی", "زیرگروه", "موضوع‌ها", "عمق واقعی ماژول‌ها",
+            "تماس و پیام", "کتاب و امانت", "ابزار امانت", "باشگاه مشتریان"
+        ).forEach { assertTrue("missing: $it", it in titles) }
+    }
+
+    @Test fun idsUniqueAndBuiltItemsHaveRoute() {
+        val items = baiosCatalog().flatMap { it.items }
+        assertEquals(items.size, items.map { it.id }.toSet().size)
+        assertTrue(items.all { it.routeFa.isNotBlank() })
+        assertTrue(items.filter { it.status == BaiosStatus.BUILT }.all { it.action != null })
+    }
+}
