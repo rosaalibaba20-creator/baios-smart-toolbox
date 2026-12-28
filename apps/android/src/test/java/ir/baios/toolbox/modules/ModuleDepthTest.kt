@@ -51,8 +51,8 @@ class ModuleDepthTest {
     @Test fun roomScopeAppliesOnlyToRoomSeparatedRoutes() {
         val notif = ModuleDepthCatalog.byId("notifications")!!
         assertTrue(notif.supportsRoomScope)
-        assertTrue(ModuleDepthCatalog.roomScopeLabelFa(notif, AppRoom.LIFE).contains("شخصی"))
-        assertTrue(ModuleDepthCatalog.roomScopeLabelFa(notif, AppRoom.BUSINESS).contains("کسب‌وکار"))
+        assertTrue(ModuleDepthCatalog.roomScopeLabelFa(notif, AppRoom.LIFE).contains(AppRoom.LIFE.titleFa))
+        assertTrue(ModuleDepthCatalog.roomScopeLabelFa(notif, AppRoom.BUSINESS).contains(AppRoom.BUSINESS.titleFa))
     }
 
     @Test fun voiceMatcherResolvesEveryModuleAlias() {
