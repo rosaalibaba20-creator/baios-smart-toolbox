@@ -79,6 +79,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenCare = {
                         startActivity(Intent(this, ir.baios.toolbox.care.NeighborhoodCareActivity::class.java))
+                    },
+                    onOpenDailyShopping = {
+                        startActivity(Intent(this, ir.baios.toolbox.dailyshopping.NeighborhoodDailyShoppingActivity::class.java))
                     }
                 )
             }
@@ -92,7 +95,8 @@ private fun NeighborhoodScreen(
     onBack: () -> Unit,
     onOpenWallet: () -> Unit,
     onOpenKitchen: () -> Unit,
-    onOpenCare: () -> Unit
+    onOpenCare: () -> Unit,
+    onOpenDailyShopping: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -203,6 +207,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("نگهداری کودک و سالمند محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenDailyShopping,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("خرید روزانه محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             Text(

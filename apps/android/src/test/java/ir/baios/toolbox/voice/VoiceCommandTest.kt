@@ -342,6 +342,17 @@ class VoiceCommandTest {
         assertEquals("neighborhood_classes_open", VoiceCommandParser.parse("بایوس کلاس محله").action)
         assertEquals("neighborhood_sports_open", VoiceCommandParser.parse("بایوس ورزش محله").action)
     }
+    @Test fun neighborhoodDailyShoppingOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس خرید روزانه محله")
+        assertEquals("neighborhood_daily_shopping_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("neighborhood_daily_shopping_open", VoiceCommandParser.parse("خرید روزانه").action)
+        assertEquals("neighborhood_daily_shopping_open", VoiceCommandParser.parse("نیازهای روزانه محله").action)
+        // Existing commands remain unchanged.
+        assertEquals("shopping_goal_open", VoiceCommandParser.parse("بایوس هدف خرید").action)
+        assertEquals("group_buy_open", VoiceCommandParser.parse("بایوس خرید گروهی").action)
+        assertEquals("neighborhood_care_open", VoiceCommandParser.parse("بایوس نگهداری کودک و سالمند").action)
+    }
     @Test fun roomRemindersOpensByVoice() {
         val cmd = VoiceCommandParser.parse("بایوس یادآور")
         assertEquals("room_reminders_open", cmd.action)
