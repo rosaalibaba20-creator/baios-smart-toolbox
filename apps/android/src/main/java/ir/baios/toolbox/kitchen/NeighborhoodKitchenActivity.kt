@@ -1,0 +1,505 @@
+package ir.baios.toolbox.kitchen
+
+import ir.baios.toolbox.ui.AuroraPalette
+
+import ir.baios.toolbox.nava.GlassScreen
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val KitBg = AuroraPalette.Ink
+private val KitCard = AuroraPalette.ReadingPanel
+private val KitDeep = AuroraPalette.Inset
+private val KitGold = AuroraPalette.Lime
+private val KitSoftText = AuroraPalette.Text
+private val KitWarn = Color(0xFFFFD180)
+private val KitSaved = AuroraPalette.PaleLime
+
+/**
+ * Local demo screen for «آشپزخانه همسایه».
+ * Shows synthetic dishes with category, schedule, portions, and clear conditions.
+ * Zero real order, payment, message, or shop connection, and zero data sent outside the device.
+ * Favorites and reminders are saved strictly on-device with explicit touch confirmation.
+ */
+class NeighborhoodKitchenActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        setContent {
+            GlassScreen {
+                NeighborhoodKitchenScreen(
+                    context = this,
+                    onBack = { finish() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NeighborhoodKitchenScreen(
+    context: android.content.Context,
+    onBack: () -> Unit
+) {
+    var favoriteIds by remember { mutableStateOf(LocalNeighborhoodKitchenStore.favoriteIds(context)) }
+    var reminderIds by remember { mutableStateOf(LocalNeighborhoodKitchenStore.reminderIds(context)) }
+    var selectedCategory by remember { mutableStateOf(KITCHEN_FILTER_ALL) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var remindersOnly by remember { mutableStateOf(false) }
+
+    var pendingFavSave by remember { mutableStateOf<NeighborhoodDish?>(null) }
+    var pendingFavRemove by remember { mutableStateOf<NeighborhoodDish?>(null) }
+    var pendingRemSave by remember { mutableStateOf<NeighborhoodDish?>(null) }
+    var pendingRemRemove by remember { mutableStateOf<NeighborhoodDish?>(null) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val visibleDishes = remember(selectedCategory, favoritesOnly, remindersOnly, favoriteIds, reminderIds) {
+        NeighborhoodKitchenOps.filterDishes(
+            dishes = NeighborhoodKitchenDemoCatalog.dishes,
+            selectedCategory = selectedCategory,
+            favoritesOnly = favoritesOnly,
+            remindersOnly = remindersOnly,
+            favoriteIds = favoriteIds,
+            reminderIds = reminderIds
+        )
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "آشپزخانه همسایه (نمایشی)",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = KitGold
+                    )
+                    Text(
+                        "غذاهای نمایشی همسایه‌ها با دسته، ساعت، پرس و شرایط روشن.",
+                        fontSize = 12.sp,
+                        color = KitSoftText
+                    )
+                }
+                TextButton(onClick = onBack) {
+                    Text("بازگشت", color = KitGold, fontSize = 15.sp)
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = KitGold.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, KitGold.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "نمایشی — همه غذاها، ساعت‌ها، پرس‌ها و شرایط مصنوعی هستند. بدون سفارش، پرداخت، پیام یا اتصال به مغازه واقعی؛ علاقه‌مندی و یادآوری فقط با تأیید لمسی و روی همین گوشی ذخیره می‌شود.",
+                    color = KitGold,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+
+            feedback?.let { msg ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = KitDeep,
+                    border = BorderStroke(1.dp, KitGold.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(msg, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+                }
+            }
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item(key = "fav-filter") {
+                    FilterChip(
+                        selected = favoritesOnly,
+                        onClick = { favoritesOnly = !favoritesOnly },
+                        label = {
+                            Text(
+                                "علاقه‌مندی‌ها (${NeighborhoodKitchenOps.toPersianDigits(favoriteIds.size.toString())})"
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = KitGold,
+                            selectedLabelColor = KitBg,
+                            labelColor = Color.White
+                        )
+                    )
+                }
+                item(key = "rem-filter") {
+                    FilterChip(
+                        selected = remindersOnly,
+                        onClick = { remindersOnly = !remindersOnly },
+                        label = {
+                            Text(
+                                "یادآوری‌ها (${NeighborhoodKitchenOps.toPersianDigits(reminderIds.size.toString())})"
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = KitGold,
+                            selectedLabelColor = KitBg,
+                            labelColor = Color.White
+                        )
+                    )
+                }
+                items(NeighborhoodKitchenDemoCatalog.filterCategories, key = { it }) { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = KitGold,
+                            selectedLabelColor = KitBg,
+                            labelColor = Color.White
+                        )
+                    )
+                }
+            }
+
+            if (visibleDishes.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = KitCard,
+                    border = BorderStroke(1.dp, KitGold.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        when {
+                            favoritesOnly && remindersOnly ->
+                                "غذایی هم‌زمان در علاقه‌مندی‌ها و یادآوری‌های روی گوشی نیست."
+                            favoritesOnly ->
+                                "هنوز غذایی در علاقه‌مندی‌های روی گوشی ذخیره نکرده‌اید."
+                            remindersOnly ->
+                                "هنوز یادآوری محلی برای غذایی ثبت نکرده‌اید."
+                            else ->
+                                "در این دسته غذای نمایشی پیدا نشد."
+                        },
+                        color = KitSoftText,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else {
+                visibleDishes.forEach { item ->
+                    DishCard(
+                        item = item,
+                        isFavorite = item.id in favoriteIds,
+                        hasReminder = item.id in reminderIds,
+                        onSaveFavorite = { pendingFavSave = item },
+                        onRemoveFavorite = { pendingFavRemove = item },
+                        onSaveReminder = { pendingRemSave = item },
+                        onRemoveReminder = { pendingRemRemove = item }
+                    )
+                }
+            }
+
+            Text(
+                "علاقه‌مندی‌ها: ${NeighborhoodKitchenOps.toPersianDigits(favoriteIds.size.toString())} • " +
+                    "یادآوری‌ها: ${NeighborhoodKitchenOps.toPersianDigits(reminderIds.size.toString())} (فقط روی گوشی)",
+                fontSize = 13.sp,
+                color = KitSoftText
+            )
+        }
+    }
+
+    pendingFavSave?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingFavSave = null },
+            title = { Text("تأیید لمسی ذخیره علاقه‌مندی (نمایشی)") },
+            text = {
+                Text(
+                    "آیا غذای نمایشی «${item.title}» فقط روی همین گوشی در علاقه‌مندی‌ها ذخیره شود؟\n\n" +
+                        "هیچ سفارش، پرداخت، پیام یا ارسال داده‌ای انجام نمی‌شود."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        LocalNeighborhoodKitchenStore.addFavorite(context, item.id)
+                        favoriteIds = LocalNeighborhoodKitchenStore.favoriteIds(context)
+                        feedback = "«${item.title}» با تأیید لمسی در علاقه‌مندی‌های روی گوشی ذخیره شد (نمایشی)."
+                        pendingFavSave = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = KitGold)
+                ) {
+                    Text("تأیید و ذخیره روی گوشی", color = KitBg)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFavSave = null }) { Text("انصراف") }
+            }
+        )
+    }
+
+    pendingFavRemove?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingFavRemove = null },
+            title = { Text("تأیید لمسی حذف علاقه‌مندی (نمایشی)") },
+            text = {
+                Text("آیا «${item.title}» از علاقه‌مندی‌های روی همین گوشی حذف شود؟")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        LocalNeighborhoodKitchenStore.removeFavorite(context, item.id)
+                        favoriteIds = LocalNeighborhoodKitchenStore.favoriteIds(context)
+                        feedback = "«${item.title}» از علاقه‌مندی‌های روی گوشی حذف شد."
+                        pendingFavRemove = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB33A3A))
+                ) {
+                    Text("تأیید و حذف", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFavRemove = null }) { Text("انصراف") }
+            }
+        )
+    }
+
+    pendingRemSave?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingRemSave = null },
+            title = { Text("تأیید لمسی ثبت یادآوری (نمایشی)") },
+            text = {
+                Text(
+                    "آیا یادآوری محلی برای غذا «${item.title}» (${item.scheduleLabel}) فقط روی همین گوشی ثبت شود؟\n\n" +
+                        "این یادآوری سفارش یا پرداخت واقعی نیست و هیچ داده‌ای ارسال نمی‌شود."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        LocalNeighborhoodKitchenStore.addReminder(context, item.id)
+                        reminderIds = LocalNeighborhoodKitchenStore.reminderIds(context)
+                        feedback = "یادآوری محلی «${item.title}» با تأیید لمسی فقط روی گوشی ثبت شد (نمایشی)."
+                        pendingRemSave = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = KitGold)
+                ) {
+                    Text("تأیید و ثبت یادآوری", color = KitBg)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemSave = null }) { Text("انصراف") }
+            }
+        )
+    }
+
+    pendingRemRemove?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingRemRemove = null },
+            title = { Text("تأیید لمسی لغو یادآوری (نمایشی)") },
+            text = {
+                Text("آیا یادآوری محلی «${item.title}» از روی همین گوشی لغو شود؟")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        LocalNeighborhoodKitchenStore.removeReminder(context, item.id)
+                        reminderIds = LocalNeighborhoodKitchenStore.reminderIds(context)
+                        feedback = "یادآوری محلی «${item.title}» لغو شد."
+                        pendingRemRemove = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB33A3A))
+                ) {
+                    Text("تأیید و لغو", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemRemove = null }) { Text("انصراف") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DishCard(
+    item: NeighborhoodDish,
+    isFavorite: Boolean,
+    hasReminder: Boolean,
+    onSaveFavorite: () -> Unit,
+    onRemoveFavorite: () -> Unit,
+    onSaveReminder: () -> Unit,
+    onRemoveReminder: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = KitCard),
+        border = BorderStroke(1.5.dp, KitGold.copy(alpha = if (isFavorite || hasReminder) 0.9f else 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.category,
+                        fontSize = 11.sp,
+                        color = KitGold,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        item.title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = KitGold.copy(alpha = 0.22f)
+                ) {
+                    Text(
+                        KITCHEN_DEMO_LABEL,
+                        color = KitGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = KitDeep,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("ساعت: ${item.scheduleLabel}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "پرس: ${NeighborhoodKitchenOps.portionsLabel(item)}",
+                        color = if (item.isFull) KitWarn else KitGold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = KitDeep,
+                border = BorderStroke(1.dp, KitGold.copy(alpha = 0.3f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("شرایط روشن:", color = KitWarn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(item.conditions, color = KitSoftText, fontSize = 12.sp)
+                }
+            }
+
+            if (isFavorite || hasReminder) {
+                val statusParts = buildList {
+                    if (isFavorite) add("علاقه‌مندی")
+                    if (hasReminder) add("یادآوری")
+                }.joinToString(" و ")
+                Text(
+                    "ثبت‌شده در $statusParts محلی این گوشی (بدون سفارش یا ارسال داده).",
+                    fontSize = 12.sp,
+                    color = KitSaved,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isFavorite) {
+                    OutlinedButton(
+                        onClick = onRemoveFavorite,
+                        border = BorderStroke(1.dp, Color(0xFFE57373)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("حذف علاقه‌مندی", color = Color(0xFFFFB4B4), fontSize = 12.sp)
+                    }
+                } else {
+                    Button(
+                        onClick = onSaveFavorite,
+                        colors = ButtonDefaults.buttonColors(containerColor = KitGold),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("علاقه‌مندی", color = KitBg, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
+                }
+
+                if (hasReminder) {
+                    OutlinedButton(
+                        onClick = onRemoveReminder,
+                        border = BorderStroke(1.dp, KitSaved.copy(alpha = 0.8f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("لغو یادآوری", color = KitSaved, fontSize = 12.sp)
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onSaveReminder,
+                        border = BorderStroke(1.dp, KitGold.copy(alpha = 0.7f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("یادآوری محلی", color = KitGold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
