@@ -434,6 +434,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
                 status = "صفحه حافظه دوم باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "relationship_garden_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java))
+                status = "صفحه باغ روابط انسانی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.
                 val offers = ModuleSelection.demoOffers(ModuleStore.enabled(this))

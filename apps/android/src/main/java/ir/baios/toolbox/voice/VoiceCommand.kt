@@ -255,6 +255,9 @@ object VoiceCommandParser {
         if ("حافظه دوم" in t) {
             return VoiceCommand("second_memory_open", VoiceRisk.GREEN, t)
         }
+        if ("باغ روابط انسانی" in t || "باغ روابط" in t) {
+            return VoiceCommand("relationship_garden_open", VoiceRisk.GREEN, t)
+        }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
         }
