@@ -482,16 +482,16 @@ object VoiceCommandParser {
         if ("کیف پول و عضویت" in t || "کیف پول و کیف عضویت" in t || "کیف پول" in t || "کیف عضویت" in t) {
             return VoiceCommand("wallet_open", VoiceRisk.GREEN, t)
         }
+        if ("خرید گروهی و اعلام نیاز" in t || "خرید گروهی" in t) {
+            return VoiceCommand("group_buy_open", VoiceRisk.GREEN, t)
+        }
         if ("اعلام نیاز" in t || "ثبت نیاز" in t) {
             return VoiceCommand("needs_open", VoiceRisk.GREEN, t)
-        }
-        if ("خرید گروهی" in t) {
-            return VoiceCommand("group_buy_open", VoiceRisk.GREEN, t)
         }
         if ("امروزم را بچین" in t || "امروزم رو بچین" in t || "برنامه امروز" in t) {
             return VoiceCommand("plan_day_open", VoiceRisk.GREEN, t)
         }
-        if ("نظرهای مغازه" in t || "نظرات مغازه" in t || "امتیاز مغازه" in t) {
+        if ("امتیاز و نظر مغازه" in t || "نظر مغازه" in t || "نظرهای مغازه" in t || "نظرات مغازه" in t || "امتیاز مغازه" in t) {
             return VoiceCommand("shop_reviews_open", VoiceRisk.GREEN, t)
         }
         if ("تخفیف" in t || "پیشنهاد" in t) return VoiceCommand("offers_show", VoiceRisk.GREEN, t)

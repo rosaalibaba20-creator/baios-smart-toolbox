@@ -41,9 +41,9 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet")
     )),
     BaiosCategory("محله من", listOf(
-        BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "از اینجا باز می‌شود", "neighborhood"),
-        BaiosItem("groupbuy", "خرید گروهی و اعلام نیاز", BaiosStatus.BUILT, "از اینجا باز می‌شود", "groupbuy"),
-        BaiosItem("reviews", "امتیاز و نظر مغازه", BaiosStatus.BUILT, "از اینجا باز می‌شود", "reviews"),
+        BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighborhood"),
+        BaiosItem("groupbuy", "خرید گروهی و اعلام نیاز", BaiosStatus.BUILT, "نمایشی و محلی با ثبت نیاز فقط روی گوشی؛ از اینجا و محله من باز می‌شود", "groupbuy"),
+        BaiosItem("reviews", "امتیاز و نظر مغازه", BaiosStatus.BUILT, "نمایشی و محلی بدون نظر واقعی یا ارسال به سرور؛ از اینجا و محله من باز می‌شود", "reviews"),
         BaiosItem("cafe", "منوی سه‌بعدی کافه", BaiosStatus.PARTIAL, "نسخه نمایشی روی گوشی موجود است", "cafe"),
         BaiosItem("book-lending", "کتاب و امانت محله", BaiosStatus.SOON, "درخواست باز ۳۷؛ هنوز در اپ نیست"),
         BaiosItem("tool-lending", "ابزار امانت محله", BaiosStatus.SOON, "درخواست باز ۶۴؛ هنوز در اپ نیست"),

@@ -81,5 +81,17 @@ class BaiosCatalogTest {
         assertEquals("کیف پول و عضویت", wallet.title)
         assertEquals(BaiosStatus.BUILT, wallet.status)
         assertEquals("wallet", wallet.action)
+        val neighborhood = items.first { it.id == "neighborhood" }
+        assertEquals("محله من", neighborhood.title)
+        assertEquals(BaiosStatus.BUILT, neighborhood.status)
+        assertEquals("neighborhood", neighborhood.action)
+        val groupbuy = items.first { it.id == "groupbuy" }
+        assertEquals("خرید گروهی و اعلام نیاز", groupbuy.title)
+        assertEquals(BaiosStatus.BUILT, groupbuy.status)
+        assertEquals("groupbuy", groupbuy.action)
+        val reviews = items.first { it.id == "reviews" }
+        assertEquals("امتیاز و نظر مغازه", reviews.title)
+        assertEquals(BaiosStatus.BUILT, reviews.status)
+        assertEquals("reviews", reviews.action)
     }
 }
