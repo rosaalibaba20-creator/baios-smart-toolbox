@@ -28,7 +28,11 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.BUILT, "حلقه واقعی روی گوشی با پاسخ لمسی و گزارش پنج از هفت؛ از اینجا باز می‌شود", "plan_day"),
         BaiosItem("morning", "گزارش صبحگاهی و مدیر روز", BaiosStatus.BUILT, "فقط از داده‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا با حداکثر سه اولویت؛ از اینجا باز می‌شود", "morning"),
         BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.BUILT, "فقط از داده واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "inbox"),
-        BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "فقط از کارها، یادآوری‌ها و پاسخ‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "nightly")
+        BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "فقط از کارها، یادآوری‌ها و پاسخ‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "nightly"),
+        BaiosItem("jalali-calendar", "تقویم شمسی، روزهای تعطیل، اوقات شرعی و یادآور سالانه", BaiosStatus.PARTIAL, "تقویم و مناسبت و اوقات شرعی همدان در صفحه برنامه هست؛ قرمز شدن عدد روزهای تعطیل در اصلاح جداگانه برمی‌گردد؛ از اینجا و صفحه برنامه باز می‌شود", "jalali_calendar"),
+        BaiosItem("smart-reminder", "یادآور هوشمند", BaiosStatus.BUILT, "روی گوشی با فهم کار و تاریخ شمسی و تکرار؛ از اینجا و صفحه برنامه باز می‌شود", "smart_reminder"),
+        BaiosItem("my-week", "هفته من", BaiosStatus.BUILT, "نمایشی و محلی روی گوشی؛ از اینجا باز می‌شود", "my_week"),
+        BaiosItem("onboarding", "آموزش شروع کار", BaiosStatus.BUILT, "محلی روی گوشی؛ از اینجا باز می‌شود", "onboarding")
     )),
     BaiosCategory("مالی، مغازه و باشگاه", listOf(
         BaiosItem("finance", "صندوق مالی، جدول طلب و بدهی، «پولم کجا رفت؟»", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با گزارش ماهانه و جدول طلب و بدهی؛ از اینجا باز می‌شود", "finance"),
@@ -38,7 +42,15 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با تفکیک گذشته/نزدیک/پیشِ‌رو و یادآوری لمسی؛ از اینجا باز می‌شود", "deadline"),
         BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.BUILT, "نمایشی و محلی در فضای کسب‌وکار، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "checklist_club"),
         BaiosItem("club", "باشگاه مشتریان", BaiosStatus.BUILT, "نمای مشتری در اتاق زندگی و مدیریت نمایشی عضو/امتیاز/پیشنهاد در اتاق کسب‌وکار؛ از اینجا باز می‌شود", "club"),
-        BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet")
+        BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet"),
+        BaiosItem("order-queue", "صف سفارش", BaiosStatus.BUILT, "نمایشی و محلی بدون سفارش واقعی؛ از اینجا باز می‌شود", "order_queue"),
+        BaiosItem("partner-shops", "مغازه‌های مکمل", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "partner_shops"),
+        BaiosItem("capacity-ticket", "بلیت ظرفیت زنده", BaiosStatus.BUILT, "نمایشی و محلی بدون خرید واقعی؛ از اینجا باز می‌شود", "capacity_ticket"),
+        BaiosItem("open-slots", "ظرفیت خالی امروز", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "open_slots"),
+        BaiosItem("shop-visibility", "«مغازه چه می‌بیند؟»", BaiosStatus.BUILT, "نمایشی و محلی؛ مغازه داده شخصی و DNA کاربر را نمی‌بیند؛ از اینجا باز می‌شود", "shop_visibility"),
+        BaiosItem("admin-business", "ثبت کسب‌وکار توسط ادمین", BaiosStatus.BUILT, "محلی روی همان گوشی با تأیید انتشار و سه نمونه تستی؛ داخل «جست‌وجوی کسب‌وکار محلی» از اینجا باز می‌شود", "business_search"),
+        BaiosItem("shopping-goal", "هدف خرید", BaiosStatus.BUILT, "نمایشی و محلی روی گوشی؛ از اینجا باز می‌شود", "shopping_goal"),
+        BaiosItem("trust-receipts", "رسید اعتماد", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "trust_receipts")
     )),
     BaiosCategory("محله من", listOf(
         BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighborhood"),
@@ -55,7 +67,18 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("alerts", "امنیت و هشدار محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "alerts"),
         BaiosItem("pets", "حیوان خانگی محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "pets"),
         BaiosItem("repair", "تعمیرکار محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "repair"),
-        BaiosItem("neighborhood-next", "باغ و گل محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "flowers")
+        BaiosItem("neighborhood-next", "باغ و گل محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "flowers"),
+        BaiosItem("neighbor-baskets", "سبد همسایه‌ها", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighbor_baskets"),
+        BaiosItem("carpool", "همسفری محله", BaiosStatus.BUILT, "نمایشی و محلی بدون سفر واقعی؛ از اینجا باز می‌شود", "carpool"),
+        BaiosItem("classes", "کلاس و آموزش محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "classes"),
+        BaiosItem("discover-shop", "کشف مغازه تازه", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "discover_shop"),
+        BaiosItem("lost-found", "گمشده و پیداشده", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "lost_found"),
+        BaiosItem("neighbor-market", "بازارچه همسایه‌ها", BaiosStatus.BUILT, "نمایشی و محلی بدون خرید و پرداخت واقعی؛ از اینجا باز می‌شود", "neighbor_market"),
+        BaiosItem("neighbor-service", "خدمت همسایه", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighbor_service"),
+        BaiosItem("sports", "ورزش و بازی محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "sports"),
+        BaiosItem("neighborhood-calendar", "تقویم زنده محله", BaiosStatus.BUILT, "نمایشی و محلی روی گوشی؛ از اینجا باز می‌شود", "neighborhood_calendar"),
+        BaiosItem("needs", "اعلام نیاز", BaiosStatus.BUILT, "نمایشی و محلی روی گوشی، کنار خرید گروهی؛ از اینجا باز می‌شود", "needs"),
+        BaiosItem("neighborhood-map", "نقشه زنده محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighborhood_map")
     )),
     BaiosCategory("منظومه، ماژول‌ها و موضوع‌ها", listOf(
         BaiosItem("orbit", "دنیای زندگی من و منظومه ۱۰ حوزه", BaiosStatus.BUILT, "محلی روی گوشی با ۱۰ حوزه زندگی، آیکون‌های قبلی و لایه دوم هر حوزه؛ از اینجا باز می‌شود", "orbit"),
@@ -84,6 +107,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("simple-mode", "حالت ساده و کم‌حواس‌پرتی", BaiosStatus.BUILT, "صفحه‌ای خلوت با دکمه‌های بزرگ برای کارهای اصلی روز؛ انتخاب‌ها فقط روی گوشی ذخیره می‌شوند و هیچ قابلیتی حذف نمی‌شود؛ از خانه، اینجا و فرمان صوتی «بایوس حالت ساده» باز می‌شود", "simple_mode"),
         BaiosItem("feedback", "بازخورد و گزارش اشکال", BaiosStatus.BUILT, "ثبت محلی بازخورد یا اشکال روی گوشی با پیش‌نمایش متن پیش از هر اشتراک‌گذاری دستی؛ بدون ارسال خودکار؛ از تنظیمات، اینجا و فرمان صوتی «بایوس بازخورد» باز می‌شود", "feedback"),
         BaiosItem("about", "درباره برنامه و نسخه", BaiosStatus.BUILT, "نام برنامه، شماره نسخه فعلی، توضیح کوتاه فارسی و مرزهای نمایشی و محلی بخش‌ها؛ از تنظیمات، اینجا و فرمان صوتی «بایوس درباره برنامه» باز می‌شود", "about"),
+        BaiosItem("trust-ledger", "دفتر اعتماد و «این پیام چرا رسید؟»", BaiosStatus.BUILT, "دفتر اعتماد در ماژول‌ها و دلیل رسیدن پیام نمایشی و محلی؛ از اینجا باز می‌شود", "why_message"),
         BaiosItem("tinyasr", "تشخیص صدای فارسی TinyASR", BaiosStatus.PARTIAL, "پیش‌نیاز اختیاری: مدل رسمی حدود ۳۶ مگابایت جدا دانلود و روی گوشی نصب می‌شود؛ صدا روی گوشی می‌ماند و بدون آن روش فعلی گوشی کار می‌کند؛ از اینجا، تنظیمات و فرمان صوتی باز می‌شود", "tinyasr"),
     ))
 )

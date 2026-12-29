@@ -150,4 +150,22 @@ class BaiosCatalogTest {
         assertEquals(BaiosStatus.BUILT, nightly.status)
         assertEquals("nightly", nightly.action)
     }
+
+    @Test fun audit20261229ItemsAreKeptWithActions() {
+        val items = baiosCatalog().flatMap { it.items }.associateBy { it.id }
+        listOf(
+            "jalali-calendar", "smart-reminder", "my-week", "onboarding",
+            "order-queue", "partner-shops", "capacity-ticket", "open-slots",
+            "shop-visibility", "admin-business", "shopping-goal", "trust-receipts",
+            "neighbor-baskets", "carpool", "classes", "discover-shop", "lost-found",
+            "neighbor-market", "neighbor-service", "sports", "neighborhood-calendar",
+            "needs", "neighborhood-map", "trust-ledger"
+        ).forEach { id ->
+            val item = items[id]
+            assertTrue("missing: $id", item != null)
+            assertTrue("no action: $id", item!!.action != null)
+            assertTrue("unmapped action: $id", baiosActionClass(item.action!!) != null)
+        }
+        assertEquals(BaiosStatus.PARTIAL, items.getValue("jalali-calendar").status)
+    }
 }
