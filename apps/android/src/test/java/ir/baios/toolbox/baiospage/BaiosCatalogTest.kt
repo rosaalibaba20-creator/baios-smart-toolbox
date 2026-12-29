@@ -47,6 +47,10 @@ class BaiosCatalogTest {
         val inbox = items.first { it.id == "inbox" }
         assertEquals(BaiosStatus.BUILT, inbox.status)
         assertEquals("inbox", inbox.action)
+        val orbit = items.first { it.id == "orbit" }
+        assertTrue(orbit.title.contains("دنیای زندگی من"))
+        assertEquals(BaiosStatus.BUILT, orbit.status)
+        assertEquals("orbit", orbit.action)
         val subcategories = items.first { it.id == "subcategories" }
         assertEquals(BaiosStatus.BUILT, subcategories.status)
         assertEquals("orbit", subcategories.action)

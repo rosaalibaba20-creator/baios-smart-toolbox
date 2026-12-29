@@ -44,7 +44,7 @@ import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.reminders.RoomRemindersActivity
 import ir.baios.toolbox.rooms.AppRoom
-import ir.baios.toolbox.rooms.RoomStateStore
+import ir.baios.toolbox.rooms.LocalRoomStateStore
 import ir.baios.toolbox.today.PlanMyDayActivity
 
 /**
@@ -59,7 +59,7 @@ class NightlyReportActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
-        val roomState = RoomStateStore.load(this)
+        val roomState = LocalRoomStateStore.load(this)
         val initialRoom = AppRoom.fromId(intent.getStringExtra(EXTRA_ROOM_ID) ?: roomState.activeRoom.id)
             .let { if (it == AppRoom.BUSINESS && !roomState.businessActivated) AppRoom.LIFE else it }
         setContent {

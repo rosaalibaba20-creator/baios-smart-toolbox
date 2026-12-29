@@ -543,6 +543,9 @@ class VoiceCommandTest {
     @Test fun lifeOrbitOpensByVoice() {
         assertEquals("life_orbit_open", VoiceCommandParser.parse("بایوس منظومه").action)
         assertEquals("life_orbit_open", VoiceCommandParser.parse("دنیای زندگی من").action)
+        val myLifeCmd = VoiceCommandParser.parse("بایوس دنیای زندگی من")
+        assertEquals("life_orbit_open", myLifeCmd.action)
+        assertEquals(VoiceRisk.GREEN, myLifeCmd.risk)
         assertEquals("nightly_report_open", VoiceCommandParser.parse("گزارش شبانه").action)
         assertEquals("nightly_report_open", VoiceCommandParser.parse("بایوس گزارش شبانه").action)
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
