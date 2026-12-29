@@ -683,6 +683,7 @@ class VoiceCommandTest {
         assertEquals("profile_open", VoiceCommandParser.parse("ورود و ثبت‌نام").action)
         assertEquals("backup_open", VoiceCommandParser.parse("بایوس پشتیبان‌گیری").action)
         assertEquals("accessibility_open", VoiceCommandParser.parse("بایوس دسترسی‌پذیری").action)
+        assertEquals("favorites_open", VoiceCommandParser.parse("بایوس علاقه‌مندی‌ها").action)
         assertEquals("backup_open", VoiceCommandParser.parse("پشتیبان‌گیری").action)
         assertEquals("notifications_center_open", VoiceCommandParser.parse("مرکز اعلان‌ها").action)
         assertEquals("notifications_center_open", VoiceCommandParser.parse("اعلان‌های بایوس").action)
@@ -727,5 +728,18 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.GREEN, cmd.risk)
         assertEquals("onboarding_tour_open", VoiceCommandParser.parse("آموزش شروع کار").action)
         assertEquals("onboarding_tour_open", VoiceCommandParser.parse("تور برنامه").action)
+    @Test fun feedbackOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس بازخورد")
+        assertEquals("feedback_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("feedback_open", VoiceCommandParser.parse("گزارش اشکال").action)
+    }
+
+    @Test fun aboutAppOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس درباره برنامه")
+        assertEquals("about_app_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("about_app_open", VoiceCommandParser.parse("درباره برنامه").action)
+        assertEquals("about_app_open", VoiceCommandParser.parse("نسخه برنامه").action)
     }
 }
