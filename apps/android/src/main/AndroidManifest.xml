@@ -41,6 +41,7 @@
         <activity android:name=".shopmode.ShopModeActivity" android:exported="false"/>
         <activity android:name=".finance.FinanceBoxActivity" android:exported="false"/>
         <activity android:name=".deposit.DepositReceiptActivity" android:exported="false"/>
+        <activity android:name=".returning.ReturningCustomersActivity" android:exported="false"/>
         <activity android:name=".deadline.DeadlineGuardianActivity" android:exported="false"/>
         <activity android:name=".clubbridge.ClubChecklistActivity" android:exported="false"/>
         <activity android:name=".local.NeighborhoodActivity" android:exported="false"/>
@@ -48,6 +49,7 @@
         <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
         <activity android:name=".today.PlanMyDayActivity" android:exported="false"/>
         <activity android:name=".morning.MorningReportActivity" android:exported="false"/>
+        <activity android:name=".nightly.NightlyReportActivity" android:exported="false"/>
         <activity android:name=".reviews.ShopReviewsActivity" android:exported="false"/>
         <activity android:name=".trust.TrustReceiptsActivity" android:exported="false"/>
         <activity android:name=".trust.NeighborhoodMapActivity" android:exported="false"/>

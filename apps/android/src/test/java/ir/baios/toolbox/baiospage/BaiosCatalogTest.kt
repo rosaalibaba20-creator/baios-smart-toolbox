@@ -81,5 +81,13 @@ class BaiosCatalogTest {
         assertEquals("کیف پول و عضویت", wallet.title)
         assertEquals(BaiosStatus.BUILT, wallet.status)
         assertEquals("wallet", wallet.action)
+        val returning = items.first { it.id == "returning" }
+        assertEquals("پیگیری مشتری برگشتی", returning.title)
+        assertEquals(BaiosStatus.BUILT, returning.status)
+        assertEquals("returning", returning.action)
+        val nightly = items.first { it.id == "nightly" }
+        assertEquals("گزارش شبانه", nightly.title)
+        assertEquals(BaiosStatus.BUILT, nightly.status)
+        assertEquals("nightly", nightly.action)
     }
 }

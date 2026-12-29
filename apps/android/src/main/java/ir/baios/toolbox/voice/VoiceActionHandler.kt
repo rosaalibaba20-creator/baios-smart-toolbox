@@ -548,6 +548,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.morning.MorningReportActivity::class.java))
                 status = "صفحه گزارش صبحگاهی و مدیر روز (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "nightly_report_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.nightly.NightlyReportActivity::class.java))
+                status = "صفحه گزارش شبانه (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "life_inbox_open" -> {
                 startActivity(Intent(this, ir.baios.toolbox.inbox.LifeInboxActivity::class.java))
                 status = "صفحه صندوق ورودی زندگی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
@@ -574,6 +579,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
             "club_checklist_open" -> {
                 startActivity(Intent(this, ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java))
                 status = "صفحه چک‌لیست نمونه و پل باشگاه (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "returning_customers_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.returning.ReturningCustomersActivity::class.java))
+                status = "صفحه پیگیری مشتری برگشتی (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
             "life_domain_open" -> {
                 startActivity(
