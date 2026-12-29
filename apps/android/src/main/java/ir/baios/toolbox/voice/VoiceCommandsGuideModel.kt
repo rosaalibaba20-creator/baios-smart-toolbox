@@ -7,7 +7,12 @@ data class VoiceGuideEntry(
     val titleFa: String,
     val samplePhraseFa: String,
     val boundaryFa: String,
-    val categoryFa: String
+    val categoryFa: String,
+    // Exact phrase run when the entry is tapped in the assistant
+    // «؟» list or in the nearby-commands list. Defaults to the
+    // shown sample; grouped samples override it with one phrase
+    // the parser really executes.
+    val executablePhraseFa: String = samplePhraseFa
 )
 
 /** Complete honest catalog of GREEN, YELLOW, and RED voice commands. */
@@ -42,7 +47,8 @@ object VoiceCommandsGuideCatalog {
             "g-shortcuts", VoiceRisk.GREEN, "میانبرهای گوشی",
             "گالری، تنظیمات، ماشین حساب، مخاطبین",
             "فقط برنامه پیش‌فرض گوشی را باز می‌کند؛ هیچ داده‌ای خوانده یا ارسال نمی‌شود.",
-            "ابزارهای سریع گوشی"
+            "ابزارهای سریع گوشی",
+            executablePhraseFa = "گالری"
         ),
         VoiceGuideEntry(
             "g-note", VoiceRisk.GREEN, "یادداشت «یادت باشه» و هدف",
@@ -129,6 +135,67 @@ object VoiceCommandsGuideCatalog {
             "نمایشی و محلی"
         ),
 
+        VoiceGuideEntry(
+            "g-today", VoiceRisk.GREEN, "امروزم را بچین",
+            "بایوس امروزم را بچین",
+            "حداکثر سه کارت واقعی روی گوشی؛ بدون کارت نمایشی.",
+            "حافظه و برنامه‌ریزی"
+        ),
+        VoiceGuideEntry(
+            "g-business-search", VoiceRisk.GREEN, "جست‌وجوی کسب‌وکار محلی همدان",
+            "بایوس جست‌وجوی کسب‌وکار",
+            "کسب‌وکارهای نمایشی همدان بر اساس محله، پیشنهاد و تخفیف؛ بدون ارسال واقعی.",
+            "کسب‌وکار (محلی)"
+        ),
+        VoiceGuideEntry(
+            "g-storefront", VoiceRisk.GREEN, "ویترین‌ساز هوشمند",
+            "بایوس ویترین‌ساز",
+            "عکس و گفتار فروشنده به پیش‌نویس محصول تبدیل می‌شود؛ انتشار فقط با تأیید فروشنده.",
+            "کسب‌وکار (محلی)"
+        ),
+        VoiceGuideEntry(
+            "g-tinyasr", VoiceRisk.GREEN, "تشخیص صدای فارسی TinyASR",
+            "بایوس تشخیص صدای فارسی",
+            "مدل فارسی روی خود گوشی کار می‌کند؛ صدا به سرور ارسال نمی‌شود.",
+            "تنظیمات و حریم خصوصی"
+        ),
+        VoiceGuideEntry(
+            "g-favorites", VoiceRisk.GREEN, "علاقه‌مندی‌ها و دسترسی سریع",
+            "بایوس علاقه‌مندی‌ها",
+            "بخش‌های سنجاق‌شده فقط روی گوشی می‌مانند.",
+            "عمومی و راهنما"
+        ),
+        VoiceGuideEntry(
+            "g-global-search", VoiceRisk.GREEN, "جستجوی سراسری برنامه",
+            "بایوس جستجوی سراسری",
+            "در بخش‌های همین برنامه و اتاق فعال جست‌وجو می‌کند.",
+            "عمومی و راهنما"
+        ),
+        VoiceGuideEntry(
+            "g-backup", VoiceRisk.GREEN, "پشتیبان‌گیری و بازیابی",
+            "بایوس پشتیبان‌گیری",
+            "پشتیبان محلی روی گوشی؛ بدون ارسال خودکار به سرور.",
+            "تنظیمات و حریم خصوصی"
+        ),
+        VoiceGuideEntry(
+            "g-club", VoiceRisk.GREEN, "باشگاه مشتریان",
+            "بایوس باشگاه مشتریان",
+            "نمایشی و محلی؛ بدون پیام یا پرداخت واقعی.",
+            "کسب‌وکار (محلی)"
+        ),
+        VoiceGuideEntry(
+            "g-music", VoiceRisk.GREEN, "پخش و قطع موسیقی",
+            "موسیقی را پخش کن",
+            "پخش را به برنامه موسیقی گوشی می‌سپارد.",
+            "ابزارهای سریع گوشی"
+        ),
+        VoiceGuideEntry(
+            "g-vibrate", VoiceRisk.GREEN, "ویبره گوشی",
+            "ویبره کن",
+            "فقط ویبره کوتاه گوشی را اجرا می‌کند.",
+            "ابزارهای سریع گوشی"
+        ),
+
         // YELLOW: preview and touch confirmation only; never auto-executed.
         VoiceGuideEntry(
             "y-call", VoiceRisk.YELLOW, "تماس تلفنی",
@@ -138,13 +205,13 @@ object VoiceCommandsGuideCatalog {
         ),
         VoiceGuideEntry(
             "y-sms", VoiceRisk.YELLOW, "ارسال پیام",
-            "به علی پیام بفرست",
+            "به علی پیام بفرست بگو سلام",
             "فقط پیش‌نمایش و تأیید لمسی؛ هیچ پیامی به‌صورت خودکار ارسال نمی‌شود.",
             "پیش‌نمایش و تأیید لمسی"
         ),
         VoiceGuideEntry(
             "y-order", VoiceRisk.YELLOW, "سفارش (پیش‌نویس محلی)",
-            "سفارش غذا",
+            "سفارش صوتی غذا",
             "فقط پیش‌نویس محلی و تأیید لمسی؛ هیچ سفارش واقعی یا پرداختی انجام نمی‌شود.",
             "پیش‌نمایش و تأیید لمسی"
         ),
@@ -231,6 +298,52 @@ object VoiceCommandsGuideOps {
             val queryOk = tokens.all { it in haystack }
             riskOk && queryOk
         }
+    }
+
+    /** Commands the «؟» list may run by touch: green runs on the
+     *  phone, yellow only opens its preview for touch confirmation.
+     *  Red commands are never listed as executable. */
+    fun executable(entries: List<VoiceGuideEntry> = VoiceCommandsGuideCatalog.entries): List<VoiceGuideEntry> =
+        entries.filter { it.risk != VoiceRisk.RED }
+
+    /**
+     * Nearby commands for a phrase the parser did not understand
+     * (rosa, 2026-12-29): rank executable entries by shared words
+     * and shared letter pairs with the heard phrase, so a near miss
+     * like «چراغ را روشن کن» still surfaces «چراغ‌قوه». When nothing
+     * is close, fall back to the most useful everyday commands
+     * instead of leaving the user with an empty list.
+     */
+    fun nearby(
+        heardRaw: String,
+        entries: List<VoiceGuideEntry> = VoiceCommandsGuideCatalog.entries,
+        limit: Int = 5
+    ): List<VoiceGuideEntry> {
+        val heard = normalize(heardRaw)
+            .removePrefix("بایوس ").removePrefix("دستیار ").removePrefix("امید ")
+        val heardWords = heard.split(' ').filter { it.length >= 2 }.toSet()
+        fun bigrams(text: String): Set<String> =
+            text.replace(" ", "").windowed(2).toSet()
+        val heardBigrams = bigrams(heard)
+        val scored = executable(entries).map { entry ->
+            val hay = normalize(
+                "${entry.titleFa} ${entry.samplePhraseFa} ${entry.executablePhraseFa} ${entry.categoryFa}"
+            )
+            val words = hay.split(' ').filter { it.length >= 2 }.toSet()
+            val sharedWords = heardWords.intersect(words).size
+            val sharedBigrams = heardBigrams.intersect(bigrams(hay)).size
+            val substringBonus = when {
+                heard.isNotBlank() && heard in hay -> 6
+                words.any { it.length >= 3 && it in heard } -> 3
+                else -> 0
+            }
+            entry to (sharedWords * 4 + sharedBigrams + substringBonus)
+        }.filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
+        if (scored.isNotEmpty()) return scored.take(limit)
+        val fallbackIds = listOf("g-time", "g-torch", "g-reminder", "g-business-search", "g-guide")
+        return fallbackIds.mapNotNull { id -> entries.firstOrNull { it.id == id } }.take(limit)
     }
 
     fun counts(entries: List<VoiceGuideEntry>): Triple<Int, Int, Int> = Triple(
