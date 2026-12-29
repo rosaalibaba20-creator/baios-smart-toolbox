@@ -700,4 +700,15 @@ class VoiceCommandTest {
         assertEquals(VoiceRisk.GREEN, cmd.risk)
         assertEquals("returning_customers_open", VoiceCommandParser.parse("مشتری برگشتی").action)
     }
+    @Test fun globalSearchOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس جستجو")
+        assertEquals("global_search_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("global_search_open", VoiceCommandParser.parse("جستجوی سراسری").action)
+        assertEquals("global_search_open", VoiceCommandParser.parse("جستجوی برنامه").action)
+        // Existing web search phrasing remains unchanged.
+        val web = VoiceCommandParser.parse("جستجو کن آب و هوای همدان")
+        assertEquals("web_search", web.action)
+        assertEquals(VoiceRisk.YELLOW, web.risk)
+    }
 }

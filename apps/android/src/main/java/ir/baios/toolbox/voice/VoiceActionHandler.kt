@@ -544,6 +544,20 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java))
                 status = "صفحه پشتیبان‌گیری و بازیابی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "global_search_open" -> {
+                endSession(speak = false)
+                val roomState = LocalRoomStateStore.load(this)
+                val activeRoom = if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
+                    AppRoom.BUSINESS
+                } else {
+                    AppRoom.LIFE
+                }
+                startActivity(
+                    Intent(this, ir.baios.toolbox.search.GlobalSearchActivity::class.java)
+                        .putExtra(ir.baios.toolbox.search.GlobalSearchActivity.EXTRA_ROOM_ID, activeRoom.id)
+                )
+                status = "صفحه جستجوی سراسری برنامه (محلی، اتاق «${activeRoom.titleFa}») باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "second_memory_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
