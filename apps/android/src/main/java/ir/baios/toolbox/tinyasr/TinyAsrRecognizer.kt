@@ -47,7 +47,6 @@ class TinyAsrRecognizer(
     private var audioThread: Thread? = null
     @Volatile private var stopAudio = false
 
-    @SuppressLint("SetJavaScriptEnabled")
     fun start() {
         if (!store.isReady()) {
             onError("مدل TinyASR آماده نیست")
@@ -74,6 +73,7 @@ class TinyAsrRecognizer(
         loading = false
     }
 
+    @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     private fun ensureWebView() {
         if (webView != null) return
         webView = WebView(appContext).apply {
