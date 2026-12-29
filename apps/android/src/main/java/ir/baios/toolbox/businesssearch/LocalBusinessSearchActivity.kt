@@ -109,6 +109,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var feedback by remember { mutableStateOf<String?>(null) }
     var adminEntries by remember { mutableStateOf(AdminBusinessStore.load(context)) }
     var showAdmin by remember { mutableStateOf(false) }
+    var navigationBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
     val allBusinesses = HamedanDemoData.businesses +
         adminEntries.filter { it.approved }.map { AdminBusinessOps.toLocalBusiness(it) }
 
@@ -145,6 +146,22 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         }
     }
 
+    navigationBusiness?.let { biz ->
+        NavigationChoiceDialog(
+            business = biz,
+            onDismiss = { navigationBusiness = null },
+            onChoose = { app ->
+                val opened = BusinessNavigationOps.open(context, app, biz)
+                navigationBusiness = null
+                feedback = if (opened) {
+                    "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا ${biz.neighborhoodNameFa} (مقصد نمایشی مرکز محله)."
+                } else {
+                    "برنامه ${app.titleFa} و نسخه وب آن روی این گوشی باز نشد."
+                }
+            }
+        )
+    }
+
     selectedBusiness?.let { biz ->
         BusinessDetailView(
             business = biz,
@@ -158,7 +175,8 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             },
             onToggleReminder = {
                 reminderIds = LocalBusinessSearchStore.toggleReminder(context, biz.id)
-            }
+            },
+            onNavigate = { navigationBusiness = biz }
         )
         return
     }
@@ -505,7 +523,8 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 BusinessCard(
                     ranked = ranked,
                     isFavorite = ranked.business.id in favoriteIds,
-                    onClick = { selectedBusiness = ranked.business }
+                    onClick = { selectedBusiness = ranked.business },
+                    onNavigate = { navigationBusiness = ranked.business }
                 )
             }
         }
@@ -604,7 +623,8 @@ private fun HamedanDemoMap(
 private fun BusinessCard(
     ranked: RankedBusiness,
     isFavorite: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onNavigate: () -> Unit
 ) {
     val b = ranked.business
     Column(
@@ -675,7 +695,55 @@ private fun BusinessCard(
         if (isFavorite) {
             Text("★ در علاقه‌مندی‌های روی گوشی", fontSize = 11.sp, color = Nava.PrimaryContainer)
         }
+
+        OutlinedButton(onClick = onNavigate, modifier = Modifier.fillMaxWidth()) {
+            Text("مسیریابی با بلد یا نشان", fontSize = 12.sp, color = Nava.Primary)
+        }
     }
+}
+
+@Composable
+private fun NavigationChoiceDialog(
+    business: LocalBusiness,
+    onDismiss: () -> Unit,
+    onChoose: (NavigationApp) -> Unit
+) {
+    val destination = BusinessNavigationOps.destinationFor(business)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Nava.SurfaceLow,
+        titleContentColor = Nava.Primary,
+        textContentColor = Nava.OnSurface,
+        title = { Text("مسیریابی تا ${business.nameFa}", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "برنامه مسیریابی را انتخاب کنید. مسیر از موقعیت فعلی شما در همان برنامه ساخته می‌شود؛ بایوس موقعیت شما را نمی‌خواند، ذخیره نمی‌کند و ارسال نمی‌کند."
+                )
+                Text(
+                    "مقصد فعلی نمایشی است: مرکز تقریبی ${destination.labelFa}. پس از ثبت نشانی واقعی کسب‌وکار، مقصد دقیق همان نشانی می‌شود.",
+                    fontSize = 12.sp,
+                    color = Nava.OnSurfaceVariant
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onChoose(NavigationApp.BALAD) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Nava.PrimaryContainer),
+                        modifier = Modifier.weight(1f)
+                    ) { Text("بلد", fontWeight = FontWeight.Bold) }
+                    Button(
+                        onClick = { onChoose(NavigationApp.NESHAN) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Nava.PrimaryContainer),
+                        modifier = Modifier.weight(1f)
+                    ) { Text("نشان", fontWeight = FontWeight.Bold) }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("انصراف", color = Nava.OnSurfaceVariant) }
+        }
+    )
 }
 
 @Composable
@@ -687,7 +755,8 @@ private fun BusinessDetailView(
     isReminder: Boolean,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onToggleReminder: () -> Unit
+    onToggleReminder: () -> Unit,
+    onNavigate: () -> Unit
 ) {
     var confirmFav by remember { mutableStateOf(false) }
     var confirmRem by remember { mutableStateOf(false) }
@@ -777,6 +846,9 @@ private fun BusinessDetailView(
                         color = Nava.PrimaryContainer
                     )
                 }
+            }
+            OutlinedButton(onClick = onNavigate, modifier = Modifier.fillMaxWidth()) {
+                Text("مسیریابی با بلد یا نشان", fontSize = 12.sp, color = Nava.Primary)
             }
             if (feedback != null) {
                 Text(feedback.orEmpty(), fontSize = 12.sp, color = Nava.PrimaryContainer, fontWeight = FontWeight.Bold)
