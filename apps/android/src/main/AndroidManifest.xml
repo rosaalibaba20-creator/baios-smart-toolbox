@@ -70,6 +70,7 @@
         <activity android:name=".sports.NeighborhoodSportsActivity" android:exported="false"/>
         <activity android:name=".kitchen.NeighborhoodKitchenActivity" android:exported="false"/>
         <activity android:name=".care.NeighborhoodCareActivity" android:exported="false"/>
+        <activity android:name=".repair.NeighborhoodRepairActivity" android:exported="false"/>
         <activity android:name=".dailyshopping.NeighborhoodDailyShoppingActivity" android:exported="false"/>
         <activity android:name=".gatherings.NeighborhoodGatheringsActivity" android:exported="false"/>
         <activity android:name=".alerts.NeighborhoodAlertsActivity" android:exported="false"/>
