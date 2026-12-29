@@ -163,7 +163,10 @@ internal fun VoiceActivity.VoiceScreen() {
                             )
                         }
                     }
-                    NavaIconButton("🕘", "راهنما") { runCommand("راهنما") }
+                    NavaIconButton("🕘", "راهنما") {
+                        endSession(speak = false)
+                        startActivity(Intent(this@VoiceScreen, VoiceCommandsGuideActivity::class.java))
+                    }
                     NavaIconButton("⚙️", "انتخاب بخش‌ها") {
                         endSession(speak = false)
                         startActivity(Intent(this@VoiceScreen, ModulesActivity::class.java))

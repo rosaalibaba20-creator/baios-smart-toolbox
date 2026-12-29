@@ -625,6 +625,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, SmartHomeDemoActivity::class.java))
                 status = "صفحه نمایشی و محلی «خانه هوشمند» باز شد؛ هیچ وسیله واقعی کنترل نمی‌شود."
             }
+            "voice_guide_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, VoiceCommandsGuideActivity::class.java))
+                status = "صفحه راهنما و فهرست فرمان‌های صوتی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "voice_soon_feature" -> {
                 say("«${cmd.body}» به‌زودی: چون دسترسی امن و تأییدشده برای این بخش فعال نیست، هیچ داده یا نتیجه ساختگی نمایش داده نمی‌شود.")
             }

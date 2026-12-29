@@ -82,6 +82,7 @@
         <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
         <activity android:name=".secondmemory.SecondMemoryActivity" android:exported="false"/>
         <activity android:name=".voice.SmartHomeDemoActivity" android:exported="false"/>
+        <activity android:name=".voice.VoiceCommandsGuideActivity" android:exported="false"/>
         <activity android:name=".club.CustomerClubActivity" android:exported="false"/>
         <activity android:name=".tree.TreeOfLifeActivity" android:exported="false"/>
         <activity android:name=".garden.RelationshipGardenActivity" android:exported="false"/>
