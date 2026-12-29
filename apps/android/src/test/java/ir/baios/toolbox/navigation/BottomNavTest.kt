@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BottomNavTest {
-    @Test fun bottomNavOrderIsHomeAssistantProgramToolboxBaios() {
+    @Test fun bottomNavOrderIsHomeAssistantProgramToolboxBaiosFuture() {
         assertEquals(
-            listOf("خانه", "دستیار", "برنامه", "جعبه ابزار", "بایوس"),
+            listOf("خانه", "دستیار", "برنامه", "جعبه ابزار", "بایوس", "قابلیت‌های آتی"),
             bottomNavLabelsFa()
         )
     }
