@@ -539,6 +539,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.notifications.NotificationCenterActivity::class.java))
                 status = "صفحه اعلان‌ها (فقط یادآوری‌های واقعی روی گوشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "backup_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java))
+                status = "صفحه پشتیبان‌گیری و بازیابی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "second_memory_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))

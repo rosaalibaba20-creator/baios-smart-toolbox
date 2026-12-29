@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import ir.baios.toolbox.alerts.NeighborhoodAlertsActivity
+import ir.baios.toolbox.backup.LocalBackupActivity
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
 import ir.baios.toolbox.flowers.NeighborhoodFlowersActivity
@@ -121,6 +122,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "settings" -> AppSettingsActivity::class.java
                             "profile" -> LocalProfileActivity::class.java
                             "notifications" -> NotificationCenterActivity::class.java
+                            "backup" -> LocalBackupActivity::class.java
                             else -> null
                         }
                         if (cls != null) {

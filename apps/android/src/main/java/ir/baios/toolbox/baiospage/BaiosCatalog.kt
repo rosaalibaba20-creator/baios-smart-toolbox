@@ -74,6 +74,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
     BaiosCategory("حساب و تنظیمات", listOf(
         BaiosItem("settings", "تنظیمات و حالت شب", BaiosStatus.BUILT, "محلی روی گوشی با حالت شب ماندگار و تنظیمات جداگانه شخصی و کسب‌وکار؛ از اینجا باز می‌شود", "settings"),
         BaiosItem("profile", "پروفایل، ورود و ثبت‌نام", BaiosStatus.PARTIAL, "پروفایل محلی و نمایشی روی گوشی موجود است؛ ورود و ثبت‌نام واقعی به‌زودی و بدون ارسال به سرور", "profile"),
-        BaiosItem("notifications", "اعلان‌ها", BaiosStatus.BUILT, "فقط از یادآوری‌های واقعی روی گوشی با روشن/خاموش جداگانه و تفکیک شخصی و کسب‌وکار؛ از اینجا باز می‌شود", "notifications")
+        BaiosItem("notifications", "اعلان‌ها", BaiosStatus.BUILT, "فقط از یادآوری‌های واقعی روی گوشی با روشن/خاموش جداگانه و تفکیک شخصی و کسب‌وکار؛ از اینجا باز می‌شود", "notifications"),
+        BaiosItem("backup", "پشتیبان‌گیری و بازیابی", BaiosStatus.BUILT, "محلی روی گوشی با تفکیک شخصی و کسب‌وکار، پیش‌نمایش و تأیید لمسی بدون ارسال به سرور؛ از اینجا و تنظیمات باز می‌شود", "backup")
     ))
 )
