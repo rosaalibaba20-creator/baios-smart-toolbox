@@ -68,6 +68,7 @@ import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.settings.AppSettingsActivity
 import ir.baios.toolbox.shopmode.ShopModeActivity
+import ir.baios.toolbox.simplemode.SimpleModeActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
 import ir.baios.toolbox.topics.TopicsMessagesActivity
@@ -127,6 +128,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "notifications" -> NotificationCenterActivity::class.java
                             "backup" -> LocalBackupActivity::class.java
                             "accessibility" -> AccessibilityActivity::class.java
+                            "simple_mode" -> SimpleModeActivity::class.java
                             else -> null
                         }
                         if (cls != null) {

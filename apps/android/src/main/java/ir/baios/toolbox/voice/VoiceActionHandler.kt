@@ -544,6 +544,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java))
                 status = "صفحه دسترسی‌پذیری (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "simple_mode_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.simplemode.SimpleModeActivity::class.java))
+                status = "صفحه حالت ساده و کم‌حواس‌پرتی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "backup_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java))

@@ -93,6 +93,10 @@ class BaiosCatalogTest {
         assertEquals("پشتیبان‌گیری و بازیابی", backup.title)
         assertEquals(BaiosStatus.BUILT, backup.status)
         assertEquals("backup", backup.action)
+        val simpleMode = items.first { it.id == "simple-mode" }
+        assertEquals("حالت ساده و کم‌حواس‌پرتی", simpleMode.title)
+        assertEquals(BaiosStatus.BUILT, simpleMode.status)
+        assertEquals("simple_mode", simpleMode.action)
         val flowers = items.first { it.id == "neighborhood-next" }
         assertEquals("باغ و گل محله", flowers.title)
         assertEquals(BaiosStatus.BUILT, flowers.status)
