@@ -78,6 +78,7 @@ class AppSettingsActivity : ComponentActivity() {
                                 .putExtra(NotificationCenterActivity.EXTRA_ROOM_ID, room.id)
                         )
                     },
+                    onOpenAccessibility = { startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java)) },
                     onOpenBackup = { room ->
                         startActivity(
                             Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java)
@@ -101,6 +102,7 @@ private fun AppSettingsScreen(
     onBack: () -> Unit,
     onOpenProfile: (AppRoom) -> Unit,
     onOpenNotifications: (AppRoom) -> Unit,
+    onOpenAccessibility: () -> Unit,
     onOpenBackup: (AppRoom) -> Unit
 ) {
     val context = LocalContext.current
@@ -255,6 +257,11 @@ private fun AppSettingsScreen(
                     title = "اعلان‌ها",
                     subtitle = "روشن و خاموش‌کردن جداگانه اعلان یادآوری‌های واقعی روی گوشی",
                     onClick = { onOpenNotifications(activeRoom) }
+                )
+                ShortcutItem(
+                    title = "دسترسی‌پذیری",
+                    subtitle = "متن بزرگ‌تر، کنتراست بیشتر و دکمه لمسی بزرگ‌تر روی گوشی",
+                    onClick = onOpenAccessibility
                 )
                 ShortcutItem(
                     title = "پشتیبان‌گیری و بازیابی (محلی)",
