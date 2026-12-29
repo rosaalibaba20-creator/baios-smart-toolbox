@@ -237,7 +237,7 @@ private fun NeighborhoodScreen(
                 shape = RoundedCornerShape(22.dp),
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
-                Text("جست‌وجوی کسب‌وکار محلی (همدان — نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+                Text("جست‌وجوی کسب‌وکار محلی (همدان — بوعلی و مهدیه تأییدنشده)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(

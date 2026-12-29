@@ -108,10 +108,15 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var filter by remember { mutableStateOf(BusinessSearchFilter()) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var adminEntries by remember { mutableStateOf(AdminBusinessStore.load(context)) }
+    var osmApprovedIds by remember { mutableStateOf(OsmReviewStore.approvedIds(context)) }
+    var osmHiddenIds by remember { mutableStateOf(OsmReviewStore.hiddenIds(context)) }
     var showAdmin by remember { mutableStateOf(false) }
     var navigationBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
     val allBusinesses = HamedanDemoData.businesses +
-        adminEntries.filter { it.approved }.map { AdminBusinessOps.toLocalBusiness(it) }
+        adminEntries.filter { it.approved }.map { AdminBusinessOps.toLocalBusiness(it) } +
+        OsmHamedanBusinesses.seeds
+            .filter { it.id !in osmHiddenIds }
+            .map { OsmHamedanBusinesses.toLocalBusiness(it, it.id in osmApprovedIds) }
 
     val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val refX = customMapPoint?.first ?: selectedNeighborhood.x
@@ -154,7 +159,11 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 val opened = BusinessNavigationOps.open(context, app, biz)
                 navigationBusiness = null
                 feedback = if (opened) {
-                    "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا ${biz.neighborhoodNameFa} (مقصد نمایشی مرکز محله)."
+                    if (biz.latitude != null) {
+                        "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا نشانی ثبت‌شده در OpenStreetMap."
+                    } else {
+                        "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا ${biz.neighborhoodNameFa} (مقصد نمایشی مرکز محله)."
+                    }
                 } else {
                     "برنامه ${app.titleFa} و نسخه وب آن روی این گوشی باز نشد."
                 }
@@ -181,7 +190,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         return
     }
 
-    val results = remember(refX, refY, query, filter, currentHour, adminEntries) {
+    val results = remember(refX, refY, query, filter, currentHour, adminEntries, osmApprovedIds, osmHiddenIds) {
         LocalBusinessSearchOps.searchAndRank(
             businesses = allBusinesses,
             refX = refX,
@@ -209,7 +218,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                     color = Nava.OnSurface
                 )
                 Text(
-                    "شهر پایلوت همدان — همه نمونه‌ها ساختگی و نمایشی هستند.",
+                    "شهر پایلوت همدان — نمونه‌های نمایشی + کسب‌وکارهای بوعلی و مهدیه از OpenStreetMap (تأییدنشده).",
                     fontSize = 12.sp,
                     color = Nava.OnSurfaceVariant
                 )
@@ -222,13 +231,15 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                "نمایشی و محلی (بدون داده واقعی)",
+                "داده محلی و منبع OpenStreetMap",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = Nava.Primary
             )
             Text(
-                "هیچ نام، نشانی، شماره یا قیمت واقعی وجود ندارد. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود. جست‌وجو و علاقه‌مندی فقط روی گوشی ذخیره می‌شوند.",
+                "کسب‌وکارهای خیابان بوعلی و مهدیه از OpenStreetMap وارد شده‌اند و تا بررسی ادمین «تأییدنشده» هستند. " +
+                    "${OsmHamedanBusinesses.SOURCE_LABEL_FA}. شماره تلفن، قیمت، پیشنهاد و امتیاز وارد نشده است. " +
+                    "نمونه‌های دیگر نمایشی‌اند. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود.",
                 fontSize = 12.sp,
                 color = Nava.OnSurfaceVariant
             )
@@ -239,7 +250,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                if (showAdmin) "بستن ثبت کسب‌وکار ادمین" else "ثبت کسب‌وکار توسط ادمین (تستی و محلی)",
+                if (showAdmin) "بستن پنل ادمین" else "پنل ادمین: ثبت کسب‌وکار و بررسی OpenStreetMap",
                 color = Nava.Primary
             )
         }
@@ -258,6 +269,17 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 onSetApproved = { id, approved ->
                     adminEntries = AdminBusinessStore.setApproved(context, id, approved)
                     feedback = if (approved) "تأیید شد و در جست‌وجو آمد." else "از جست‌وجو پنهان شد."
+                },
+                osmApprovedIds = osmApprovedIds,
+                osmHiddenIds = osmHiddenIds,
+                onOsmSetApproved = { id, approved ->
+                    osmApprovedIds = OsmReviewStore.setApproved(context, id, approved)
+                    osmHiddenIds = OsmReviewStore.hiddenIds(context)
+                    feedback = if (approved) "کسب‌وکار OpenStreetMap تأیید شد." else "تأیید آن برداشته شد و دوباره تأییدنشده است."
+                },
+                onOsmSetHidden = { id, hidden ->
+                    osmHiddenIds = OsmReviewStore.setHidden(context, id, hidden)
+                    feedback = if (hidden) "از جست‌وجو پنهان شد." else "دوباره در جست‌وجو دیده می‌شود."
                 }
             )
         }
@@ -514,7 +536,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             }
         } else {
             Text(
-                "نتایج نمایشی (${LocalBusinessSearchOps.toPersianDigits(results.size.toString())} کسب‌وکار)",
+                "نتایج (${LocalBusinessSearchOps.toPersianDigits(results.size.toString())} کسب‌وکار)",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Nava.Primary
@@ -657,7 +679,7 @@ private fun BusinessCard(
                 )
             }
             Text(
-                BUSINESS_SEARCH_DEMO_LABEL,
+                b.verificationLabelFa ?: BUSINESS_SEARCH_DEMO_LABEL,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Nava.PrimaryContainer
@@ -669,12 +691,26 @@ private fun BusinessCard(
             fontSize = 12.sp,
             color = Nava.OnSurfaceVariant
         )
+        if (b.addressLabelFa != null) {
+            Text(
+                "نشانی منبع: ${b.addressLabelFa}",
+                fontSize = 12.sp,
+                color = Nava.OnSurfaceVariant
+            )
+        }
         Text(
-            "امتیاز: ${LocalBusinessSearchOps.formatRatingFa(b.rating)} (${LocalBusinessSearchOps.toPersianDigits(b.reviewCount.toString())} نظر نمایشی) • ساعت کاری: ${b.hoursLabelFa}" +
-                if (ranked.isOpenNow) " • باز" else " • بسته",
+            if (b.reviewCount > 0) {
+                "امتیاز: ${LocalBusinessSearchOps.formatRatingFa(b.rating)} (${LocalBusinessSearchOps.toPersianDigits(b.reviewCount.toString())} نظر نمایشی) • ساعت کاری: ${b.hoursLabelFa}" +
+                    if (ranked.isOpenNow) " • باز" else " • بسته"
+            } else {
+                "بدون امتیاز ثبت‌شده • ساعت کاری: ${b.hoursLabelFa}"
+            },
             fontSize = 12.sp,
             color = Nava.OnSurface
         )
+        b.sourceLabelFa?.let { source ->
+            Text(source, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
+        }
 
         if (b.offers.isNotEmpty()) {
             val topOffer = b.offers.first()
@@ -721,7 +757,11 @@ private fun NavigationChoiceDialog(
                     "برنامه مسیریابی را انتخاب کنید. مسیر از موقعیت فعلی شما در همان برنامه ساخته می‌شود؛ بایوس موقعیت شما را نمی‌خواند، ذخیره نمی‌کند و ارسال نمی‌کند."
                 )
                 Text(
-                    "مقصد فعلی نمایشی است: مرکز تقریبی ${destination.labelFa}. پس از ثبت نشانی واقعی کسب‌وکار، مقصد دقیق همان نشانی می‌شود.",
+                    if (destination.isApproximateDemo) {
+                        "مقصد فعلی نمایشی است: مرکز تقریبی ${destination.labelFa}. پس از ثبت نشانی واقعی کسب‌وکار، مقصد دقیق همان نشانی می‌شود."
+                    } else {
+                        "مقصد، مختصات ثبت‌شده همین کسب‌وکار در OpenStreetMap است: ${destination.labelFa}. اطلاعات تا بررسی ادمین تأییدنشده است."
+                    },
                     fontSize = 12.sp,
                     color = Nava.OnSurfaceVariant
                 )
@@ -817,11 +857,26 @@ private fun BusinessDetailView(
                 if (business.isVip) {
                     Text("VIP • تبلیغاتی", fontSize = 11.sp, color = Nava.Primary, modifier = Modifier.padding(end = 6.dp))
                 }
-                Text("نمایشی", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Nava.PrimaryContainer)
+                Text(
+                    business.verificationLabelFa ?: "نمایشی",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Nava.PrimaryContainer
+                )
             }
             Text(business.descriptionFa, fontSize = 13.sp, color = Nava.OnSurface)
+            business.addressLabelFa?.let { address ->
+                Text("نشانی منبع: $address", fontSize = 12.sp, color = Nava.OnSurface)
+            }
+            business.sourceLabelFa?.let { source ->
+                Text(source, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
+            }
             Text(
-                "ساعت کاری: ${business.hoursLabelFa} (${if (isOpenNow) "الان باز" else "الان بسته"})",
+                if (business.openHour < 0) {
+                    "ساعت کاری: ${business.hoursLabelFa}"
+                } else {
+                    "ساعت کاری: ${business.hoursLabelFa} (${if (isOpenNow) "الان باز" else "الان بسته"})"
+                },
                 fontSize = 12.sp,
                 color = Nava.OnSurfaceVariant
             )
@@ -862,7 +917,15 @@ private fun BusinessDetailView(
         ) {
             Text("پیشنهادها و کد تخفیف یک‌بارمصرف (نمایشی)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
             if (business.offers.isEmpty()) {
-                Text("در حال حاضر پیشنهاد نمایشی‌ای برای این کسب‌وکار ثبت نشده است.", fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+                Text(
+                    if (business.sourceLabelFa != null) {
+                        "برای این کسب‌وکار واردشده پیشنهاد یا تخفیفی ثبت نشده است."
+                    } else {
+                        "در حال حاضر پیشنهاد نمایشی‌ای برای این کسب‌وکار ثبت نشده است."
+                    },
+                    fontSize = 12.sp,
+                    color = Nava.OnSurfaceVariant
+                )
             } else {
                 business.offers.forEach { offer ->
                     Column(
@@ -983,11 +1046,18 @@ private fun BusinessDetailView(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "امتیاز و نظرها (${LocalBusinessSearchOps.formatRatingFa(business.rating)} — نمایشی)",
+                if (business.reviewCount > 0) {
+                    "امتیاز و نظرها (${LocalBusinessSearchOps.formatRatingFa(business.rating)} — نمایشی)"
+                } else {
+                    "امتیاز و نظرها"
+                },
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Nava.Primary
             )
+            if (business.reviews.isEmpty()) {
+                Text("امتیاز یا نظری برای این کسب‌وکار ثبت نشده است.", fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+            }
             business.reviews.forEach { rev ->
                 Column(
                     Modifier
@@ -1091,7 +1161,11 @@ private fun DemoQrBox(seed: String) {
 private fun AdminRegistrationPanel(
     entries: List<AdminBusinessEntry>,
     onAdd: (AdminBusinessEntry) -> Unit,
-    onSetApproved: (String, Boolean) -> Unit
+    onSetApproved: (String, Boolean) -> Unit,
+    osmApprovedIds: Set<String>,
+    osmHiddenIds: Set<String>,
+    onOsmSetApproved: (String, Boolean) -> Unit,
+    onOsmSetHidden: (String, Boolean) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var offer by remember { mutableStateOf("") }
@@ -1102,6 +1176,7 @@ private fun AdminRegistrationPanel(
     var isVip by remember { mutableStateOf(false) }
     var approved by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var osmReviewQuery by remember { mutableStateOf("") }
 
     @Composable
     fun fieldColors() = OutlinedTextFieldDefaults.colors(
@@ -1268,6 +1343,73 @@ private fun AdminRegistrationPanel(
                         if (entry.approved) "پنهان کن" else "تأیید کن",
                         color = Nava.Primary
                     )
+                }
+            }
+        }
+
+        val boualiCount = OsmHamedanBusinesses.seeds.count { it.neighborhoodId == "bouali" }
+        val mahdiehCount = OsmHamedanBusinesses.seeds.count { it.neighborhoodId == "mahdieh" }
+        val unverifiedCount = OsmHamedanBusinesses.seeds.count {
+            it.id !in osmApprovedIds && it.id !in osmHiddenIds
+        }
+        Text(
+            "بررسی کسب‌وکارهای OpenStreetMap",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Nava.Primary
+        )
+        Text(
+            "بوعلی: ${LocalBusinessSearchOps.toPersianDigits(boualiCount.toString())} مورد • " +
+                "مهدیه: ${LocalBusinessSearchOps.toPersianDigits(mahdiehCount.toString())} مورد • " +
+                "تأییدنشده: ${LocalBusinessSearchOps.toPersianDigits(unverifiedCount.toString())} مورد. " +
+                "${OsmHamedanBusinesses.SOURCE_LABEL_FA}، ${OsmHamedanBusinesses.EXTRACTED_FA}. " +
+                "تأیید یا پنهان‌کردن فقط روی همین گوشی ذخیره می‌شود.",
+            fontSize = 11.sp,
+            color = Nava.OnSurfaceVariant
+        )
+        OutlinedTextField(
+            value = osmReviewQuery,
+            onValueChange = { osmReviewQuery = it },
+            label = { Text("جست‌وجو در فهرست بررسی ادمین") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        val reviewMatches = OsmHamedanBusinesses.seeds.filter { seed ->
+            val q = LocalBusinessSearchOps.normalize(osmReviewQuery)
+            q.isBlank() || q in LocalBusinessSearchOps.normalize(
+                "${seed.nameFa} ${seed.streetFa} ${seed.category.titleFa}"
+            )
+        }
+        Text(
+            "نمایش ${LocalBusinessSearchOps.toPersianDigits(reviewMatches.take(40).size.toString())} مورد از " +
+                LocalBusinessSearchOps.toPersianDigits(reviewMatches.size.toString()) +
+                " مورد؛ برای بقیه نام کسب‌وکار را جست‌وجو کنید.",
+            fontSize = 11.sp,
+            color = Nava.OnSurfaceVariant
+        )
+        reviewMatches.take(40).forEach { seed ->
+            val approved = seed.id in osmApprovedIds
+            val hidden = seed.id in osmHiddenIds
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(seed.nameFa, fontSize = 13.sp, color = Nava.OnSurface)
+                Text(
+                    "${seed.category.titleFa} — ${seed.streetFa} — " +
+                        when {
+                            hidden -> "پنهان از جست‌وجو"
+                            approved -> "تأییدشده توسط ادمین"
+                            else -> "تأییدنشده"
+                        },
+                    fontSize = 11.sp,
+                    color = Nava.OnSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { onOsmSetApproved(seed.id, !approved) }) {
+                        Text(if (approved) "برداشتن تأیید" else "تأیید کن", color = Nava.Primary)
+                    }
+                    TextButton(onClick = { onOsmSetHidden(seed.id, !hidden) }) {
+                        Text(if (hidden) "نمایش بده" else "پنهان کن", color = Nava.Primary)
+                    }
                 }
             }
         }

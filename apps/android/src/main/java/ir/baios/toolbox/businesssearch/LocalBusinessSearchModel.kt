@@ -69,7 +69,12 @@ data class LocalBusiness(
     val offers: List<DemoOffer>,
     val reviews: List<DemoReview>,
     val digitalCatalog: List<DemoDigitalItem>,
-    val isDemo: Boolean = true
+    val isDemo: Boolean = true,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val sourceLabelFa: String? = null,
+    val verificationLabelFa: String? = null,
+    val addressLabelFa: String? = null
 ) {
     val hasDiscount: Boolean get() = offers.any { it.discountPercent > 0 }
 }
@@ -351,6 +356,7 @@ object LocalBusinessSearchOps {
         hypot((x1 - x2).toDouble(), (y1 - y2).toDouble()) * 7.5
 
     fun isOpenAt(business: LocalBusiness, hour: Int): Boolean {
+        if (business.openHour < 0 || business.closeHour < 0) return false
         val h = hour.coerceIn(0, 23)
         if (business.openHour == 0 && business.closeHour >= 24) return true
         return if (business.closeHour > business.openHour) {
@@ -425,7 +431,11 @@ object LocalBusinessSearchOps {
      */
     fun scoreOf(business: LocalBusiness, distanceKm: Double): Double {
         val proximityPts = max(0.0, 5.0 - distanceKm) * 8.0
-        val ratingPts = business.rating.coerceIn(0.0, 5.0) * 10.0
+        val ratingPts = if (business.reviewCount > 0) {
+            business.rating.coerceIn(0.0, 5.0) * 10.0
+        } else {
+            25.0
+        }
         val offerPts = if (business.hasDiscount) 8.0 else 0.0
         val vipPts = if (business.isVip) {
             if (business.rating >= 3.8 && distanceKm <= 4.0) 6.0 else 1.0
@@ -438,13 +448,15 @@ object LocalBusinessSearchOps {
         if (distanceKm <= 1.2) parts += "نزدیک به موقعیت انتخابی"
         else if (distanceKm >= 3.5) parts += "فاصله نسبتاً زیاد"
 
-        if (business.rating >= 4.4) parts += "امتیاز بالا"
+        if (business.reviewCount == 0) parts += "بدون امتیاز ثبت‌شده"
+        else if (business.rating >= 4.4) parts += "امتیاز بالا"
         else if (business.rating < 3.6) parts += "امتیاز پایین‌تر"
+        business.verificationLabelFa?.let { parts += it }
 
         if (business.hasDiscount) parts += "دارای تخفیف فعال"
         if (isOpenNow) parts += "الان باز است"
 
-        val base = if (parts.isEmpty()) "نتیجه نمایشی متعادل در همدان" else parts.joinToString("، ")
+        val base = if (parts.isEmpty()) "نتیجه متعادل در همدان" else parts.joinToString("، ")
         return if (business.isVip) {
             if (business.rating < 3.8 || distanceKm > 4.0) {
                 "$base؛ برچسب VIP فاصله زیاد یا امتیاز پایین را پنهان نمی‌کند."
@@ -482,7 +494,7 @@ object LocalBusinessSearchOps {
 
             if (queryTokens.isNotEmpty() && effectiveCategory == null) {
                 val haystack = normalize(
-                    "${b.nameFa} ${b.category.titleFa} ${b.neighborhoodNameFa} ${b.descriptionFa} " +
+                    "${b.nameFa} ${b.category.titleFa} ${b.neighborhoodNameFa} ${b.descriptionFa} ${b.addressLabelFa.orEmpty()} " +
                         b.category.keywords.joinToString(" ") + " " +
                         b.digitalCatalog.joinToString(" ") { it.keywords.joinToString(" ") + " " + it.itemNameFa }
                 )
