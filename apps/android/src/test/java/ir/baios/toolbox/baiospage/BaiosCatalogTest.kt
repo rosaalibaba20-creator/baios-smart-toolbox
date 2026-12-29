@@ -101,6 +101,14 @@ class BaiosCatalogTest {
         assertEquals("حالت ساده و کم‌حواس‌پرتی", simpleMode.title)
         assertEquals(BaiosStatus.BUILT, simpleMode.status)
         assertEquals("simple_mode", simpleMode.action)
+        val feedback = items.first { it.id == "feedback" }
+        assertEquals("بازخورد و گزارش اشکال", feedback.title)
+        assertEquals(BaiosStatus.BUILT, feedback.status)
+        assertEquals("feedback", feedback.action)
+        val about = items.first { it.id == "about" }
+        assertEquals("درباره برنامه و نسخه", about.title)
+        assertEquals(BaiosStatus.BUILT, about.status)
+        assertEquals("about", about.action)
         val flowers = items.first { it.id == "neighborhood-next" }
         assertEquals("باغ و گل محله", flowers.title)
         assertEquals(BaiosStatus.BUILT, flowers.status)
@@ -129,6 +137,10 @@ class BaiosCatalogTest {
         assertEquals("امتیاز و نظر مغازه", reviews.title)
         assertEquals(BaiosStatus.BUILT, reviews.status)
         assertEquals("reviews", reviews.action)
+        val favorites = items.first { it.id == "favorites" }
+        assertEquals("علاقه‌مندی‌ها و دسترسی سریع", favorites.title)
+        assertEquals(BaiosStatus.BUILT, favorites.status)
+        assertEquals("favorites", favorites.action)
         val nightly = items.first { it.id == "nightly" }
         assertEquals("گزارش شبانه", nightly.title)
         assertEquals(BaiosStatus.BUILT, nightly.status)

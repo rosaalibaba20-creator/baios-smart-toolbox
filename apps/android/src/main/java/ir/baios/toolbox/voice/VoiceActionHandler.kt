@@ -539,6 +539,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.notifications.NotificationCenterActivity::class.java))
                 status = "صفحه اعلان‌ها (فقط یادآوری‌های واقعی روی گوشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "favorites_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.favorites.FavoritesActivity::class.java))
+                status = "صفحه علاقه‌مندی‌ها و دسترسی سریع (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "accessibility_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java))
@@ -553,6 +558,15 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java))
                 status = "صفحه آموزش شروع کار (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            "feedback_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.feedback.FeedbackActivity::class.java))
+                status = "صفحه بازخورد و گزارش اشکال (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "about_app_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.about.AboutAppActivity::class.java))
+                status = "صفحه درباره برنامه و نسخه (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
             "backup_open" -> {
                 endSession(speak = false)

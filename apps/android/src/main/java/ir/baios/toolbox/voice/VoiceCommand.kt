@@ -300,11 +300,19 @@ object VoiceCommandParser {
         if ("دسترسی پذیری" in t || "دسترسی‌پذیری" in t || "متن بزرگ" in t || "کنتراست" in t) {
             return VoiceCommand("accessibility_open", VoiceRisk.GREEN, t)
         }
+        if ("علاقه مندی" in t || "علاقه‌مندی" in t || "دسترسی سریع" in t || "سنجاق" in t) {
+            return VoiceCommand("favorites_open", VoiceRisk.GREEN, t)
+        }
         if ("حالت ساده" in t || "کم حواس پرتی" in t || "کم‌حواس‌پرتی" in t || "نمای ساده" in t) {
             return VoiceCommand("simple_mode_open", VoiceRisk.GREEN, t)
         }
         if ("آموزش شروع کار" in t || "شروع کار" in t || "راهنمای شروع" in t || "تور برنامه" in t) {
             return VoiceCommand("onboarding_tour_open", VoiceRisk.GREEN, t)
+        if ("بازخورد" in t || "گزارش اشکال" in t || "ثبت اشکال" in t) {
+            return VoiceCommand("feedback_open", VoiceRisk.GREEN, t)
+        }
+        if ("درباره برنامه" in t || "درباره اپ" in t || "نسخه برنامه" in t || "شماره نسخه" in t) {
+            return VoiceCommand("about_app_open", VoiceRisk.GREEN, t)
         }
         if ("پشتیبان گیری" in t || "پشتیبان‌گیری" in t || "بازیابی پشتیبان" in t || "بکاپ" in t) {
             return VoiceCommand("backup_open", VoiceRisk.GREEN, t)
