@@ -65,6 +65,7 @@ import ir.baios.toolbox.profile.LocalProfileActivity
 import ir.baios.toolbox.returning.ReturningCustomersActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.search.GlobalSearchActivity
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.settings.AppSettingsActivity
 import ir.baios.toolbox.shopmode.ShopModeActivity
@@ -74,6 +75,49 @@ import ir.baios.toolbox.topics.TopicsMessagesActivity
 import ir.baios.toolbox.voice.SmartHomeDemoActivity
 import ir.baios.toolbox.voice.VoiceCommandsGuideActivity
 import ir.baios.toolbox.voice.VoiceActivity
+
+internal fun baiosActionClass(action: String): Class<*>? = when (action) {
+    "tree" -> TreeOfLifeActivity::class.java
+    "garden" -> RelationshipGardenActivity::class.java
+    "second_memory" -> SecondMemoryActivity::class.java
+    "plan_day" -> PlanMyDayActivity::class.java
+    "morning" -> MorningReportActivity::class.java
+    "nightly" -> NightlyReportActivity::class.java
+    "inbox" -> LifeInboxActivity::class.java
+    "orbit" -> LifeOrbitActivity::class.java
+    "topics" -> TopicsMessagesActivity::class.java
+    "finance" -> FinanceBoxActivity::class.java
+    "shop_mode" -> ShopModeActivity::class.java
+    "deposit" -> DepositReceiptActivity::class.java
+    "returning" -> ReturningCustomersActivity::class.java
+    "deadline" -> DeadlineGuardianActivity::class.java
+    "checklist_club" -> ClubChecklistActivity::class.java
+    "club" -> CustomerClubActivity::class.java
+    "wallet" -> WalletActivity::class.java
+    "neighborhood" -> NeighborhoodActivity::class.java
+    "groupbuy" -> GroupBuyActivity::class.java
+    "reviews" -> ShopReviewsActivity::class.java
+    "cafe" -> CafeMenuActivity::class.java
+    "kitchen" -> NeighborhoodKitchenActivity::class.java
+    "care" -> NeighborhoodCareActivity::class.java
+    "repair" -> NeighborhoodRepairActivity::class.java
+    "flowers" -> NeighborhoodFlowersActivity::class.java
+    "daily_shopping" -> NeighborhoodDailyShoppingActivity::class.java
+    "gatherings" -> NeighborhoodGatheringsActivity::class.java
+    "alerts" -> NeighborhoodAlertsActivity::class.java
+    "pets" -> NeighborhoodPetsActivity::class.java
+    "modules" -> ModulesActivity::class.java
+    "smart_home_demo" -> SmartHomeDemoActivity::class.java
+    "voice_guide" -> VoiceCommandsGuideActivity::class.java
+    "voice" -> VoiceActivity::class.java
+    "settings" -> AppSettingsActivity::class.java
+    "profile" -> LocalProfileActivity::class.java
+    "notifications" -> NotificationCenterActivity::class.java
+    "backup" -> LocalBackupActivity::class.java
+    "global_search" -> GlobalSearchActivity::class.java
+    "accessibility" -> AccessibilityActivity::class.java
+    else -> null
+}
 
 /** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
 class BaiosPageActivity : ComponentActivity() {
@@ -88,47 +132,7 @@ class BaiosPageActivity : ComponentActivity() {
                 BaiosPageScreen(
                     onBack = { finish() },
                     onAction = { action ->
-                        val cls = when (action) {
-                            "tree" -> TreeOfLifeActivity::class.java
-                            "garden" -> RelationshipGardenActivity::class.java
-                            "second_memory" -> SecondMemoryActivity::class.java
-                            "plan_day" -> PlanMyDayActivity::class.java
-                            "morning" -> MorningReportActivity::class.java
-                            "nightly" -> NightlyReportActivity::class.java
-                            "inbox" -> LifeInboxActivity::class.java
-                            "orbit" -> LifeOrbitActivity::class.java
-                            "topics" -> TopicsMessagesActivity::class.java
-                            "finance" -> FinanceBoxActivity::class.java
-                            "shop_mode" -> ShopModeActivity::class.java
-                            "deposit" -> DepositReceiptActivity::class.java
-                            "returning" -> ReturningCustomersActivity::class.java
-                            "deadline" -> DeadlineGuardianActivity::class.java
-                            "checklist_club" -> ClubChecklistActivity::class.java
-                            "club" -> CustomerClubActivity::class.java
-                            "wallet" -> WalletActivity::class.java
-                            "neighborhood" -> NeighborhoodActivity::class.java
-                            "groupbuy" -> GroupBuyActivity::class.java
-                            "reviews" -> ShopReviewsActivity::class.java
-                            "cafe" -> CafeMenuActivity::class.java
-                            "kitchen" -> NeighborhoodKitchenActivity::class.java
-                            "care" -> NeighborhoodCareActivity::class.java
-                            "repair" -> NeighborhoodRepairActivity::class.java
-                            "flowers" -> NeighborhoodFlowersActivity::class.java
-                            "daily_shopping" -> NeighborhoodDailyShoppingActivity::class.java
-                            "gatherings" -> NeighborhoodGatheringsActivity::class.java
-                            "alerts" -> NeighborhoodAlertsActivity::class.java
-                            "pets" -> NeighborhoodPetsActivity::class.java
-                            "modules" -> ModulesActivity::class.java
-                            "smart_home_demo" -> SmartHomeDemoActivity::class.java
-                            "voice_guide" -> VoiceCommandsGuideActivity::class.java
-                            "voice" -> VoiceActivity::class.java
-                            "settings" -> AppSettingsActivity::class.java
-                            "profile" -> LocalProfileActivity::class.java
-                            "notifications" -> NotificationCenterActivity::class.java
-                            "backup" -> LocalBackupActivity::class.java
-                            "accessibility" -> AccessibilityActivity::class.java
-                            else -> null
-                        }
+                        val cls = baiosActionClass(action)
                         if (cls != null) {
                             val intent = Intent(this, cls)
                             if (action == "second_memory") {

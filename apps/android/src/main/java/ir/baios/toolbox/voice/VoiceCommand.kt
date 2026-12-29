@@ -229,6 +229,11 @@ object VoiceCommandParser {
                 target = after(t, "مخاطب").substringBefore(" شماره").trim(),
                 body = after(t, "شماره"))
         }
+        if (t == "جستجو" || t == "جستجوی سراسری" || t == "جستجوی برنامه" ||
+            t == "جستجو در برنامه" || t == "جستجوی محلی"
+        ) {
+            return VoiceCommand("global_search_open", VoiceRisk.GREEN, t)
+        }
         if ("جستجو" in t || "گوگل" in t || "سرچ" in t) {
             val q = after(t, "جستجو کن", "گوگل کن", "سرچ کن", "جستجو", "گوگل", "سرچ")
                 .removeSuffix("را").trim()

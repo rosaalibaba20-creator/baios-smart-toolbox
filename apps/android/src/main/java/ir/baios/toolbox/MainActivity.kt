@@ -109,6 +109,7 @@ import ir.baios.toolbox.rooms.ROOM_LIFE_HEADER_TITLE
 import ir.baios.toolbox.rooms.RoomDataStore
 import ir.baios.toolbox.rooms.RoomEntry
 import ir.baios.toolbox.rooms.RoomState
+import ir.baios.toolbox.search.GlobalSearchActivity
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
@@ -183,8 +184,31 @@ private val homeBanners = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_TOOLS = "extra_open_tools"
+        const val EXTRA_INITIAL_TOOL_ID = "extra_initial_tool_id"
+    }
+
+    private val externalOpenTools = mutableStateOf(false)
+    private val externalInitialToolId = mutableStateOf<String?>(null)
+
+    private fun consumeToolIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_TOOLS, false) == true) {
+            externalInitialToolId.value = intent.getStringExtra(EXTRA_INITIAL_TOOL_ID)
+            externalOpenTools.value = true
+            intent.removeExtra(EXTRA_OPEN_TOOLS)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeToolIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        consumeToolIntent(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -199,6 +223,14 @@ class MainActivity : ComponentActivity() {
             var showBusinessNotice by remember { mutableStateOf(false) }
             var dontShowNoticeAgain by remember { mutableStateOf(false) }
             var showTools by rememberSaveable { mutableStateOf(false) }
+            var initialToolId by rememberSaveable { mutableStateOf<String?>(null) }
+            LaunchedEffect(externalOpenTools.value, externalInitialToolId.value) {
+                if (externalOpenTools.value) {
+                    initialToolId = externalInitialToolId.value
+                    showTools = true
+                    externalOpenTools.value = false
+                }
+            }
             var showBaiosPanel by rememberSaveable { mutableStateOf(false) }
             var auroraMenuOpen by rememberSaveable { mutableStateOf(false) }
             val auroraNight by AuroraAppearance.observeNight()
@@ -228,7 +260,7 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.fillMaxSize().then(if (auroraMenuOpen) Modifier.blur(18.dp) else Modifier)) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (showTools) {
-                            ToolboxRoute()
+                            ToolboxRoute(initialToolId = initialToolId)
                         } else {
                             HomeScreen(
                                 roomState = roomState,
@@ -646,6 +678,12 @@ private fun HomeScreen(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionChip("☕ منوی سه‌بعدی کافه", Modifier.weight(1f)) { open(CafeMenuActivity::class.java) }
+                    SectionChip("🔍 جستجوی سراسری", Modifier.weight(1f)) {
+                        homeContext.startActivity(
+                            Intent(homeContext, GlobalSearchActivity::class.java)
+                                .putExtra(GlobalSearchActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+                        )
+                    }
                 }
             }
 

@@ -95,6 +95,7 @@
         <activity android:name=".notifications.NotificationCenterActivity" android:exported="false"/>
         <activity android:name=".backup.LocalBackupActivity" android:exported="false"/>
         <activity android:name=".accessibility.AccessibilityActivity" android:exported="false"/>
+        <activity android:name=".search.GlobalSearchActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
