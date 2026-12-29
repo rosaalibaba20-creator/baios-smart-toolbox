@@ -100,6 +100,15 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenCafe = {
                         startActivity(Intent(this, ir.baios.toolbox.cafe.CafeMenuActivity::class.java))
+                    },
+                    onOpenGroupBuy = {
+                        startActivity(Intent(this, ir.baios.toolbox.deals.GroupBuyActivity::class.java))
+                    },
+                    onOpenNeeds = {
+                        startActivity(Intent(this, ir.baios.toolbox.deals.NeedsActivity::class.java))
+                    },
+                    onOpenReviews = {
+                        startActivity(Intent(this, ir.baios.toolbox.reviews.ShopReviewsActivity::class.java))
                     }
                 )
             }
@@ -120,7 +129,10 @@ private fun NeighborhoodScreen(
     onOpenDailyShopping: () -> Unit,
     onOpenAlerts: () -> Unit,
     onOpenPets: () -> Unit,
-    onOpenCafe: () -> Unit
+    onOpenCafe: () -> Unit,
+    onOpenGroupBuy: () -> Unit,
+    onOpenNeeds: () -> Unit,
+    onOpenReviews: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -285,6 +297,33 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("حیوان خانگی محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenGroupBuy,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("خرید گروهی و اعلام نیاز (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenNeeds,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("اعلام نیاز محلی (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenReviews,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("امتیاز و نظر مغازه (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(
