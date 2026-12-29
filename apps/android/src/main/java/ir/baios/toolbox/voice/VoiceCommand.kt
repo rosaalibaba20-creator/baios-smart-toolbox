@@ -262,7 +262,10 @@ object VoiceCommandParser {
         if ("مغازه تازه" in t || "کشف مغازه" in t) {
             return VoiceCommand("discover_new_shop_open", VoiceRisk.GREEN, t)
         }
-        if ("منظومه" in t || "دنیای زندگی" in t || "گزارش شبانه" in t) {
+        if ("گزارش شبانه" in t) {
+            return VoiceCommand("nightly_report_open", VoiceRisk.GREEN, t)
+        }
+        if ("منظومه" in t || "دنیای زندگی" in t) {
             return VoiceCommand("life_orbit_open", VoiceRisk.GREEN, t)
         }
         if ("اوقات شرعی" in t || "اذان" in t) {
@@ -329,6 +332,9 @@ object VoiceCommandParser {
         }
         if ("باشگاه مشتریان" in t || "باشگاه مشتری" in t) {
             return VoiceCommand("customer_club_open", VoiceRisk.GREEN, t)
+        }
+        if ("پیگیری مشتری برگشتی" in t || "مشتری برگشتی" in t) {
+            return VoiceCommand("returning_customers_open", VoiceRisk.GREEN, t)
         }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)

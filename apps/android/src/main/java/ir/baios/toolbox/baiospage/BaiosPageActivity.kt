@@ -53,12 +53,14 @@ import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.morning.MorningReportActivity
+import ir.baios.toolbox.nightly.NightlyReportActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.notifications.NotificationCenterActivity
 import ir.baios.toolbox.pets.NeighborhoodPetsActivity
 import ir.baios.toolbox.profile.LocalProfileActivity
+import ir.baios.toolbox.returning.ReturningCustomersActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
@@ -89,12 +91,14 @@ class BaiosPageActivity : ComponentActivity() {
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
                             "morning" -> MorningReportActivity::class.java
+                            "nightly" -> NightlyReportActivity::class.java
                             "inbox" -> LifeInboxActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
                             "topics" -> TopicsMessagesActivity::class.java
                             "finance" -> FinanceBoxActivity::class.java
                             "shop_mode" -> ShopModeActivity::class.java
                             "deposit" -> DepositReceiptActivity::class.java
+                            "returning" -> ReturningCustomersActivity::class.java
                             "deadline" -> DeadlineGuardianActivity::class.java
                             "checklist_club" -> ClubChecklistActivity::class.java
                             "club" -> CustomerClubActivity::class.java

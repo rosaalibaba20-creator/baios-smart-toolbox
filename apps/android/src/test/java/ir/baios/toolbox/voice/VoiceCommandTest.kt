@@ -543,7 +543,8 @@ class VoiceCommandTest {
     @Test fun lifeOrbitOpensByVoice() {
         assertEquals("life_orbit_open", VoiceCommandParser.parse("بایوس منظومه").action)
         assertEquals("life_orbit_open", VoiceCommandParser.parse("دنیای زندگی من").action)
-        assertEquals("life_orbit_open", VoiceCommandParser.parse("گزارش شبانه").action)
+        assertEquals("nightly_report_open", VoiceCommandParser.parse("گزارش شبانه").action)
+        assertEquals("nightly_report_open", VoiceCommandParser.parse("بایوس گزارش شبانه").action)
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }
@@ -659,5 +660,11 @@ class VoiceCommandTest {
         val moduleNotif = VoiceCommandParser.parse("اعلان‌ها")
         assertEquals("module_depth_open", moduleNotif.action)
         assertEquals("notifications", moduleNotif.target)
+    }
+    @Test fun returningCustomersOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس پیگیری مشتری برگشتی")
+        assertEquals("returning_customers_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("returning_customers_open", VoiceCommandParser.parse("مشتری برگشتی").action)
     }
 }

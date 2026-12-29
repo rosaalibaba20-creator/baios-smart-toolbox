@@ -840,6 +840,9 @@ private fun BusinessRoomContent(
                 BusinessQuickTile(
                     "✅", "چک‌لیست نمونه و پل باشگاه", alert = false, modifier = Modifier.weight(1f)
                 ) { open(ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java) }
+                BusinessQuickTile(
+                    "🔁", "پیگیری مشتری برگشتی", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ir.baios.toolbox.returning.ReturningCustomersActivity::class.java) }
             }
         }
 
