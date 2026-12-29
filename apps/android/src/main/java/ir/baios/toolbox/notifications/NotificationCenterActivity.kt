@@ -55,7 +55,7 @@ import ir.baios.toolbox.reminders.ReminderAlarmScheduler
 import ir.baios.toolbox.reminders.RoomReminderStore
 import ir.baios.toolbox.reminders.RoomRemindersActivity
 import ir.baios.toolbox.rooms.AppRoom
-import ir.baios.toolbox.rooms.RoomStateStore
+import ir.baios.toolbox.rooms.LocalRoomStateStore
 
 /**
  * Local notification center built strictly from real on-phone reminders.
@@ -69,7 +69,7 @@ class NotificationCenterActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
-        val roomState = RoomStateStore.load(this)
+        val roomState = LocalRoomStateStore.load(this)
         val initialRoom = AppRoom.fromId(intent.getStringExtra(EXTRA_ROOM_ID) ?: roomState.activeRoom.id)
             .let { if (it == AppRoom.BUSINESS && !roomState.businessActivated) AppRoom.LIFE else it }
         setContent {

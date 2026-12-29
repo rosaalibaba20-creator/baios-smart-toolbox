@@ -57,7 +57,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("neighborhood-next", "باغ و گل محله", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "flowers")
     )),
     BaiosCategory("منظومه، ماژول‌ها و موضوع‌ها", listOf(
-        BaiosItem("orbit", "دنیای زندگی من و منظومه ۱۰ حوزه", BaiosStatus.BUILT, "از اینجا باز می‌شود", "orbit"),
+        BaiosItem("orbit", "دنیای زندگی من و منظومه ۱۰ حوزه", BaiosStatus.BUILT, "محلی روی گوشی با ۱۰ حوزه زندگی، آیکون‌های قبلی و لایه دوم هر حوزه؛ از اینجا باز می‌شود", "orbit"),
         BaiosItem("subcategories", "صفحه‌های زیرگروه ۱۰ حوزه با ۱۰۰ آیکون", BaiosStatus.BUILT, "۱۰ حوزه و ۱۰۰ زیرگروه با آیکون‌های اصلی، وضعیت، مسیر واقعی، فیلتر و فرمان صوتی؛ از منظومه و کاشی‌ها باز می‌شود", "orbit"),
         BaiosItem("modules", "ماژول‌ها و انتخاب بخش‌ها", BaiosStatus.BUILT, "از اینجا باز می‌شود", "modules"),
         BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.BUILT, "محلی و نمایشی با انتخاب موضوع روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "topics"),

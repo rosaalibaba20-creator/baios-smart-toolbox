@@ -19,8 +19,8 @@ class NeighborhoodRepairTest {
         }
         val ids = samples.map { it.id }
         assertEquals("Sample IDs must be unique", ids.size, ids.toSet().size)
-        assertTrue("At least one plumbing sample", samples.any { it.kind == REPAIR_KIND_CHILD })
-        assertTrue("At least one electric sample", samples.any { it.kind == REPAIR_KIND_ELDER })
+        assertTrue("At least one plumbing sample", samples.any { it.kind == REPAIR_KIND_PLUMBING })
+        assertTrue("At least one electric sample", samples.any { it.kind == REPAIR_KIND_ELECTRIC })
     }
 
     @Test
@@ -28,13 +28,13 @@ class NeighborhoodRepairTest {
         val all = NeighborhoodRepairDemoCatalog.samples
         assertEquals(all.size, NeighborhoodRepairOps.filterSamples(all).size)
 
-        val child = NeighborhoodRepairOps.filterSamples(all, selectedKind = REPAIR_KIND_CHILD)
+        val child = NeighborhoodRepairOps.filterSamples(all, selectedKind = REPAIR_KIND_PLUMBING)
         assertTrue(child.isNotEmpty())
-        assertTrue(child.all { it.kind == REPAIR_KIND_CHILD })
+        assertTrue(child.all { it.kind == REPAIR_KIND_PLUMBING })
 
-        val elder = NeighborhoodRepairOps.filterSamples(all, selectedKind = REPAIR_KIND_ELDER)
+        val elder = NeighborhoodRepairOps.filterSamples(all, selectedKind = REPAIR_KIND_ELECTRIC)
         assertTrue(elder.isNotEmpty())
-        assertTrue(elder.all { it.kind == REPAIR_KIND_ELDER })
+        assertTrue(elder.all { it.kind == REPAIR_KIND_ELECTRIC })
 
         val favs = NeighborhoodRepairOps.filterSamples(
             samples = all,

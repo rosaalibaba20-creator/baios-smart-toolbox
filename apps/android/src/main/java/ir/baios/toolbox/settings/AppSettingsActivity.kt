@@ -46,7 +46,7 @@ import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.notifications.NotificationCenterActivity
 import ir.baios.toolbox.profile.LocalProfileActivity
 import ir.baios.toolbox.rooms.AppRoom
-import ir.baios.toolbox.rooms.RoomStateStore
+import ir.baios.toolbox.rooms.LocalRoomStateStore
 import ir.baios.toolbox.ui.AuroraAppearance
 
 /** Local settings & persistent night mode screen. No server, SMS, call, or payment. */
@@ -57,7 +57,7 @@ class AppSettingsActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
-        val roomState = RoomStateStore.load(this)
+        val roomState = LocalRoomStateStore.load(this)
         val initialRoom = AppRoom.fromId(intent.getStringExtra(EXTRA_ROOM_ID) ?: roomState.activeRoom.id)
             .let { if (it == AppRoom.BUSINESS && !roomState.businessActivated) AppRoom.LIFE else it }
         setContent {
