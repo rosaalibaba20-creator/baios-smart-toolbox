@@ -27,7 +27,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("second-memory", "حافظه دوم انسان", BaiosStatus.BUILT, "از اینجا باز می‌شود", "second_memory"),
         BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.BUILT, "حلقه واقعی روی گوشی با پاسخ لمسی و گزارش پنج از هفت؛ از اینجا باز می‌شود", "plan_day"),
         BaiosItem("morning", "گزارش صبحگاهی و مدیر روز", BaiosStatus.BUILT, "فقط از داده‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا با حداکثر سه اولویت؛ از اینجا باز می‌شود", "morning"),
-        BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.BUILT, "فقط از داده واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "inbox"),
+        BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.BUILT, "شکارچی تعهدات: استخراج از متن انتخابی و ثبت با تأیید؛ داده‌ها روی گوشی و اتاق‌ها جدا", "inbox"),
         BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "فقط از کارها، یادآوری‌ها و پاسخ‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "nightly"),
         BaiosItem("jalali-calendar", "تقویم شمسی، روزهای تعطیل، اوقات شرعی و یادآور سالانه", BaiosStatus.PARTIAL, "تقویم و مناسبت و اوقات شرعی همدان در صفحه برنامه هست؛ قرمز شدن عدد روزهای تعطیل در اصلاح جداگانه برمی‌گردد؛ از اینجا و صفحه برنامه باز می‌شود", "jalali_calendar"),
         BaiosItem("smart-reminder", "یادآور هوشمند", BaiosStatus.BUILT, "روی گوشی با فهم کار و تاریخ شمسی و تکرار؛ از اینجا و صفحه برنامه باز می‌شود", "smart_reminder"),

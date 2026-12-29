@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import ir.baios.toolbox.calendar.JalaliCalendar
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.rooms.LocalRoomStateStore
 import ir.baios.toolbox.ui.AuroraPalette
 
 private val InboxBg = AuroraPalette.Ink
@@ -75,6 +76,12 @@ private data class PendingInboxSave(
  * Personal (LIFE) and business (BUSINESS) data stay completely separate.
  */
 class LifeInboxActivity : ComponentActivity() {
+    private var inboxRefresh by mutableStateOf(0)
+    override fun onResume() {
+        super.onResume()
+        inboxRefresh++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -85,6 +92,7 @@ class LifeInboxActivity : ComponentActivity() {
             GlassScreen {
                 LifeInboxScreen(
                     context = this,
+                    refreshToken = inboxRefresh,
                     onBack = { finish() }
                 )
             }
@@ -95,16 +103,18 @@ class LifeInboxActivity : ComponentActivity() {
 @Composable
 private fun LifeInboxScreen(
     context: android.content.Context,
+    refreshToken: Int,
     onBack: () -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        LifeInboxContent(context = context, onBack = onBack)
+        LifeInboxContent(context = context, refreshToken = refreshToken, onBack = onBack)
     }
 }
 
 @Composable
 private fun LifeInboxContent(
     context: android.content.Context,
+    refreshToken: Int,
     onBack: () -> Unit
 ) {
     val today = remember { JalaliCalendar.today() }
@@ -118,8 +128,9 @@ private fun LifeInboxContent(
     var pendingSave by remember { mutableStateOf<PendingInboxSave?>(null) }
     var pendingDelete by remember { mutableStateOf<InboxItem?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var commitmentRevision by remember { mutableStateOf(0) }
 
-    val forgottenItems = remember(activeRoom, items, today) {
+    val forgottenItems = remember(activeRoom, items, today, refreshToken, commitmentRevision) {
         LocalLifeInboxStore.loadForgotten(context, activeRoom, items, today)
     }
     val availableCategories = remember(activeRoom, items) {
@@ -209,6 +220,15 @@ private fun LifeInboxContent(
                     ),
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            if (activeRoom == AppRoom.LIFE || LocalRoomStateStore.load(context).businessActivated) {
+                androidx.compose.runtime.key(activeRoom) {
+                    CommitmentHunterCard(context, activeRoom, refreshToken) {
+                        items = LocalLifeInboxStore.load(context, activeRoom)
+                        commitmentRevision++
+                    }
+                }
             }
 
             // Forgotten items card (computed strictly from real on-device records)
