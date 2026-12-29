@@ -70,6 +70,7 @@ import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.settings.AppSettingsActivity
 import ir.baios.toolbox.shopmode.ShopModeActivity
 import ir.baios.toolbox.simplemode.SimpleModeActivity
+import ir.baios.toolbox.tinyasr.TinyAsrActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
 import ir.baios.toolbox.topics.TopicsMessagesActivity
@@ -118,6 +119,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "global_search" -> GlobalSearchActivity::class.java
     "accessibility" -> AccessibilityActivity::class.java
     "simple_mode" -> SimpleModeActivity::class.java
+    "tinyasr" -> TinyAsrActivity::class.java
     else -> null
 }
 

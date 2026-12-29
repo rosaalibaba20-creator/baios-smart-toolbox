@@ -1,0 +1,140 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BAIOS TinyASR</title>
+<script>
+"use strict";
+// Adapted from tinyasr's official WebAssembly demo (Apache 2.0):
+// single-threaded session, Persian model, Silero VAD. All files are
+// served locally by the Android app; nothing is fetched from a network.
+let x = null, MEM = null, model = 0, session = 0;
+let committed = "", openText = "";
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) {
+  if (!p) return "";
+  const m = mem(); let e = p;
+  while (m[e]) e++;
+  return new TextDecoder().decode(m.slice(p, e));
+}
+function put(bytes) {
+  const p = x.tinyasr_alloc(bytes.length);
+  mem().set(bytes, p);
+  return [p, bytes.length];
+}
+function free(pair) { x.tinyasr_dealloc(pair[0], pair[1]); }
+function wordsText(words) {
+  let out = "";
+  for (const w of words || []) {
+    if (!w || !w.text || w.text === "\n" || w.text === "\n\n") continue;
+    out += (out && !w.join ? " " : "") + w.text;
+  }
+  return out.trim();
+}
+function send(type, text) {
+  window.BaiosTinyAsr.post(JSON.stringify({ type, text: text || "" }));
+}
+function handleEvents(events) {
+  for (const e of events || []) {
+    if (e.type === "commit") {
+      const text = wordsText(e.words);
+      if (text) committed = (committed + " " + text).trim();
+      openText = "";
+      if (committed) send("partial", committed);
+    } else if (e.type === "replace") {
+      committed = wordsText(e.words);
+      openText = "";
+      if (committed) send("partial", committed);
+    } else if (e.type === "partial") {
+      openText = (wordsText(e.open) + " " + wordsText(e.tail)).trim();
+      const text = (committed + " " + openText).trim();
+      if (text) send("partial", text);
+    }
+  }
+}
+async function fetchBytes(name) {
+  const r = await fetch(name);
+  if (!r.ok) throw new Error(name + ": " + r.status);
+  return new Uint8Array(await r.arrayBuffer());
+}
+window.baiosTinyAsr = {
+  async load() {
+    try {
+      if (model) { send("ready"); return; }
+      const [wasm, fa, vad] = await Promise.all([
+        fetch("tinyasr.wasm.b64").then(r => r.text()).then(t => Uint8Array.from(atob(t.replace(/\s/g, "")), c => c.charCodeAt(0))), fetchBytes("fa.tzf"),
+        fetchBytes("silero_vad.onnx")
+      ]);
+      const instance = new WebAssembly.Instance(
+        new WebAssembly.Module(wasm),
+        { env: { now: () => performance.now() / 1000 } }
+      );
+      x = instance.exports;
+      MEM = x.memory;
+      const a = put(fa), v = put(vad), err = x.tinyasr_alloc(512);
+      mem()[err] = 0;
+      model = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 512);
+      const message = str(err);
+      free(a); free(v); x.tinyasr_dealloc(err, 512);
+      if (!model) throw new Error(message || "مدل فارسی خوانده نشد");
+      send("ready");
+    } catch (e) {
+      send("error", String(e && e.message || e));
+    }
+  },
+  start() {
+    try {
+      if (!model) throw new Error("مدل TinyASR هنوز بارگذاری نشده است");
+      if (session) { x.tinyasr_session_free(session); session = 0; }
+      committed = ""; openText = "";
+      const lang = put(new TextEncoder().encode("fa\0"));
+      const err = x.tinyasr_alloc(512);
+      mem()[err] = 0;
+      // beam=1 (greedy) matches the official web demo's speed choice.
+      session = x.tinyasr_session_new(model, lang[0], x.tinyasr_clock(), 1, 0, err, 512);
+      const message = str(err);
+      free(lang); x.tinyasr_dealloc(err, 512);
+      if (!session) throw new Error(message || "جلسه TinyASR شروع نشد");
+    } catch (e) {
+      send("error", String(e && e.message || e));
+    }
+  },
+  audio(base64) {
+    if (!session) return;
+    try {
+      const raw = atob(base64);
+      const count = raw.length >> 1;
+      const pcm = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        let v = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8);
+        if (v >= 32768) v -= 65536;
+        pcm[i] = v / 32768;
+      }
+      const p = x.tinyasr_alloc(count * 4);
+      new Float32Array(MEM.buffer, p, count).set(pcm);
+      try {
+        handleEvents(JSON.parse(str(x.tinyasr_session_push(session, p, count))));
+      } finally {
+        x.tinyasr_dealloc(p, count * 4);
+      }
+    } catch (e) {
+      send("error", String(e && e.message || e));
+    }
+  },
+  finish() {
+    if (!session) { send("final", (committed + " " + openText).trim()); return; }
+    try {
+      handleEvents(JSON.parse(str(x.tinyasr_session_finish(session))));
+    } catch (e) {
+      send("error", String(e && e.message || e));
+      return;
+    } finally {
+      x.tinyasr_session_free(session);
+      session = 0;
+    }
+    send("final", (committed + " " + openText).trim());
+  },
+  stop() {
+    if (session) { x.tinyasr_session_free(session); session = 0; }
+    committed = ""; openText = "";
+  }
+};
+</script>

@@ -297,6 +297,9 @@ object VoiceCommandParser {
         ) {
             return VoiceCommand("profile_open", VoiceRisk.GREEN, t)
         }
+        if ("tinyasr" in t || "تاینی ای اس ار" in t || "تشخیص صدای فارسی" in t || "مدل صدای فارسی" in t) {
+            return VoiceCommand("tinyasr_open", VoiceRisk.GREEN, t)
+        }
         if ("دسترسی پذیری" in t || "دسترسی‌پذیری" in t || "متن بزرگ" in t || "کنتراست" in t) {
             return VoiceCommand("accessibility_open", VoiceRisk.GREEN, t)
         }

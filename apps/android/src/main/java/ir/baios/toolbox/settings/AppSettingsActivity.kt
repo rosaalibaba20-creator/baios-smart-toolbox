@@ -79,6 +79,7 @@ class AppSettingsActivity : ComponentActivity() {
                         )
                     },
                     onOpenAccessibility = { startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java)) },
+                    onOpenTinyAsr = { startActivity(Intent(this, ir.baios.toolbox.tinyasr.TinyAsrActivity::class.java)) },
                     onOpenOnboarding = { startActivity(Intent(this, ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java)) },
                     onOpenBackup = { room ->
                         startActivity(
@@ -104,6 +105,7 @@ private fun AppSettingsScreen(
     onOpenProfile: (AppRoom) -> Unit,
     onOpenNotifications: (AppRoom) -> Unit,
     onOpenAccessibility: () -> Unit,
+    onOpenTinyAsr: () -> Unit,
     onOpenOnboarding: () -> Unit,
     onOpenBackup: (AppRoom) -> Unit
 ) {
@@ -264,6 +266,11 @@ private fun AppSettingsScreen(
                     title = "دسترسی‌پذیری",
                     subtitle = "متن بزرگ‌تر، کنتراست بیشتر و دکمه لمسی بزرگ‌تر روی گوشی",
                     onClick = onOpenAccessibility
+                )
+                ShortcutItem(
+                    title = "تشخیص صدای فارسی TinyASR",
+                    subtitle = "مدل اختیاری جدا دانلود می‌شود؛ صدا روی گوشی می‌ماند و بدون آن روش فعلی کار می‌کند",
+                    onClick = onOpenTinyAsr
                 )
                 ShortcutItem(
                     title = "آموزش شروع کار",
