@@ -174,8 +174,23 @@ object VoiceCommandParser {
                 body = after(t, "بگو", "بنویس"))
         }
         if ("تماس بگیر" in t || "زنگ بزن" in t) {
-            return VoiceCommand("call_prepare", VoiceRisk.YELLOW, t,
-                target = after(t, "تماس بگیر با", "زنگ بزن به", "با", "به"))
+            // «با روحام تماس بگیر» / «به روحام زنگ بزن» put the name
+            // BEFORE the verb; «تماس بگیر با روحام» puts it after.
+            // The old extraction kept «روحام تماس بگیر» as the target,
+            // its digits were empty, and an empty dialer opened
+            // (rosa's phone test, 2026-12-29). Extract the name only;
+            // the host then looks it up in contacts.
+            val name = when {
+                t.startsWith("با ") && " تماس بگیر" in t ->
+                    t.removePrefix("با ").substringBefore(" تماس بگیر").trim()
+                t.startsWith("به ") && " زنگ بزن" in t ->
+                    t.removePrefix("به ").substringBefore(" زنگ بزن").trim()
+                "تماس بگیر با" in t -> after(t, "تماس بگیر با")
+                "زنگ بزن به" in t -> after(t, "زنگ بزن به")
+                else -> t.removeSuffix("تماس بگیر").removeSuffix("زنگ بزن")
+                    .removePrefix("با ").removePrefix("به ").trim()
+            }.removeSuffix(" را").removeSuffix(" رو").trim()
+            return VoiceCommand("call_prepare", VoiceRisk.YELLOW, t, target = name)
         }
         if ("صف سفارش" in t || "صف سفارشات" in t) {
             return VoiceCommand("order_queue_open", VoiceRisk.GREEN, t)

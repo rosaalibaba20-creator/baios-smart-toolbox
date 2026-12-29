@@ -5,6 +5,10 @@
          SMS permission: dialer/messaging open pre-filled for the user. -->
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- «با روحام تماس بگیر»: read contacts only to resolve the spoken
+         name for the touch-confirmed dialer preview. Requested only
+         when that command is used; no CALL_PHONE, no auto call. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <!-- Smart reminders: notification shown at the reminder time and
          alarms restored after the phone restarts. Asked only when the
          first reminder is created. -->

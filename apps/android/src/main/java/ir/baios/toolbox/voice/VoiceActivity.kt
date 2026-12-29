@@ -124,6 +124,14 @@ class VoiceActivity : ComponentActivity() {
     internal var pending: VoiceCommand?
         get() = pendingState.value
         set(value) { pendingState.value = value }
+    // «با روحام تماس بگیر»: when several contacts match, the user picks
+    // one by touch; nothing is dialed automatically.
+    internal val contactChoicesState = mutableStateOf<List<ContactCandidate>>(emptyList())
+    internal var contactChoices: List<ContactCandidate>
+        get() = contactChoicesState.value
+        set(value) { contactChoicesState.value = value }
+    internal var contactChoicesFor: String = ""
+    internal var awaitingContactPermission: VoiceCommand? = null
     internal val listeningState = mutableStateOf(false)
     internal var listening: Boolean
         get() = listeningState.value
@@ -166,6 +174,15 @@ class VoiceActivity : ComponentActivity() {
             startSession()
         } else if (requestCode == 41) {
             status = "مجوز میکروفون داده نشد؛ فرمان را در کادر بنویس."
+        } else if (requestCode == 42) {
+            val cmd = awaitingContactPermission
+            awaitingContactPermission = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && cmd != null) {
+                resolveContactCall(cmd)
+            } else {
+                status = "مجوز مخاطبین داده نشد؛ شماره‌ای پیدا نمی‌کنم و شماره‌گیر خالی هم باز نمی‌کنم. " +
+                    "اگر خواستی، فرمان تماس را دوباره بگو و مجوز مخاطبین را بده."
+            }
         }
     }
 
@@ -206,9 +223,9 @@ class VoiceActivity : ComponentActivity() {
     internal fun maybeRelisten() {
         relistenFallback?.let { handler.removeCallbacks(it) }
         relistenFallback = null
-        if (!sessionActive || !autoRelisten || listening || pending != null) return
+        if (!sessionActive || !autoRelisten || listening || pending != null || contactChoices.isNotEmpty()) return
         handler.postDelayed({
-            if (sessionActive && !listening && pending == null) startListening()
+            if (sessionActive && !listening && pending == null && contactChoices.isEmpty()) startListening()
         }, 350)
     }
 
@@ -435,8 +452,15 @@ class VoiceActivity : ComponentActivity() {
                 tinyAsr?.stop()
                 recognizer?.cancel()
                 listening = false
-                pending = cmd
-                status = "پیش‌نمایش فرمان حساس آماده است؛ تأیید فقط با لمس انجام می‌شود."
+                if (cmd.action == "call_prepare") {
+                    // Look the name up in contacts first; the preview
+                    // then shows the real name + number for touch
+                    // confirmation instead of an empty dialer.
+                    prepareContactCall(cmd)
+                } else {
+                    pending = cmd
+                    status = "پیش‌نمایش فرمان حساس آماده است؛ تأیید فقط با لمس انجام می‌شود."
+                }
             }
             else -> executeGreen(cmd)
         }
