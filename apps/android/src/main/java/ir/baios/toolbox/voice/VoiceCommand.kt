@@ -292,6 +292,9 @@ object VoiceCommandParser {
         ) {
             return VoiceCommand("profile_open", VoiceRisk.GREEN, t)
         }
+        if ("پشتیبان گیری" in t || "پشتیبان‌گیری" in t || "بازیابی پشتیبان" in t || "بکاپ" in t) {
+            return VoiceCommand("backup_open", VoiceRisk.GREEN, t)
+        }
         if ("مرکز اعلان‌ها" in t || "مرکز اعلان ها" in t || "مرکز اعلان" in t ||
             "صفحه اعلان‌ها" in t || "صفحه اعلان ها" in t ||
             "اعلان‌های بایوس" in t || "اعلان های بایوس" in t ||

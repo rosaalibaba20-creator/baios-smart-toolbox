@@ -93,6 +93,7 @@
         <activity android:name=".settings.AppSettingsActivity" android:exported="false"/>
         <activity android:name=".profile.LocalProfileActivity" android:exported="false"/>
         <activity android:name=".notifications.NotificationCenterActivity" android:exported="false"/>
+        <activity android:name=".backup.LocalBackupActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
