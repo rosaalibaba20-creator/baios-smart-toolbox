@@ -81,5 +81,9 @@ class BaiosCatalogTest {
         assertEquals("پیگیری مشتری برگشتی", returning.title)
         assertEquals(BaiosStatus.BUILT, returning.status)
         assertEquals("returning", returning.action)
+        val wallet = items.first { it.id == "wallet" }
+        assertEquals("کیف پول و عضویت", wallet.title)
+        assertEquals(BaiosStatus.BUILT, wallet.status)
+        assertEquals("wallet", wallet.action)
     }
 }
