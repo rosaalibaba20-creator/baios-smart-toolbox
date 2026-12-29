@@ -22,7 +22,7 @@ class TinyAsrModelTest {
 
     @Test
     fun statusIsHonestAboutFallback() {
-        assertTrue(TinyAsrModel.statusFa(0, 0, false).contains("روش فعلی"))
+        assertTrue(TinyAsrModel.statusFa(0, 0, false).contains("تشخیص صدای فعلی گوشی"))
         assertTrue(
             TinyAsrModel.statusFa(35_815_700, 2_327_524, true)
                 .contains("فقط روی همین گوشی")
