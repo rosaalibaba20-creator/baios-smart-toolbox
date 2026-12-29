@@ -439,6 +439,66 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 )
                 status = "صفحه ماژول‌های زندگی باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "module_depth_open" -> {
+                val entry = ir.baios.toolbox.modules.ModuleDepthCatalog.byId(cmd.target)
+                when (entry?.route) {
+                    ir.baios.toolbox.modules.ModuleDepthRoute.PLAN_DAY -> {
+                        endSession(speak = false)
+                        startActivity(Intent(this, ir.baios.toolbox.today.PlanMyDayActivity::class.java))
+                        status = "ماژول «${entry.titleFa}» (${entry.status.labelFa}) باز شد."
+                    }
+                    ir.baios.toolbox.modules.ModuleDepthRoute.MY_WEEK -> {
+                        endSession(speak = false)
+                        startActivity(Intent(this, ir.baios.toolbox.week.MyWeekActivity::class.java))
+                        status = "ماژول «${entry.titleFa}» (${entry.status.labelFa}) باز شد."
+                    }
+                    ir.baios.toolbox.modules.ModuleDepthRoute.NEEDS -> {
+                        endSession(speak = false)
+                        startActivity(Intent(this, ir.baios.toolbox.deals.NeedsActivity::class.java))
+                        status = "ماژول «${entry.titleFa}» (${entry.status.labelFa}) باز شد."
+                    }
+                    ir.baios.toolbox.modules.ModuleDepthRoute.OPEN_SLOTS -> {
+                        endSession(speak = false)
+                        startActivity(Intent(this, ir.baios.toolbox.slots.OpenSlotsTodayActivity::class.java))
+                        status = "ماژول «${entry.titleFa}» (${entry.status.labelFa}) باز شد."
+                    }
+                    ir.baios.toolbox.modules.ModuleDepthRoute.VOICE -> {
+                        say("در حال حاضر در دستیار صوتی («مکالمه فارسی» — بخشی موجود) هستی؛ فرمان‌های پایه روی گوشی اجرا می‌شوند.")
+                    }
+                    ir.baios.toolbox.modules.ModuleDepthRoute.MODULES -> {
+                        endSession(speak = false)
+                        startActivity(Intent(this, ir.baios.toolbox.modules.ModulesActivity::class.java))
+                        status = "ماژول «${entry.titleFa}» (${entry.status.labelFa}) باز شد."
+                    }
+                    ir.baios.toolbox.modules.ModuleDepthRoute.REMINDERS -> {
+                        endSession(speak = false)
+                        startActivity(
+                            Intent(this, ir.baios.toolbox.reminders.RoomRemindersActivity::class.java)
+                                .putExtra(
+                                    ir.baios.toolbox.reminders.RoomRemindersActivity.EXTRA_ROOM_ID,
+                                    ir.baios.toolbox.rooms.AppRoom.LIFE.id
+                                )
+                        )
+                        status = "ماژول «${entry.titleFa}» (${entry.status.labelFa}) باز شد."
+                    }
+                    null -> {
+                        endSession(speak = false)
+                        val intent = Intent(this, ir.baios.toolbox.modules.ModulesActivity::class.java)
+                        if (entry != null) {
+                            intent.putExtra(
+                                ir.baios.toolbox.modules.ModulesActivity.EXTRA_FOCUS_MODULE_ID,
+                                entry.id
+                            )
+                        }
+                        startActivity(intent)
+                        status = if (entry != null) {
+                            "وضعیت صادقانه ماژول «${entry.titleFa}» (${entry.status.labelFa}) در صفحه ماژول‌ها باز شد."
+                        } else {
+                            "صفحه ماژول‌ها باز شد."
+                        }
+                    }
+                }
+            }
             "second_memory_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
@@ -459,6 +519,18 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.shopmode.ShopModeActivity::class.java))
                 status = "صفحه حالت مغازه (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "morning_report_open" -> {
+                startActivity(Intent(this, ir.baios.toolbox.morning.MorningReportActivity::class.java))
+                status = "صفحه گزارش صبحگاهی و مدیر روز (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_inbox_open" -> {
+                startActivity(Intent(this, ir.baios.toolbox.inbox.LifeInboxActivity::class.java))
+                status = "صفحه صندوق ورودی زندگی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "topics_messages_open" -> {
+                startActivity(Intent(this, ir.baios.toolbox.topics.TopicsMessagesActivity::class.java))
+                status = "صفحه موضوع‌ها و پیام‌های مدیر (محلی و نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "finance_box_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.finance.FinanceBoxActivity::class.java))
@@ -468,6 +540,47 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.deposit.DepositReceiptActivity::class.java))
                 status = "صفحه رسید واریز با تأیید مالک (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "deadline_guardian_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.deadline.DeadlineGuardianActivity::class.java))
+                status = "صفحه نگهبان مهلت (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "club_checklist_open" -> {
+                startActivity(Intent(this, ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java))
+                status = "صفحه چک‌لیست نمونه و پل باشگاه (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_domain_open" -> {
+                startActivity(
+                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                        .putExtra(ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_DOMAIN_ID, cmd.target)
+                )
+                status = "حوزه «${cmd.body}» در دنیای زندگی من باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "life_subcategory_open" -> {
+                val sub = ir.baios.toolbox.lifeorbit.LifeOrbitCatalog.subcategoryById(cmd.target.toIntOrNull())
+                val intent = Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
+                if (sub != null) {
+                    intent.putExtra(ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_DOMAIN_ID, sub.domainId)
+                    intent.putExtra(ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_SUBCATEGORY_ID, sub.id)
+                }
+                startActivity(intent)
+                status = if (sub != null) {
+                    "زیرگروه «${sub.titleFa}» (${sub.status.labelFa}) باز شد. جلسه گفت‌وگو بسته شد."
+                } else {
+                    "صفحه دنیای زندگی من باز شد. جلسه گفت‌وگو بسته شد."
+                }
+            }
+            "smart_home_demo" -> {
+                startActivity(Intent(this, SmartHomeDemoActivity::class.java))
+                status = "صفحه نمایشی و محلی «خانه هوشمند» باز شد؛ هیچ وسیله واقعی کنترل نمی‌شود."
+            }
+            "voice_soon_feature" -> {
+                say("«${cmd.body}» به‌زودی: چون دسترسی امن و تأییدشده برای این بخش فعال نیست، هیچ داده یا نتیجه ساختگی نمایش داده نمی‌شود.")
+            }
+            "customer_club_open" -> {
+                startActivity(Intent(this, ir.baios.toolbox.club.CustomerClubActivity::class.java))
+                status = "صفحه باشگاه مشتریان (محلی و نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
             "offers_show" -> {
                 // Demo offers only from sections the user switched on.

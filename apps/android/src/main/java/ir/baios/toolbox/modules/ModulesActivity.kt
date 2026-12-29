@@ -5,6 +5,7 @@ import ir.baios.toolbox.ui.AuroraPalette
 import ir.baios.toolbox.AppVersion
 import ir.baios.toolbox.nava.GlassScreen
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -34,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -48,6 +51,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.deals.NeedsActivity
+import ir.baios.toolbox.reminders.RoomRemindersActivity
+import ir.baios.toolbox.rooms.AppRoom
+import ir.baios.toolbox.slots.OpenSlotsTodayActivity
+import ir.baios.toolbox.today.PlanMyDayActivity
+import ir.baios.toolbox.voice.VoiceActivity
+import ir.baios.toolbox.week.MyWeekActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -63,18 +73,43 @@ private val Muted = AuroraPalette.Muted
  *  on this phone, and demo offers appear only for sections the user
  *  switched on, always with a clear «نمایشی» label. */
 class ModulesActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_FOCUS_MODULE_ID = "ir.baios.toolbox.extra.FOCUS_MODULE_ID"
+    }
+
+    private fun openDepthRoute(route: ModuleDepthRoute, room: AppRoom) {
+        val intent = when (route) {
+            ModuleDepthRoute.PLAN_DAY -> Intent(this, PlanMyDayActivity::class.java)
+            ModuleDepthRoute.MY_WEEK -> Intent(this, MyWeekActivity::class.java)
+            ModuleDepthRoute.NEEDS -> Intent(this, NeedsActivity::class.java)
+            ModuleDepthRoute.OPEN_SLOTS -> Intent(this, OpenSlotsTodayActivity::class.java)
+            ModuleDepthRoute.VOICE -> Intent(this, VoiceActivity::class.java)
+            ModuleDepthRoute.MODULES -> return
+            ModuleDepthRoute.REMINDERS -> Intent(this, RoomRemindersActivity::class.java)
+                .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
+        }
+        startActivity(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialFocus = ModuleDepthCatalog.byId(intent?.getStringExtra(EXTRA_FOCUS_MODULE_ID))
         setContent {
             GlassScreen {
-                ModulesScreen(onBack = { finish() })
+                ModulesScreen(
+                    initialSoonModule = initialFocus?.takeIf { it.route == null },
+                    onBack = { finish() }
+                )
             }
         }
     }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun ModulesScreen(onBack: () -> Unit) {
+    private fun ModulesScreen(
+        initialSoonModule: ModuleDepthEntry? = null,
+        onBack: () -> Unit
+    ) {
         var enabled by remember { mutableStateOf(ModuleStore.enabled(this)) }
         var ledger by remember { mutableStateOf(ModuleStore.ledger(this)) }
         var confirmClear by remember { mutableStateOf(false) }
@@ -89,6 +124,8 @@ class ModulesActivity : ComponentActivity() {
         // First-use journey (Dat): 0 = closed, 1..3 = steps, 4 = done.
         var journeyStep by remember { mutableStateOf(0) }
         var offerActions by remember { mutableStateOf(ModuleStore.offerActions(this)) }
+        var depthRoom by remember { mutableStateOf(AppRoom.LIFE) }
+        var soonDialogModule by remember { mutableStateOf(initialSoonModule) }
         val dateFormat = remember {
             SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US)
         }
@@ -869,7 +906,122 @@ class ModulesActivity : ComponentActivity() {
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "🧭 عمق واقعی ماژول‌ها (۸ ماژول اصلی)",
+                color = Pearl,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "وضعیت واقعی هر ماژول بدون عدد یا نتیجه ساختگی؛ هیچ پیام، تماس، پرداخت، اتصال به مغازه یا ارسال به سروری فعال نیست. انتخاب بخش‌های بالا جداگانه و بدون پیش‌فعال‌سازی می‌ماند.",
+                color = Muted,
+                fontSize = 14.sp,
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (room in AppRoom.entries) {
+                    FilterChip(
+                        selected = depthRoom == room,
+                        onClick = { depthRoom = room },
+                        label = {
+                            Text(if (room == AppRoom.LIFE) "فضای شخصی" else "فضای کسب‌وکار")
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Gold,
+                            selectedLabelColor = DeepGreen,
+                            labelColor = Pearl,
+                        ),
+                    )
+                }
+            }
+            for (entry in ModuleDepthCatalog.entries) {
+                val badgeColor = when (entry.status) {
+                    ModuleDepthStatus.BUILT -> Gold
+                    ModuleDepthStatus.PARTIAL -> AuroraPalette.PaleLime
+                    ModuleDepthStatus.SOON -> Color.White.copy(alpha = 0.22f)
+                }
+                val badgeTextColor = if (entry.status == ModuleDepthStatus.SOON) Pearl else DeepGreen
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(PanelGreen, RoundedCornerShape(16.dp))
+                        .border(1.dp, AuroraPalette.Rim, RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            entry.titleFa,
+                            color = Pearl,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            entry.status.labelFa,
+                            color = badgeTextColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(badgeColor, RoundedCornerShape(99.dp))
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                    Text(
+                        "مسیر واقعی: ${entry.routeLabelFa} · ${ModuleDepthCatalog.roomScopeLabelFa(entry, depthRoom)}",
+                        color = Gold,
+                        fontSize = 12.sp,
+                    )
+                    Text(entry.honestNoteFa, color = Muted, fontSize = 13.sp)
+                    if (entry.route == ModuleDepthRoute.MODULES) {
+                        Text(
+                            "همین صفحه فعال است؛ کلیدهای مستقل بالا بدون پیش‌فعال‌سازی هستند.",
+                            color = Pearl,
+                            fontSize = 12.sp,
+                        )
+                    } else if (entry.route != null) {
+                        OutlinedButton(
+                            onClick = { openDepthRoute(entry.route, depthRoom) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("باز کردن ${entry.routeLabelFa}", color = Gold)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { soonDialogModule = entry },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("مشاهده وضعیت صادقانه «به‌زودی»", color = Gold)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(24.dp))
+        }
+        soonDialogModule?.let { soon ->
+            AlertDialog(
+                onDismissRequest = { soonDialogModule = null },
+                title = { Text(soon.titleFa) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("وضعیت: ${soon.status.labelFa}", fontWeight = FontWeight.Bold)
+                        Text("مسیر: ${soon.routeLabelFa}")
+                        Text(soon.honestNoteFa)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { soonDialogModule = null }) {
+                        Text("باشه")
+                    }
+                },
+            )
         }
     }
 }
