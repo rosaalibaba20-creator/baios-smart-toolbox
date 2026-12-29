@@ -587,7 +587,7 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
             "business_search_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.businesssearch.LocalBusinessSearchActivity::class.java))
-                status = "صفحه جست‌وجوی کسب‌وکار محلی (همدان — نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+                status = "صفحه جست‌وجوی کسب‌وکار محلی همدان باز شد؛ داده‌های بوعلی و مهدیه از OpenStreetMap و تأییدنشده‌اند. جلسه گفت‌وگو بسته شد."
             }
             "global_search_open" -> {
                 endSession(speak = false)

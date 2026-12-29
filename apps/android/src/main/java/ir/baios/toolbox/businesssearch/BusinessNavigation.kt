@@ -38,6 +38,16 @@ object BusinessNavigationOps {
     )
 
     fun destinationFor(business: LocalBusiness): NavigationDestination {
+        val latitude = business.latitude
+        val longitude = business.longitude
+        if (latitude != null && longitude != null) {
+            return NavigationDestination(
+                latitude = latitude,
+                longitude = longitude,
+                labelFa = business.addressLabelFa ?: "${business.nameFa}، ${business.neighborhoodNameFa}، همدان",
+                isApproximateDemo = false
+            )
+        }
         val center = neighborhoodCenters[business.neighborhoodId] ?: (34.7983 to 48.5148)
         return NavigationDestination(
             latitude = center.first,

@@ -55,7 +55,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
     )),
     BaiosCategory("محله من", listOf(
         BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighborhood"),
-        BaiosItem("business-search", "جست‌وجوی کسب‌وکار محلی", BaiosStatus.BUILT, "نمایشی و محلی در شهر پایلوت همدان با انتخاب محله، نقشه نمایشی، رتبه‌بندی شفاف، کد تخفیف و کارمند دیجیتال نمایشی؛ از اینجا و محله من باز می‌شود", "business_search"),
+        BaiosItem("business-search", "جست‌وجوی کسب‌وکار محلی", BaiosStatus.BUILT, "در شهر پایلوت همدان با کسب‌وکارهای بوعلی و مهدیه از OpenStreetMap به‌صورت تأییدنشده و بررسی ادمین، انتخاب محله، رتبه‌بندی شفاف و مسیریابی بلد و نشان؛ از اینجا و محله من باز می‌شود", "business_search"),
         BaiosItem("groupbuy", "خرید گروهی و اعلام نیاز", BaiosStatus.BUILT, "نمایشی و محلی با ثبت نیاز فقط روی گوشی؛ از اینجا و محله من باز می‌شود", "groupbuy"),
         BaiosItem("reviews", "امتیاز و نظر مغازه", BaiosStatus.BUILT, "نمایشی و محلی بدون نظر واقعی یا ارسال به سرور؛ از اینجا و محله من باز می‌شود", "reviews"),
         BaiosItem("cafe", "منوی سه‌بعدی کافه", BaiosStatus.BUILT, "نمایشی و محلی با نمایش روی میز؛ از اینجا و «محله من» باز می‌شود", "cafe"),
