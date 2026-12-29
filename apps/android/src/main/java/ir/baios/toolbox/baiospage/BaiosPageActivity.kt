@@ -45,6 +45,7 @@ import ir.baios.toolbox.dailyshopping.NeighborhoodDailyShoppingActivity
 import ir.baios.toolbox.deadline.DeadlineGuardianActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deposit.DepositReceiptActivity
+import ir.baios.toolbox.feedback.FeedbackActivity
 import ir.baios.toolbox.finance.FinanceBoxActivity
 import ir.baios.toolbox.garden.RelationshipGardenActivity
 import ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity
@@ -116,6 +117,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "backup" -> LocalBackupActivity::class.java
     "global_search" -> GlobalSearchActivity::class.java
     "accessibility" -> AccessibilityActivity::class.java
+    "feedback" -> FeedbackActivity::class.java
     else -> null
 }
 

@@ -97,6 +97,10 @@ class BaiosCatalogTest {
         assertEquals("جستجوی سراسری برنامه", globalSearch.title)
         assertEquals(BaiosStatus.BUILT, globalSearch.status)
         assertEquals("global_search", globalSearch.action)
+        val feedback = items.first { it.id == "feedback" }
+        assertEquals("بازخورد و گزارش اشکال", feedback.title)
+        assertEquals(BaiosStatus.BUILT, feedback.status)
+        assertEquals("feedback", feedback.action)
         val flowers = items.first { it.id == "neighborhood-next" }
         assertEquals("باغ و گل محله", flowers.title)
         assertEquals(BaiosStatus.BUILT, flowers.status)
