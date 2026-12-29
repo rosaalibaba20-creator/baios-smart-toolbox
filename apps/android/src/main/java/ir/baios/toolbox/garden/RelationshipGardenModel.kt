@@ -2,6 +2,8 @@ package ir.baios.toolbox.garden
 
 import android.content.Context
 import ir.baios.toolbox.calendar.JalaliDate
+import ir.baios.toolbox.reminders.ReminderAlarmScheduler
+import ir.baios.toolbox.reminders.RoomReminderStore
 import ir.baios.toolbox.rooms.AppRoom
 import java.util.UUID
 
@@ -10,6 +12,7 @@ const val GARDEN_FILTER_ALL = "همه"
 const val GARDEN_MAX_NAME = 48
 const val GARDEN_MAX_RELATION = 32
 const val GARDEN_MAX_NOTE = 160
+const val GARDEN_MAX_PEOPLE = 5
 
 data class GardenEntry(
     val id: String,
@@ -18,7 +21,9 @@ data class GardenEntry(
     val importantJalaliDate: String,
     val note: String = "",
     val room: AppRoom = AppRoom.LIFE,
-    val isDemo: Boolean = false
+    val isDemo: Boolean = false,
+    val reminderEnabled: Boolean = false,
+    val reminderId: String = ""
 )
 
 /**
@@ -146,6 +151,7 @@ object RelationshipGardenOps {
         relation: String,
         rawJalaliDate: String,
         note: String = "",
+        reminderEnabled: Boolean = false,
         id: String = UUID.randomUUID().toString()
     ): Pair<List<GardenEntry>, GardenEntry?> {
         val cleanName = sanitizeSingleLine(displayName, GARDEN_MAX_NAME)
@@ -153,6 +159,7 @@ object RelationshipGardenOps {
         val normalizedDate = normalizeJalaliDate(rawJalaliDate) ?: return entries to null
         if (cleanName.isBlank() || cleanRelation.isBlank()) return entries to null
         if (entries.any { it.id == id }) return entries to null
+        if (entries.count { it.room == room } >= GARDEN_MAX_PEOPLE) return entries to null
         val created = GardenEntry(
             id = id,
             displayName = cleanName,
@@ -160,7 +167,8 @@ object RelationshipGardenOps {
             importantJalaliDate = normalizedDate,
             note = sanitizeSingleLine(note, GARDEN_MAX_NOTE),
             room = room,
-            isDemo = false
+            isDemo = false,
+            reminderEnabled = reminderEnabled
         )
         return (entries + created) to created
     }
@@ -172,7 +180,8 @@ object RelationshipGardenOps {
         displayName: String,
         relation: String,
         rawJalaliDate: String,
-        note: String = ""
+        note: String = "",
+        reminderEnabled: Boolean = false
     ): Pair<List<GardenEntry>, Boolean> {
         val cleanName = sanitizeSingleLine(displayName, GARDEN_MAX_NAME)
         val cleanRelation = sanitizeSingleLine(relation, GARDEN_MAX_RELATION)
@@ -187,11 +196,28 @@ object RelationshipGardenOps {
                     relation = cleanRelation,
                     importantJalaliDate = normalizedDate,
                     note = sanitizeSingleLine(note, GARDEN_MAX_NOTE),
-                    isDemo = false
+                    isDemo = false,
+                    reminderEnabled = reminderEnabled,
+                    reminderId = if (reminderEnabled) item.reminderId else ""
                 )
             } else {
                 item
             }
+        }
+        return updated to changed
+    }
+
+    fun cancelReminder(
+        entries: List<GardenEntry>,
+        room: AppRoom,
+        entryId: String
+    ): Pair<List<GardenEntry>, Boolean> {
+        var changed = false
+        val updated = entries.map { item ->
+            if (item.id == entryId && item.room == room && item.reminderEnabled) {
+                changed = true
+                item.copy(reminderEnabled = false, reminderId = "")
+            } else item
         }
         return updated to changed
     }
@@ -242,7 +268,9 @@ object RelationshipGardenOps {
                 escape(item.relation),
                 escape(item.importantJalaliDate),
                 escape(item.note),
-                if (item.isDemo) "1" else "0"
+                if (item.isDemo) "1" else "0",
+                if (item.reminderEnabled) "1" else "0",
+                escape(item.reminderId)
             ).joinToString(FIELD_SEP.toString())
         }
 
@@ -261,6 +289,8 @@ object RelationshipGardenOps {
             if (id.isBlank() || name.isBlank() || relation.isBlank()) return@mapNotNull null
             val note = sanitizeSingleLine(unescape(parts[5]), GARDEN_MAX_NOTE)
             val isDemo = parts[6] == "1"
+            val reminderEnabled = parts.getOrNull(7) == "1"
+            val reminderId = if (reminderEnabled) unescape(parts.getOrNull(8).orEmpty()).trim() else ""
             GardenEntry(
                 id = id,
                 displayName = name,
@@ -268,16 +298,19 @@ object RelationshipGardenOps {
                 importantJalaliDate = date,
                 note = note,
                 room = room,
-                isDemo = isDemo
+                isDemo = isDemo,
+                reminderEnabled = reminderEnabled,
+                reminderId = reminderId
             )
-        }
+        }.distinctBy { it.id }.take(GARDEN_MAX_PEOPLE)
     }
 }
 
 /**
  * Isolated local-only SharedPreferences storage per room.
  * Personal (LIFE) and business (BUSINESS) data live in completely separate preference files.
- * Zero contacts access, zero notifications, zero network or server upload.
+ * Zero contacts access, zero network or server upload. A reminder is created
+ * only when the user explicitly enables it for one entry, and can be cancelled.
  */
 object LocalRelationshipGardenStore {
     private const val KEY_ENTRIES = "entries-v1"
@@ -306,13 +339,42 @@ object LocalRelationshipGardenStore {
             .apply()
     }
 
+    private fun syncReminder(context: Context, entry: GardenEntry): GardenEntry {
+        val store = RoomReminderStore.fromContext(context)
+        if (entry.reminderId.isNotBlank()) {
+            store.reminders(entry.room).firstOrNull { it.id == entry.reminderId }?.let {
+                ReminderAlarmScheduler.cancel(context, it)
+            }
+            store.deleteReminder(entry.room, entry.reminderId)
+        }
+        if (!entry.reminderEnabled) return entry.copy(reminderId = "")
+        val created = store.addReminder(
+            room = entry.room,
+            title = "باغ روابط: ${entry.displayName}",
+            rawJalaliDate = entry.importantJalaliDate,
+            rawTime = "۰۹:۰۰"
+        ) ?: return entry.copy(reminderEnabled = false, reminderId = "")
+        ReminderAlarmScheduler.schedule(context, created)
+        return entry.copy(reminderId = created.id)
+    }
+
+    private fun cancelStoredReminder(context: Context, entry: GardenEntry?) {
+        if (entry == null || entry.reminderId.isBlank()) return
+        val store = RoomReminderStore.fromContext(context)
+        store.reminders(entry.room).firstOrNull { it.id == entry.reminderId }?.let {
+            ReminderAlarmScheduler.cancel(context, it)
+        }
+        store.deleteReminder(entry.room, entry.reminderId)
+    }
+
     fun addEntry(
         context: Context,
         room: AppRoom,
         displayName: String,
         relation: String,
         rawJalaliDate: String,
-        note: String
+        note: String,
+        reminderEnabled: Boolean = false
     ): GardenEntry? {
         val (updated, created) = RelationshipGardenOps.addEntry(
             entries = load(context, room),
@@ -320,12 +382,13 @@ object LocalRelationshipGardenStore {
             displayName = displayName,
             relation = relation,
             rawJalaliDate = rawJalaliDate,
-            note = note
+            note = note,
+            reminderEnabled = reminderEnabled
         )
-        if (created != null) {
-            save(context, room, updated)
-        }
-        return created
+        if (created == null) return null
+        val synced = syncReminder(context, created)
+        save(context, room, updated.map { if (it.id == synced.id) synced else it })
+        return synced
     }
 
     fun updateEntry(
@@ -335,26 +398,41 @@ object LocalRelationshipGardenStore {
         displayName: String,
         relation: String,
         rawJalaliDate: String,
-        note: String
+        note: String,
+        reminderEnabled: Boolean = false
     ): Boolean {
+        val before = load(context, room)
         val (updated, changed) = RelationshipGardenOps.updateEntry(
-            entries = load(context, room),
+            entries = before,
             room = room,
             entryId = entryId,
             displayName = displayName,
             relation = relation,
             rawJalaliDate = rawJalaliDate,
-            note = note
+            note = note,
+            reminderEnabled = reminderEnabled
         )
-        if (changed) {
-            save(context, room, updated)
-        }
-        return changed
+        if (!changed) return false
+        val target = updated.first { it.id == entryId }
+        val synced = syncReminder(context, target.copy(reminderId = before.firstOrNull { it.id == entryId }?.reminderId.orEmpty()))
+        save(context, room, updated.map { if (it.id == synced.id) synced else it })
+        return true
+    }
+
+    fun cancelReminder(context: Context, room: AppRoom, entryId: String): Boolean {
+        val before = load(context, room)
+        val (updated, changed) = RelationshipGardenOps.cancelReminder(before, room, entryId)
+        if (!changed) return false
+        cancelStoredReminder(context, before.firstOrNull { it.id == entryId })
+        save(context, room, updated)
+        return true
     }
 
     fun removeEntry(context: Context, room: AppRoom, entryId: String): Boolean {
-        val (updated, changed) = RelationshipGardenOps.removeEntry(load(context, room), room, entryId)
+        val before = load(context, room)
+        val (updated, changed) = RelationshipGardenOps.removeEntry(before, room, entryId)
         if (changed) {
+            cancelStoredReminder(context, before.firstOrNull { it.id == entryId })
             save(context, room, updated)
         }
         return changed

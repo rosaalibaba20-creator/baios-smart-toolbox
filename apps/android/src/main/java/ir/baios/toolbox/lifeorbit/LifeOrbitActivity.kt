@@ -171,6 +171,7 @@ class LifeOrbitActivity : ComponentActivity() {
             LifeRoute.GROUP_BUY -> Intent(this, GroupBuyActivity::class.java)
             LifeRoute.SLOTS -> Intent(this, OpenSlotsTodayActivity::class.java)
             LifeRoute.REVIEWS -> Intent(this, ShopReviewsActivity::class.java)
+            LifeRoute.GARDEN -> Intent(this, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java)
         }
         startActivity(intent)
     }
