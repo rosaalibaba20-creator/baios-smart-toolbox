@@ -295,6 +295,9 @@ object VoiceCommandParser {
         if ("دسترسی پذیری" in t || "دسترسی‌پذیری" in t || "متن بزرگ" in t || "کنتراست" in t) {
             return VoiceCommand("accessibility_open", VoiceRisk.GREEN, t)
         }
+        if ("آموزش شروع کار" in t || "شروع کار" in t || "راهنمای شروع" in t || "تور برنامه" in t) {
+            return VoiceCommand("onboarding_tour_open", VoiceRisk.GREEN, t)
+        }
         if ("پشتیبان گیری" in t || "پشتیبان‌گیری" in t || "بازیابی پشتیبان" in t || "بکاپ" in t) {
             return VoiceCommand("backup_open", VoiceRisk.GREEN, t)
         }

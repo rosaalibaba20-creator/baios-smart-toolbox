@@ -109,6 +109,7 @@ import ir.baios.toolbox.rooms.ROOM_LIFE_HEADER_TITLE
 import ir.baios.toolbox.rooms.RoomDataStore
 import ir.baios.toolbox.rooms.RoomEntry
 import ir.baios.toolbox.rooms.RoomState
+import ir.baios.toolbox.onboarding.OnboardingTourActivity
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
@@ -646,6 +647,7 @@ private fun HomeScreen(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionChip("☕ منوی سه‌بعدی کافه", Modifier.weight(1f)) { open(CafeMenuActivity::class.java) }
+                    SectionChip("🧭 آموزش شروع کار", Modifier.weight(1f)) { open(OnboardingTourActivity::class.java) }
                 }
             }
 
