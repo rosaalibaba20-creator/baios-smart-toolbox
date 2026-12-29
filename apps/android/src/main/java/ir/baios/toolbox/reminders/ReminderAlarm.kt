@@ -58,6 +58,12 @@ object ReminderAlarmScheduler {
     }
 
     fun schedule(context: Context, reminder: RoomReminder) {
+        if (!ir.baios.toolbox.notifications.NotificationPrefStore.fromContext(context)
+                .shouldNotify(reminder.room, reminder.id)
+        ) {
+            cancel(context, reminder)
+            return
+        }
         val trigger = nextTriggerMillis(reminder) ?: return
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarms.setAndAllowWhileIdle(
@@ -89,6 +95,9 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         val store = RoomReminderStore.fromContext(context)
         val reminder = store.reminders(room).firstOrNull { it.id == id } ?: return
         if (reminder.isDone) return
+        if (!ir.baios.toolbox.notifications.NotificationPrefStore.fromContext(context)
+                .shouldNotify(reminder.room, reminder.id)
+        ) return
         showNotification(context, reminder)
         // Repeating reminders: book the next occurrence right away.
         if (reminder.intervalDays > 0) {

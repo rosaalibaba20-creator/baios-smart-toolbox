@@ -70,8 +70,8 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("voice-more", "آخرین تماس‌گیرنده، شماره‌ها، سفارش صوتی و نشانی‌ها", BaiosStatus.SOON, "به‌دلیل نبود دسترسی امن صادقانه به‌زودی نمایش داده می‌شوند")
     )),
     BaiosCategory("حساب و تنظیمات", listOf(
-        BaiosItem("settings", "تنظیمات و حالت شب", BaiosStatus.PARTIAL, "حالت شب در منوی شیشه‌ای هست؛ صفحه تنظیمات جدا هنوز نه"),
-        BaiosItem("profile", "پروفایل، ورود و ثبت‌نام", BaiosStatus.SOON, "صفحه جدا هنوز ساخته نشده"),
-        BaiosItem("notifications", "اعلان‌ها", BaiosStatus.PARTIAL, "اعلان یادآور هست؛ مرکز اعلان جدا هنوز نه")
+        BaiosItem("settings", "تنظیمات و حالت شب", BaiosStatus.BUILT, "محلی روی گوشی با حالت شب ماندگار و تنظیمات جداگانه شخصی و کسب‌وکار؛ از اینجا باز می‌شود", "settings"),
+        BaiosItem("profile", "پروفایل، ورود و ثبت‌نام", BaiosStatus.PARTIAL, "پروفایل محلی و نمایشی روی گوشی موجود است؛ ورود و ثبت‌نام واقعی به‌زودی و بدون ارسال به سرور", "profile"),
+        BaiosItem("notifications", "اعلان‌ها", BaiosStatus.BUILT, "فقط از یادآوری‌های واقعی روی گوشی با روشن/خاموش جداگانه و تفکیک شخصی و کسب‌وکار؛ از اینجا باز می‌شود", "notifications")
     ))
 )

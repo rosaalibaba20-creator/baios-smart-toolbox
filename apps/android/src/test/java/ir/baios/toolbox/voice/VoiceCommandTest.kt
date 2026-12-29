@@ -629,4 +629,22 @@ class VoiceCommandTest {
         assertEquals("customer_club_open", VoiceCommandParser.parse("باشگاه مشتریان").action)
         assertEquals("wallet_show", VoiceCommandParser.parse("کیف من را نشان بده").action)
     }
+    @Test fun localSettingsProfileAndNotificationsOpenByVoice() {
+        assertEquals("app_settings_open", VoiceCommandParser.parse("بایوس تنظیمات و حالت شب").action)
+        assertEquals("app_settings_open", VoiceCommandParser.parse("تنظیمات بایوس").action)
+        assertEquals("app_settings_open", VoiceCommandParser.parse("حالت شب").action)
+        assertEquals("profile_open", VoiceCommandParser.parse("پروفایل").action)
+        assertEquals("profile_open", VoiceCommandParser.parse("بایوس پروفایل من").action)
+        assertEquals("profile_open", VoiceCommandParser.parse("ورود و ثبت‌نام").action)
+        assertEquals("notifications_center_open", VoiceCommandParser.parse("مرکز اعلان‌ها").action)
+        assertEquals("notifications_center_open", VoiceCommandParser.parse("اعلان‌های بایوس").action)
+        assertEquals("notifications_center_open", VoiceCommandParser.parse("تنظیمات اعلان‌ها").action)
+        // Existing Android settings shortcut and module-depth routes remain intact.
+        val phoneSettings = VoiceCommandParser.parse("تنظیمات")
+        assertEquals("shortcut_open", phoneSettings.action)
+        assertEquals("تنظیمات", phoneSettings.target)
+        val moduleNotif = VoiceCommandParser.parse("اعلان‌ها")
+        assertEquals("module_depth_open", moduleNotif.action)
+        assertEquals("notifications", moduleNotif.target)
+    }
 }

@@ -54,10 +54,13 @@ import ir.baios.toolbox.morning.MorningReportActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.notifications.NotificationCenterActivity
 import ir.baios.toolbox.pets.NeighborhoodPetsActivity
+import ir.baios.toolbox.profile.LocalProfileActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
+import ir.baios.toolbox.settings.AppSettingsActivity
 import ir.baios.toolbox.shopmode.ShopModeActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
@@ -107,6 +110,9 @@ class BaiosPageActivity : ComponentActivity() {
                             "modules" -> ModulesActivity::class.java
                             "smart_home_demo" -> SmartHomeDemoActivity::class.java
                             "voice" -> VoiceActivity::class.java
+                            "settings" -> AppSettingsActivity::class.java
+                            "profile" -> LocalProfileActivity::class.java
+                            "notifications" -> NotificationCenterActivity::class.java
                             else -> null
                         }
                         if (cls != null) {

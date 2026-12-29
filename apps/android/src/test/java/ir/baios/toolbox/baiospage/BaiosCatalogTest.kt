@@ -64,5 +64,14 @@ class BaiosCatalogTest {
         val club = items.first { it.id == "club" }
         assertEquals(BaiosStatus.BUILT, club.status)
         assertEquals("club", club.action)
+        val settings = items.first { it.id == "settings" }
+        assertEquals(BaiosStatus.BUILT, settings.status)
+        assertEquals("settings", settings.action)
+        val profile = items.first { it.id == "profile" }
+        assertEquals(BaiosStatus.PARTIAL, profile.status)
+        assertEquals("profile", profile.action)
+        val notifications = items.first { it.id == "notifications" }
+        assertEquals(BaiosStatus.BUILT, notifications.status)
+        assertEquals("notifications", notifications.action)
     }
 }

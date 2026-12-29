@@ -85,6 +85,9 @@
         <activity android:name=".topics.TopicsMessagesActivity" android:exported="false"/>
         <activity android:name=".lifeorbit.LifeOrbitActivity" android:exported="false"/>
         <activity android:name=".cafe.CafeMenuActivity" android:exported="false"/>
+        <activity android:name=".settings.AppSettingsActivity" android:exported="false"/>
+        <activity android:name=".profile.LocalProfileActivity" android:exported="false"/>
+        <activity android:name=".notifications.NotificationCenterActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
