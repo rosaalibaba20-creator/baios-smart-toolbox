@@ -80,6 +80,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     onOpenCare = {
                         startActivity(Intent(this, ir.baios.toolbox.care.NeighborhoodCareActivity::class.java))
                     },
+                    onOpenRepair = {
+                        startActivity(Intent(this, ir.baios.toolbox.repair.NeighborhoodRepairActivity::class.java))
+                    },
                     onOpenGatherings = {
                         startActivity(Intent(this, ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity::class.java))
                     },
@@ -105,6 +108,7 @@ private fun NeighborhoodScreen(
     onOpenWallet: () -> Unit,
     onOpenKitchen: () -> Unit,
     onOpenCare: () -> Unit,
+    onOpenRepair: () -> Unit,
     onOpenGatherings: () -> Unit,
     onOpenDailyShopping: () -> Unit,
     onOpenAlerts: () -> Unit,
@@ -219,6 +223,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("نگهداری کودک و سالمند محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenRepair,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("تعمیرکار محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(
