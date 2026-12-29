@@ -643,6 +643,13 @@ class VoiceCommandTest {
         assertEquals("wallet_open", VoiceCommandParser.parse("بایوس کیف پول و عضویت").action)
         assertEquals("wallet_open", VoiceCommandParser.parse("کیف پول").action)
     }
+    @Test fun neighborhoodDealsAndReviewsOpenByVoice() {
+        assertEquals("neighborhood_show", VoiceCommandParser.parse("بایوس محله من").action)
+        assertEquals("group_buy_open", VoiceCommandParser.parse("بایوس خرید گروهی و اعلام نیاز").action)
+        assertEquals("group_buy_open", VoiceCommandParser.parse("بایوس خرید گروهی").action)
+        assertEquals("needs_open", VoiceCommandParser.parse("بایوس اعلام نیاز").action)
+        assertEquals("shop_reviews_open", VoiceCommandParser.parse("بایوس امتیاز و نظر مغازه").action)
+    }
     @Test fun localSettingsProfileAndNotificationsOpenByVoice() {
         assertEquals("app_settings_open", VoiceCommandParser.parse("بایوس تنظیمات و حالت شب").action)
         assertEquals("app_settings_open", VoiceCommandParser.parse("تنظیمات بایوس").action)
