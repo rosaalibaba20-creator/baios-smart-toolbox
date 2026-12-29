@@ -639,6 +639,8 @@ class VoiceCommandTest {
         assertEquals("customer_club_open", cmd.action)
         assertEquals("customer_club_open", VoiceCommandParser.parse("باشگاه مشتریان").action)
         assertEquals("wallet_show", VoiceCommandParser.parse("کیف من را نشان بده").action)
+        assertEquals("wallet_open", VoiceCommandParser.parse("بایوس کیف پول و عضویت").action)
+        assertEquals("wallet_open", VoiceCommandParser.parse("کیف پول").action)
     }
     @Test fun localSettingsProfileAndNotificationsOpenByVoice() {
         assertEquals("app_settings_open", VoiceCommandParser.parse("بایوس تنظیمات و حالت شب").action)

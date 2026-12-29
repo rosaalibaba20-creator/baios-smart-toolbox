@@ -77,5 +77,9 @@ class BaiosCatalogTest {
         assertEquals("باغ و گل محله", flowers.title)
         assertEquals(BaiosStatus.BUILT, flowers.status)
         assertEquals("flowers", flowers.action)
+        val wallet = items.first { it.id == "wallet" }
+        assertEquals("کیف پول و عضویت", wallet.title)
+        assertEquals(BaiosStatus.BUILT, wallet.status)
+        assertEquals("wallet", wallet.action)
     }
 }

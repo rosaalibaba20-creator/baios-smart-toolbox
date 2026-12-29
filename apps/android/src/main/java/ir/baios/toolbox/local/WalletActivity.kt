@@ -6,6 +6,11 @@ import ir.baios.toolbox.nava.GlassScreen
 
 import android.content.Intent
 import android.os.Bundle
+import ir.baios.toolbox.club.ClubMembership
+import ir.baios.toolbox.club.ClubOffer
+import ir.baios.toolbox.club.CustomerClubActivity
+import ir.baios.toolbox.club.LocalCustomerClubStore
+import ir.baios.toolbox.rooms.AppRoom
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -68,6 +73,12 @@ class WalletActivity : ComponentActivity() {
                     onBack = { finish() },
                     onOpenNeighborhood = {
                         startActivity(Intent(this, NeighborhoodActivity::class.java))
+                    },
+                    onOpenClub = {
+                        startActivity(
+                            Intent(this, CustomerClubActivity::class.java)
+                                .putExtra(CustomerClubActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+                        )
                     }
                 )
             }
@@ -79,14 +90,20 @@ class WalletActivity : ComponentActivity() {
 private fun WalletScreen(
     context: android.content.Context,
     onBack: () -> Unit,
-    onOpenNeighborhood: () -> Unit
+    onOpenNeighborhood: () -> Unit,
+    onOpenClub: () -> Unit
 ) {
     var savedIds by remember { mutableStateOf(LocalWalletStore.savedOfferIds(context)) }
     var followedIds by remember { mutableStateOf(LocalWalletStore.followedShopIds(context)) }
+    var lifeMembers by remember { mutableStateOf(LocalCustomerClubStore.loadMembers(context, AppRoom.LIFE)) }
+    var lifeOffers by remember { mutableStateOf(LocalCustomerClubStore.loadOffers(context, AppRoom.LIFE)) }
     var pendingDelete by remember { mutableStateOf<DemoOffer?>(null) }
     var pendingSave by remember { mutableStateOf<DemoOffer?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
+    val lifeSummary = remember(lifeMembers, lifeOffers) {
+        WalletMembershipOps.summarizeLifeRoom(lifeMembers, lifeOffers)
+    }
     val followedShops = WalletStateOps.followedShopsFromIds(followedIds)
     val savedOffers = WalletStateOps.savedOffersFromIds(savedIds)
     val moreDemoOffers = DemoCatalog.offers.filter { it.id !in savedIds }
@@ -107,13 +124,13 @@ private fun WalletScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "کیف عضویت (نمایشی)",
+                        "کیف پول و عضویت (نمایشی)",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = GoldAccent
                     )
                     Text(
-                        "همه کارت‌ها و پیشنهادها فقط روی گوشی ذخیره می‌شوند و نمایشی هستند.",
+                        "عضویت‌ها، امتیاز و پیشنهادهای نمایشی اتاق زندگی؛ همه فقط روی گوشی ذخیره می‌شوند.",
                         fontSize = 12.sp,
                         color = SoftText
                     )
@@ -124,7 +141,7 @@ private fun WalletScreen(
             }
 
             DemoBadgeBanner(
-                text = "نمایشی — بدون اتصال به سرور، بدون پرداخت و بدون داده واقعی. ذخیره و حذف هر پیشنهاد فقط با تأیید لمسی روی گوشی انجام می‌شود."
+                text = "نمایشی — بدون پرداخت، کارت بانکی، عضویت واقعی، پیام، تماس، اتصال به مغازه یا ارسال به سرور. داده شخصی (اتاق زندگی) و کسب‌وکار کاملاً جدا نگهداری می‌شوند."
             )
 
             feedback?.let { message ->
@@ -143,13 +160,107 @@ private fun WalletScreen(
                 }
             }
 
-            Button(
-                onClick = onOpenNeighborhood,
+            // Life-room demo summary card.
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoldAccent)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = EmeraldCard),
+                border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.35f))
             ) {
-                Text("باز کردن صفحه محله من (نمایشی)", color = EmeraldBg, fontWeight = FontWeight.SemiBold)
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "خلاصه اتاق زندگی",
+                            color = GoldAccent,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            WalletMembershipOps.DEMO_BADGE_FA,
+                            color = GoldAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "عضویت‌ها: ${WalletMembershipOps.numberFa(lifeSummary.membershipCount)}",
+                            color = SoftText,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            "امتیاز کل: ${WalletMembershipOps.numberFa(lifeSummary.totalPoints)}",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "پیشنهادها: ${WalletMembershipOps.numberFa(lifeSummary.offerCount)}",
+                            color = SoftText,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onOpenNeighborhood,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoldAccent)
+                ) {
+                    Text("محله من (نمایشی)", color = EmeraldBg, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = onOpenClub,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, GoldAccent)
+                ) {
+                    Text("باشگاه مشتریان (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+
+            Text(
+                "عضویت‌ها و امتیاز نمایشی اتاق زندگی",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            if (lifeSummary.memberships.isEmpty()) {
+                EmptyWalletBox("هنوز عضویت نمایشی‌ای در اتاق زندگی ثبت نشده است.")
+            } else {
+                lifeSummary.memberships.forEach { member ->
+                    LifeClubMembershipCard(member)
+                }
+            }
+
+            Text(
+                "پیشنهادهای نمایشی اتاق زندگی (${WalletMembershipOps.numberFa(lifeSummary.offerCount)} مورد)",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            if (lifeSummary.activeOffers.isEmpty()) {
+                EmptyWalletBox("پیشنهاد نمایشی فعالی در اتاق زندگی وجود ندارد.")
+            } else {
+                lifeSummary.activeOffers.forEach { offer ->
+                    LifeClubOfferCard(offer)
+                }
             }
 
             Text(
@@ -382,5 +493,87 @@ private fun EmptyWalletBox(text: String) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(text, color = SoftText, fontSize = 13.sp, modifier = Modifier.padding(14.dp))
+    }
+}
+
+@Composable
+private fun LifeClubMembershipCard(member: ClubMembership) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = EmeraldCard),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.28f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    member.labelFa,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    WalletMembershipOps.DEMO_BADGE_FA,
+                    color = GoldAccent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                "کد نمایشی: ${member.code} • سطح: ${member.tierFa} • امتیاز: ${WalletMembershipOps.numberFa(member.points)}",
+                color = GoldAccent,
+                fontSize = 13.sp
+            )
+            if (member.noteFa.isNotBlank()) {
+                Text(member.noteFa, color = SoftText, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LifeClubOfferCard(offer: ClubOffer) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = EmeraldCard),
+        border = BorderStroke(1.dp, GoldAccent.copy(alpha = 0.22f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    offer.titleFa,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    WalletMembershipOps.DEMO_BADGE_FA,
+                    color = GoldAccent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(offer.shopOrConditionFa, color = SoftText, fontSize = 12.sp)
+            Text(
+                "امتیاز موردنیاز (نمایشی): ${WalletMembershipOps.numberFa(offer.requiredPoints)}",
+                color = GoldAccent,
+                fontSize = 12.sp
+            )
+        }
     }
 }
