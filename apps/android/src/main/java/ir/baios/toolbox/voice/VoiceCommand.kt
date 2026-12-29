@@ -262,7 +262,10 @@ object VoiceCommandParser {
         if ("مغازه تازه" in t || "کشف مغازه" in t) {
             return VoiceCommand("discover_new_shop_open", VoiceRisk.GREEN, t)
         }
-        if ("منظومه" in t || "دنیای زندگی" in t || "گزارش شبانه" in t) {
+        if ("گزارش شبانه" in t) {
+            return VoiceCommand("nightly_report_open", VoiceRisk.GREEN, t)
+        }
+        if ("منظومه" in t || "دنیای زندگی" in t) {
             return VoiceCommand("life_orbit_open", VoiceRisk.GREEN, t)
         }
         if ("اوقات شرعی" in t || "اذان" in t) {

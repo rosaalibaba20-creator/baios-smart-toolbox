@@ -548,6 +548,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.morning.MorningReportActivity::class.java))
                 status = "صفحه گزارش صبحگاهی و مدیر روز (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "nightly_report_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.nightly.NightlyReportActivity::class.java))
+                status = "صفحه گزارش شبانه (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "life_inbox_open" -> {
                 startActivity(Intent(this, ir.baios.toolbox.inbox.LifeInboxActivity::class.java))
                 status = "صفحه صندوق ورودی زندگی (محلی) باز شد. جلسه گفت‌وگو بسته شد."

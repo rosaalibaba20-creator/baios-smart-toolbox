@@ -28,7 +28,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.BUILT, "حلقه واقعی روی گوشی با پاسخ لمسی و گزارش پنج از هفت؛ از اینجا باز می‌شود", "plan_day"),
         BaiosItem("morning", "گزارش صبحگاهی و مدیر روز", BaiosStatus.BUILT, "فقط از داده‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا با حداکثر سه اولویت؛ از اینجا باز می‌شود", "morning"),
         BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.BUILT, "فقط از داده واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "inbox"),
-        BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "در دنیای زندگی من", "orbit")
+        BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "فقط از کارها، یادآوری‌ها و پاسخ‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "nightly")
     )),
     BaiosCategory("مالی، مغازه و باشگاه", listOf(
         BaiosItem("finance", "صندوق مالی، جدول طلب و بدهی، «پولم کجا رفت؟»", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با گزارش ماهانه و جدول طلب و بدهی؛ از اینجا باز می‌شود", "finance"),

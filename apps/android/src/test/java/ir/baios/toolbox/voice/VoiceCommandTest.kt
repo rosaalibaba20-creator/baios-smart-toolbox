@@ -543,7 +543,8 @@ class VoiceCommandTest {
     @Test fun lifeOrbitOpensByVoice() {
         assertEquals("life_orbit_open", VoiceCommandParser.parse("بایوس منظومه").action)
         assertEquals("life_orbit_open", VoiceCommandParser.parse("دنیای زندگی من").action)
-        assertEquals("life_orbit_open", VoiceCommandParser.parse("گزارش شبانه").action)
+        assertEquals("nightly_report_open", VoiceCommandParser.parse("گزارش شبانه").action)
+        assertEquals("nightly_report_open", VoiceCommandParser.parse("بایوس گزارش شبانه").action)
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
     }

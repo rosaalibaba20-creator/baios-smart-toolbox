@@ -53,6 +53,7 @@ import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.morning.MorningReportActivity
+import ir.baios.toolbox.nightly.NightlyReportActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
@@ -89,6 +90,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
                             "morning" -> MorningReportActivity::class.java
+                            "nightly" -> NightlyReportActivity::class.java
                             "inbox" -> LifeInboxActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
                             "topics" -> TopicsMessagesActivity::class.java
