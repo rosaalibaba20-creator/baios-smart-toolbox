@@ -461,14 +461,8 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
             }
             "life_modules_open" -> {
                 endSession(speak = false)
-                startActivity(
-                    Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
-                        .putExtra(
-                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_PAGE,
-                            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.PAGE_MODULES
-                        )
-                )
-                status = "صفحه ماژول‌های زندگی باز شد. جلسه گفت‌وگو بسته شد."
+                startActivity(Intent(this, ModulesActivity::class.java))
+                status = "صفحه ماژول‌ها و انتخاب بخش‌ها باز شد؛ هیچ بخشی از پیش روشن نیست و دفتر اعتماد زمان هر تغییر را ثبت می‌کند. جلسه گفت‌وگو بسته شد."
             }
             "module_depth_open" -> {
                 val entry = ir.baios.toolbox.modules.ModuleDepthCatalog.byId(cmd.target)
