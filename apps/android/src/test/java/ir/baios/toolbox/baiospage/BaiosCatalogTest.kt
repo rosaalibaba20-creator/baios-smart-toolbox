@@ -77,5 +77,9 @@ class BaiosCatalogTest {
         assertEquals("باغ و گل محله", flowers.title)
         assertEquals(BaiosStatus.BUILT, flowers.status)
         assertEquals("flowers", flowers.action)
+        val returning = items.first { it.id == "returning" }
+        assertEquals("پیگیری مشتری برگشتی", returning.title)
+        assertEquals(BaiosStatus.BUILT, returning.status)
+        assertEquals("returning", returning.action)
     }
 }

@@ -330,6 +330,9 @@ object VoiceCommandParser {
         if ("باشگاه مشتریان" in t || "باشگاه مشتری" in t) {
             return VoiceCommand("customer_club_open", VoiceRisk.GREEN, t)
         }
+        if ("پیگیری مشتری برگشتی" in t || "مشتری برگشتی" in t) {
+            return VoiceCommand("returning_customers_open", VoiceRisk.GREEN, t)
+        }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
         }

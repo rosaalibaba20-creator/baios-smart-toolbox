@@ -59,6 +59,7 @@ import ir.baios.toolbox.nava.navaGlass
 import ir.baios.toolbox.notifications.NotificationCenterActivity
 import ir.baios.toolbox.pets.NeighborhoodPetsActivity
 import ir.baios.toolbox.profile.LocalProfileActivity
+import ir.baios.toolbox.returning.ReturningCustomersActivity
 import ir.baios.toolbox.reviews.ShopReviewsActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
@@ -95,6 +96,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "finance" -> FinanceBoxActivity::class.java
                             "shop_mode" -> ShopModeActivity::class.java
                             "deposit" -> DepositReceiptActivity::class.java
+                            "returning" -> ReturningCustomersActivity::class.java
                             "deadline" -> DeadlineGuardianActivity::class.java
                             "checklist_club" -> ClubChecklistActivity::class.java
                             "club" -> CustomerClubActivity::class.java

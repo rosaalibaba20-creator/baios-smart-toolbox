@@ -575,6 +575,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java))
                 status = "صفحه چک‌لیست نمونه و پل باشگاه (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "returning_customers_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.returning.ReturningCustomersActivity::class.java))
+                status = "صفحه پیگیری مشتری برگشتی (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "life_domain_open" -> {
                 startActivity(
                     Intent(this, ir.baios.toolbox.lifeorbit.LifeOrbitActivity::class.java)
