@@ -26,6 +26,8 @@ data class SecondMemoryNote(
 
 /** Pure logic for room-isolated second memory notes. */
 object SecondMemoryOps {
+    const val MAX_NOTES_PER_ROOM = 200
+
     /** Ensures the business room stays inaccessible until activated inside the app. */
     fun resolveVisibleRoom(state: RoomState, requested: AppRoom?): AppRoom {
         if (requested == AppRoom.BUSINESS && !state.businessActivated) return AppRoom.LIFE
@@ -61,7 +63,8 @@ object SecondMemoryOps {
             tags = parseTags(rawTags),
             jalaliDate = date
         )
-        val sameRoomOnly = existing.filter { it.room == room }
+        val sameRoomOnly = existing.filter { it.room == room }.take(MAX_NOTES_PER_ROOM)
+        if (sameRoomOnly.size >= MAX_NOTES_PER_ROOM) return sameRoomOnly to null
         return (listOf(note) + sameRoomOnly) to note
     }
 
@@ -77,6 +80,26 @@ object SecondMemoryOps {
         return own.filter { note ->
             note.text.contains(q) || note.tags.any { it.contains(q) }
         }
+    }
+
+    fun editNote(
+        existing: List<SecondMemoryNote>,
+        room: AppRoom,
+        noteId: String,
+        rawText: String,
+        rawTags: String
+    ): Pair<List<SecondMemoryNote>, Boolean> {
+        val clean = rawText.trim()
+        val sameRoom = existing.filter { it.room == room }.take(MAX_NOTES_PER_ROOM)
+        if (clean.isEmpty()) return sameRoom to false
+        var changed = false
+        val updated = sameRoom.map { note ->
+            if (note.id == noteId) {
+                changed = true
+                note.copy(text = clean, tags = parseTags(rawTags))
+            } else note
+        }
+        return updated to changed
     }
 
     fun deleteNote(
@@ -138,14 +161,17 @@ object SecondMemoryOps {
             val d = dateParts[2].toIntOrNull() ?: return@mapNotNull null
             val date = JalaliDate(y, m, d)
             if (!date.isValid()) return@mapNotNull null
+            val id = unescape(parts[0]).trim()
+            val text = unescape(parts[2]).trim()
+            if (id.isEmpty() || text.isEmpty()) return@mapNotNull null
             SecondMemoryNote(
-                id = unescape(parts[0]),
+                id = id,
                 room = expectedRoom,
-                text = unescape(parts[2]),
+                text = text,
                 tags = parseTags(unescape(parts[3])),
                 jalaliDate = date
             )
-        }
+        }.distinctBy { it.id }.take(MAX_NOTES_PER_ROOM)
 
     fun todayJalali(): JalaliDate = JalaliCalendar.today()
 }
@@ -183,6 +209,14 @@ class SecondMemoryStore(private val storeFor: (AppRoom) -> RoomKeyValueStore) {
 
     fun search(room: AppRoom, query: String): List<SecondMemoryNote> =
         SecondMemoryOps.search(notes(room), room, query)
+
+    fun editNote(room: AppRoom, noteId: String, text: String, rawTags: String = ""): Boolean {
+        val (updated, changed) = SecondMemoryOps.editNote(notes(room), room, noteId, text, rawTags)
+        if (changed) {
+            storeFor(room).putString(keyItems, SecondMemoryOps.encodeNotes(updated, room))
+        }
+        return changed
+    }
 
     fun deleteNote(room: AppRoom, noteId: String): Boolean {
         val (updated, changed) = SecondMemoryOps.deleteNote(notes(room), room, noteId)

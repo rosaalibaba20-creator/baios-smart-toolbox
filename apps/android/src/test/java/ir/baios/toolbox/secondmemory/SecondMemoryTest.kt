@@ -100,4 +100,32 @@ class SecondMemoryTest {
         assertEquals(AppRoom.BUSINESS, onlyBiz[0].room)
         assertEquals("بررسی فاکتورها", onlyBiz[0].text)
     }
+
+    @Test
+    fun editCapAndCorruptRecordsAreProtectedPerRoom() {
+        val stores = AppRoom.entries.associateWith { FakeKeyValueStore() }
+        val store = SecondMemoryStore { room -> stores.getValue(room) }
+        val date = JalaliDate(1405, 10, 5)
+        val note = store.addNote(AppRoom.LIFE, "متن اول", "خانه", date)!!
+        assertTrue(store.editNote(AppRoom.LIFE, note.id, "متن ویرایش‌شده", "خانه، کلید"))
+        assertFalse(store.editNote(AppRoom.BUSINESS, note.id, "نباید عوض شود", ""))
+        assertEquals("متن ویرایش‌شده", store.notes(AppRoom.LIFE).single().text)
+        assertEquals(listOf("خانه", "کلید"), store.notes(AppRoom.LIFE).single().tags)
+
+        repeat(199) { store.addNote(AppRoom.LIFE, "نکته $it", "", date) }
+        assertEquals(200, store.notes(AppRoom.LIFE).size)
+        assertNull(store.addNote(AppRoom.LIFE, "نکته اضافه", "", date))
+        assertEquals(200, store.notes(AppRoom.LIFE).size)
+        assertTrue(store.notes(AppRoom.BUSINESS).isEmpty())
+
+        val corrupt = buildString {
+            appendLine("خراب بدون جداکننده")
+            appendLine("|life|بدون شناسه||1405/10/9")
+            appendLine("mem-life-1|life|  ||1405/10/9")
+            appendLine("mem-life-2|life|سالم||1405/10/9")
+            appendLine("mem-life-2|life|تکراری||1405/10/9")
+            appendLine("mem-life-3|life|تاریخ خراب||1404/12/30")
+        }
+        assertEquals(listOf("سالم"), SecondMemoryOps.decodeNotes(corrupt, AppRoom.LIFE).map { it.text })
+    }
 }
