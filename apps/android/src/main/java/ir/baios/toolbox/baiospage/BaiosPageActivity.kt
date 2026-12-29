@@ -127,6 +127,29 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "feedback" -> FeedbackActivity::class.java
     "about" -> AboutAppActivity::class.java
     "tinyasr" -> TinyAsrActivity::class.java
+    "jalali_calendar" -> ir.baios.toolbox.roomcalendar.RoomCalendarActivity::class.java
+    "smart_reminder" -> ir.baios.toolbox.reminders.RoomRemindersActivity::class.java
+    "my_week" -> ir.baios.toolbox.week.MyWeekActivity::class.java
+    "onboarding" -> ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java
+    "order_queue" -> ir.baios.toolbox.orders.OrderQueueActivity::class.java
+    "partner_shops" -> ir.baios.toolbox.partners.PartnerShopsActivity::class.java
+    "capacity_ticket" -> ir.baios.toolbox.tickets.CapacityTicketActivity::class.java
+    "open_slots" -> ir.baios.toolbox.slots.OpenSlotsTodayActivity::class.java
+    "shop_visibility" -> ir.baios.toolbox.visibility.ShopVisibilityActivity::class.java
+    "shopping_goal" -> ir.baios.toolbox.goals.ShoppingGoalActivity::class.java
+    "trust_receipts" -> ir.baios.toolbox.trust.TrustReceiptsActivity::class.java
+    "neighbor_baskets" -> ir.baios.toolbox.baskets.NeighborBasketsActivity::class.java
+    "carpool" -> ir.baios.toolbox.carpool.NeighborhoodCarpoolActivity::class.java
+    "classes" -> ir.baios.toolbox.classes.NeighborhoodClassesActivity::class.java
+    "discover_shop" -> ir.baios.toolbox.discover.DiscoverNewShopActivity::class.java
+    "lost_found" -> ir.baios.toolbox.lostfound.LostFoundActivity::class.java
+    "neighbor_market" -> ir.baios.toolbox.market.NeighborMarketActivity::class.java
+    "neighbor_service" -> ir.baios.toolbox.services.NeighborServiceActivity::class.java
+    "sports" -> ir.baios.toolbox.sports.NeighborhoodSportsActivity::class.java
+    "neighborhood_calendar" -> ir.baios.toolbox.calendar.NeighborhoodCalendarActivity::class.java
+    "needs" -> ir.baios.toolbox.deals.NeedsActivity::class.java
+    "neighborhood_map" -> ir.baios.toolbox.trust.NeighborhoodMapActivity::class.java
+    "why_message" -> ir.baios.toolbox.privacy.WhyThisMessageActivity::class.java
     else -> null
 }
 
