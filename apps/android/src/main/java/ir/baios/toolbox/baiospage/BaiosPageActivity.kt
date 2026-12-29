@@ -69,6 +69,7 @@ import ir.baios.toolbox.search.GlobalSearchActivity
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.settings.AppSettingsActivity
 import ir.baios.toolbox.shopmode.ShopModeActivity
+import ir.baios.toolbox.simplemode.SimpleModeActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
 import ir.baios.toolbox.topics.TopicsMessagesActivity
@@ -133,6 +134,48 @@ class BaiosPageActivity : ComponentActivity() {
                     onBack = { finish() },
                     onAction = { action ->
                         val cls = baiosActionClass(action)
+                        val cls = when (action) {
+                            "tree" -> TreeOfLifeActivity::class.java
+                            "garden" -> RelationshipGardenActivity::class.java
+                            "second_memory" -> SecondMemoryActivity::class.java
+                            "plan_day" -> PlanMyDayActivity::class.java
+                            "morning" -> MorningReportActivity::class.java
+                            "nightly" -> NightlyReportActivity::class.java
+                            "inbox" -> LifeInboxActivity::class.java
+                            "orbit" -> LifeOrbitActivity::class.java
+                            "topics" -> TopicsMessagesActivity::class.java
+                            "finance" -> FinanceBoxActivity::class.java
+                            "shop_mode" -> ShopModeActivity::class.java
+                            "deposit" -> DepositReceiptActivity::class.java
+                            "returning" -> ReturningCustomersActivity::class.java
+                            "deadline" -> DeadlineGuardianActivity::class.java
+                            "checklist_club" -> ClubChecklistActivity::class.java
+                            "club" -> CustomerClubActivity::class.java
+                            "wallet" -> WalletActivity::class.java
+                            "neighborhood" -> NeighborhoodActivity::class.java
+                            "groupbuy" -> GroupBuyActivity::class.java
+                            "reviews" -> ShopReviewsActivity::class.java
+                            "cafe" -> CafeMenuActivity::class.java
+                            "kitchen" -> NeighborhoodKitchenActivity::class.java
+                            "care" -> NeighborhoodCareActivity::class.java
+                            "repair" -> NeighborhoodRepairActivity::class.java
+                            "flowers" -> NeighborhoodFlowersActivity::class.java
+                            "daily_shopping" -> NeighborhoodDailyShoppingActivity::class.java
+                            "gatherings" -> NeighborhoodGatheringsActivity::class.java
+                            "alerts" -> NeighborhoodAlertsActivity::class.java
+                            "pets" -> NeighborhoodPetsActivity::class.java
+                            "modules" -> ModulesActivity::class.java
+                            "smart_home_demo" -> SmartHomeDemoActivity::class.java
+                            "voice_guide" -> VoiceCommandsGuideActivity::class.java
+                            "voice" -> VoiceActivity::class.java
+                            "settings" -> AppSettingsActivity::class.java
+                            "profile" -> LocalProfileActivity::class.java
+                            "notifications" -> NotificationCenterActivity::class.java
+                            "backup" -> LocalBackupActivity::class.java
+                            "accessibility" -> AccessibilityActivity::class.java
+                            "simple_mode" -> SimpleModeActivity::class.java
+                            else -> null
+                        }
                         if (cls != null) {
                             val intent = Intent(this, cls)
                             if (action == "second_memory") {

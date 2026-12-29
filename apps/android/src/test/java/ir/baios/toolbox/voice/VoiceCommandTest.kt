@@ -711,5 +711,17 @@ class VoiceCommandTest {
         val web = VoiceCommandParser.parse("جستجو کن آب و هوای همدان")
         assertEquals("web_search", web.action)
         assertEquals(VoiceRisk.YELLOW, web.risk)
+    @Test fun simpleModeOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس حالت ساده")
+        assertEquals("simple_mode_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("simple_mode_open", VoiceCommandParser.parse("حالت ساده").action)
+        assertEquals("simple_mode_open", VoiceCommandParser.parse("کم‌حواس‌پرتی").action)
+    @Test fun onboardingTourOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس آموزش شروع کار")
+        assertEquals("onboarding_tour_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("onboarding_tour_open", VoiceCommandParser.parse("آموزش شروع کار").action)
+        assertEquals("onboarding_tour_open", VoiceCommandParser.parse("تور برنامه").action)
     }
 }
