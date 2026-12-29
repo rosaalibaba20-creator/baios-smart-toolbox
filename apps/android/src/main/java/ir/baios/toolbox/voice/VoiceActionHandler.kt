@@ -563,6 +563,7 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java))
                 status = "صفحه آموزش شروع کار (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "feedback_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.feedback.FeedbackActivity::class.java))
