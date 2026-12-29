@@ -77,6 +77,12 @@ class AppSettingsActivity : ComponentActivity() {
                             Intent(this, NotificationCenterActivity::class.java)
                                 .putExtra(NotificationCenterActivity.EXTRA_ROOM_ID, room.id)
                         )
+                    },
+                    onOpenBackup = { room ->
+                        startActivity(
+                            Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java)
+                                .putExtra(ir.baios.toolbox.backup.LocalBackupActivity.EXTRA_ROOM_ID, room.id)
+                        )
                     }
                 )
             }
@@ -94,7 +100,8 @@ private fun AppSettingsScreen(
     businessActivated: Boolean,
     onBack: () -> Unit,
     onOpenProfile: (AppRoom) -> Unit,
-    onOpenNotifications: (AppRoom) -> Unit
+    onOpenNotifications: (AppRoom) -> Unit,
+    onOpenBackup: (AppRoom) -> Unit
 ) {
     val context = LocalContext.current
     val store = remember(context) { RoomSettingsStore.fromContext(context) }
@@ -248,6 +255,11 @@ private fun AppSettingsScreen(
                     title = "اعلان‌ها",
                     subtitle = "روشن و خاموش‌کردن جداگانه اعلان یادآوری‌های واقعی روی گوشی",
                     onClick = { onOpenNotifications(activeRoom) }
+                )
+                ShortcutItem(
+                    title = "پشتیبان‌گیری و بازیابی (محلی)",
+                    subtitle = "تهیه و بازیابی نسخه پشتیبان روی گوشی با پیش‌نمایش و تأیید لمسی؛ بدون ارسال به سرور",
+                    onClick = { onOpenBackup(activeRoom) }
                 )
             }
 

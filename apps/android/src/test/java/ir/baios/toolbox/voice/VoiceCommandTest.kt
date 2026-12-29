@@ -681,6 +681,8 @@ class VoiceCommandTest {
         assertEquals("profile_open", VoiceCommandParser.parse("پروفایل").action)
         assertEquals("profile_open", VoiceCommandParser.parse("بایوس پروفایل من").action)
         assertEquals("profile_open", VoiceCommandParser.parse("ورود و ثبت‌نام").action)
+        assertEquals("backup_open", VoiceCommandParser.parse("بایوس پشتیبان‌گیری").action)
+        assertEquals("backup_open", VoiceCommandParser.parse("پشتیبان‌گیری").action)
         assertEquals("notifications_center_open", VoiceCommandParser.parse("مرکز اعلان‌ها").action)
         assertEquals("notifications_center_open", VoiceCommandParser.parse("اعلان‌های بایوس").action)
         assertEquals("notifications_center_open", VoiceCommandParser.parse("تنظیمات اعلان‌ها").action)
