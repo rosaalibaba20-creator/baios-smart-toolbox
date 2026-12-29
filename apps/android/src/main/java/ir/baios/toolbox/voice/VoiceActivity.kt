@@ -131,6 +131,12 @@ class VoiceActivity : ComponentActivity() {
         get() = contactChoicesState.value
         set(value) { contactChoicesState.value = value }
     internal var contactChoicesFor: String = ""
+    // Nearby executable commands shown under the reply when a heard
+    // phrase matches nothing (rosa, 2026-12-29); tapping one runs it.
+    internal val nearbyCommandsState = mutableStateOf<List<VoiceGuideEntry>>(emptyList())
+    internal var nearbyCommands: List<VoiceGuideEntry>
+        get() = nearbyCommandsState.value
+        set(value) { nearbyCommandsState.value = value }
     internal var awaitingContactPermission: VoiceCommand? = null
     internal val listeningState = mutableStateOf(false)
     internal var listening: Boolean
@@ -433,9 +439,35 @@ class VoiceActivity : ComponentActivity() {
         }
     }
 
+    /** Run a command tapped in the «؟» list or the nearby list:
+     *  close the microphone first so the tap is not competing with
+     *  a live recognizer, then go through the exact same parser
+     *  and risk rules as a spoken command. */
+    internal fun runTappedCommand(phrase: String) {
+        listenGeneration++
+        tinyAsr?.stop()
+        recognizer?.cancel()
+        listening = false
+        nearbyCommands = emptyList()
+        runCommand(phrase)
+    }
+
     internal fun runCommand(raw: String) {
         heardState.value = raw
         val cmd = VoiceCommandParser.parse(raw)
+        if (cmd.action == "unknown") {
+            // No matching command: do not guess, but show the
+            // closest executable commands under the reply so the
+            // user can tap one or learn its exact spoken format.
+            nearbyCommands = VoiceCommandsGuideOps.nearby(raw)
+            say(
+                "«${cmd.text}» را نفهمیدم و حدس نمی‌زنم. " +
+                    "نزدیک‌ترین فرمان‌های قابل اجرا را پایین صفحه گذاشتم؛ " +
+                    "یکی را لمس کن تا اجرا شود، یا با همان قالب گفته شود."
+            )
+            return
+        }
+        nearbyCommands = emptyList()
         when {
             cmd.action == "session_end" -> {
                 if (sessionActive) endSession(speak = true)

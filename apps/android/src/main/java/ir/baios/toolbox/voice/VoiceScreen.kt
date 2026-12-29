@@ -96,6 +96,7 @@ import java.util.Locale
 @Composable
 internal fun VoiceActivity.VoiceScreen() {
         var typed by remember { mutableStateOf("") }
+        var showCommands by remember { mutableStateOf(false) }
         var lightOn by remember { mutableStateOf(false) }
         var musicOn by remember { mutableStateOf(false) }
         val nowFa = remember {
@@ -163,9 +164,11 @@ internal fun VoiceActivity.VoiceScreen() {
                             )
                         }
                     }
-                    NavaIconButton("🕘", "راهنما") {
-                        endSession(speak = false)
-                        startActivity(Intent(this@VoiceScreen, VoiceCommandsGuideActivity::class.java))
+                    // «؟» in the corner (rosa, 2026-12-29): every
+                    // executable command as a tappable link, with
+                    // the exact spoken format beside it.
+                    NavaIconButton("؟", "فهرست فرمان‌های قابل اجرا") {
+                        showCommands = true
                     }
                     NavaIconButton("⚙️", "انتخاب بخش‌ها") {
                         endSession(speak = false)
@@ -291,6 +294,31 @@ internal fun VoiceActivity.VoiceScreen() {
                         fontSize = 19.sp, fontWeight = FontWeight.Bold,
                         color = Nava.OnSurface, lineHeight = 33.sp
                     )
+                }
+
+                // Nearby executable commands when the heard phrase
+                // matched nothing: tap to run, format shown so the
+                // same command can be spoken next time.
+                if (nearbyCommands.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navaGlass(24)
+                            .padding(16.dp)
+                            .testTag("voice-nearby-commands"),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "منظورت این‌ها بود؟ یکی را لمس کن تا اجرا شود",
+                            fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                            color = Nava.OnSurface
+                        )
+                        nearbyCommands.forEach { entry ->
+                            VoiceCommandLinkRow(entry) {
+                                runTappedCommand(entry.executablePhraseFa)
+                            }
+                        }
+                    }
                 }
 
                 // Quick suggestion chips, like the photo. Alarm, weather and
@@ -522,6 +550,43 @@ internal fun VoiceActivity.VoiceScreen() {
                 Spacer(Modifier.height(8.dp))
             }
         }
+        if (showCommands) {
+            AlertDialog(
+                onDismissRequest = { showCommands = false },
+                title = { Text("فرمان‌های قابل اجرا") },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .height(520.dp)
+                            .verticalScroll(rememberScrollState())
+                            .testTag("voice-commands-list"),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "روی هر فرمان لمس کن تا اجرا شود. قالب گفتن هر فرمان کنارش نوشته شده؛ " +
+                                "فرمان‌های زرد اول پیش‌نمایش می‌شوند و فقط با تأیید لمسی ادامه پیدا می‌کنند.",
+                            fontSize = 13.sp, color = Nava.OnSurfaceVariant, lineHeight = 22.sp
+                        )
+                        VoiceCommandsGuideOps.executable().forEach { entry ->
+                            VoiceCommandLinkRow(entry) {
+                                showCommands = false
+                                runTappedCommand(entry.executablePhraseFa)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    OutlinedButton(onClick = {
+                        showCommands = false
+                        endSession(speak = false)
+                        startActivity(Intent(this@VoiceScreen, VoiceCommandsGuideActivity::class.java))
+                    }) { Text("راهنمای کامل") }
+                },
+                dismissButton = {
+                    OutlinedButton(onClick = { showCommands = false }) { Text("بستن") }
+                }
+            )
+        }
         pending?.let { cmd ->
             AlertDialog(
                 onDismissRequest = { cancelPending() },
@@ -574,3 +639,44 @@ internal fun VoiceActivity.VoiceScreen() {
             )
         }
     }
+
+/** One tappable command link: title, exact spoken format beside it,
+ *  and the risk boundary in plain words. Used by the «؟» list and
+ *  by the nearby-commands list under an unmatched phrase. */
+@Composable
+internal fun VoiceCommandLinkRow(entry: VoiceGuideEntry, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navaGlass(16)
+            .semantics {
+                contentDescription = "اجرای فرمان ${entry.titleFa}"
+                role = Role.Button
+            }
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .testTag("voice-command-${entry.id}"),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                entry.titleFa,
+                fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = Nava.PrimaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                if (entry.risk == VoiceRisk.YELLOW) "پیش‌نمایش و تأیید لمسی" else "اجرا روی گوشی",
+                fontSize = 11.sp, color = Nava.OnSurfaceVariant
+            )
+        }
+        Text(
+            "بگو: «${entry.samplePhraseFa}»",
+            fontSize = 13.sp, color = Nava.OnSurface, lineHeight = 21.sp
+        )
+    }
+}
