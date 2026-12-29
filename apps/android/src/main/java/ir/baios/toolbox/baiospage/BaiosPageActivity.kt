@@ -70,6 +70,7 @@ import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
 import ir.baios.toolbox.topics.TopicsMessagesActivity
 import ir.baios.toolbox.voice.SmartHomeDemoActivity
+import ir.baios.toolbox.voice.VoiceCommandsGuideActivity
 import ir.baios.toolbox.voice.VoiceActivity
 
 /** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
@@ -117,6 +118,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "pets" -> NeighborhoodPetsActivity::class.java
                             "modules" -> ModulesActivity::class.java
                             "smart_home_demo" -> SmartHomeDemoActivity::class.java
+                            "voice_guide" -> VoiceCommandsGuideActivity::class.java
                             "voice" -> VoiceActivity::class.java
                             "settings" -> AppSettingsActivity::class.java
                             "profile" -> LocalProfileActivity::class.java

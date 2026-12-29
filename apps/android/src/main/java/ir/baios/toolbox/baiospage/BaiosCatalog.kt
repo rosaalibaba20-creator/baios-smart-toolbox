@@ -68,6 +68,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("voice-note", "یادداشت «یادت باشه» و هدف صوتی", BaiosStatus.BUILT, "از دستیار صوتی", "voice"),
         BaiosItem("voice-search", "جستجو و نقشه با صدا", BaiosStatus.BUILT, "از دستیار صوتی", "voice"),
         BaiosItem("voice-home", "خانه هوشمند با صدا", BaiosStatus.PARTIAL, "نمایشی و محلی بدون کنترل وسیله واقعی؛ فرمان‌های حساس مسدودند؛ از اینجا باز می‌شود", "smart_home_demo"),
+        BaiosItem("voice-guide", "راهنما و فهرست فرمان‌های صوتی", BaiosStatus.BUILT, "فهرست لمسی و جستجوپذیر فرمان‌های سبز، زرد و قرمز با مرز روشن هر فرمان؛ از اینجا و صفحه دستیار باز می‌شود", "voice_guide"),
         BaiosItem("voice-local", "شماره‌ها و نشانی‌های ذخیره‌شده و پیش‌نویس سفارش صوتی", BaiosStatus.BUILT, "فقط داده ذخیره‌شده روی گوشی؛ سفارش با پیش‌نمایش و تأیید لمسی فقط پیش‌نویس محلی می‌شود و ارسال یا پرداخت ندارد؛ از دستیار صوتی", "voice"),
         BaiosItem("voice-more", "آخرین تماس‌گیرنده", BaiosStatus.SOON, "به‌دلیل نبود دسترسی امن به سابقه تماس صادقانه به‌زودی نمایش داده می‌شود")
     )),

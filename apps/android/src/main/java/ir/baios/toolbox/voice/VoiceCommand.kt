@@ -511,6 +511,9 @@ object VoiceCommandParser {
         if ("تخفیف" in t || "پیشنهاد" in t) return VoiceCommand("offers_show", VoiceRisk.GREEN, t)
         if ("کیف" in t || "عضویت" in t) return VoiceCommand("wallet_show", VoiceRisk.GREEN, t)
         if ("سررسید" in t || "قسط" in t) return VoiceCommand("dues_show", VoiceRisk.GREEN, t)
+        if ("راهنمای فرمان" in t || "فهرست فرمان" in t || "راهنما و فهرست فرمان" in t) {
+            return VoiceCommand("voice_guide_open", VoiceRisk.GREEN, t)
+        }
         if ("راهنما" in t || "کمک" in t) return VoiceCommand("help", VoiceRisk.GREEN, t)
         when (val orbitMatch = ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.matchGlobal(t)) {
             is ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.Match.SubcategoryMatch ->

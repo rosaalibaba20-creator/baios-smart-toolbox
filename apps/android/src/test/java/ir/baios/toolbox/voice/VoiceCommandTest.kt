@@ -664,6 +664,13 @@ class VoiceCommandTest {
         assertEquals("needs_open", VoiceCommandParser.parse("بایوس اعلام نیاز").action)
         assertEquals("shop_reviews_open", VoiceCommandParser.parse("بایوس امتیاز و نظر مغازه").action)
     }
+    @Test fun voiceCommandsGuideOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس راهنمای فرمان‌ها")
+        assertEquals("voice_guide_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("voice_guide_open", VoiceCommandParser.parse("فهرست فرمان‌ها").action)
+        assertEquals("help", VoiceCommandParser.parse("راهنما").action)
+    }
     @Test fun localSettingsProfileAndNotificationsOpenByVoice() {
         assertEquals("app_settings_open", VoiceCommandParser.parse("بایوس تنظیمات و حالت شب").action)
         assertEquals("app_settings_open", VoiceCommandParser.parse("تنظیمات بایوس").action)
