@@ -44,7 +44,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "از اینجا باز می‌شود", "neighborhood"),
         BaiosItem("groupbuy", "خرید گروهی و اعلام نیاز", BaiosStatus.BUILT, "از اینجا باز می‌شود", "groupbuy"),
         BaiosItem("reviews", "امتیاز و نظر مغازه", BaiosStatus.BUILT, "از اینجا باز می‌شود", "reviews"),
-        BaiosItem("cafe", "منوی سه‌بعدی کافه", BaiosStatus.PARTIAL, "نسخه نمایشی روی گوشی موجود است", "cafe"),
+        BaiosItem("cafe", "منوی سه‌بعدی کافه", BaiosStatus.BUILT, "نمایشی و محلی با نمایش روی میز؛ از اینجا و «محله من» باز می‌شود", "cafe"),
         BaiosItem("book-lending", "کتاب و امانت محله", BaiosStatus.SOON, "درخواست باز ۳۷؛ هنوز در اپ نیست"),
         BaiosItem("tool-lending", "ابزار امانت محله", BaiosStatus.SOON, "درخواست باز ۶۴؛ هنوز در اپ نیست"),
         BaiosItem("kitchen", "آشپزخانه همسایه", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "kitchen"),

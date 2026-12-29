@@ -97,6 +97,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenPets = {
                         startActivity(Intent(this, ir.baios.toolbox.pets.NeighborhoodPetsActivity::class.java))
+                    },
+                    onOpenCafe = {
+                        startActivity(Intent(this, ir.baios.toolbox.cafe.CafeMenuActivity::class.java))
                     }
                 )
             }
@@ -116,7 +119,8 @@ private fun NeighborhoodScreen(
     onOpenGatherings: () -> Unit,
     onOpenDailyShopping: () -> Unit,
     onOpenAlerts: () -> Unit,
-    onOpenPets: () -> Unit
+    onOpenPets: () -> Unit,
+    onOpenCafe: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -281,6 +285,15 @@ private fun NeighborhoodScreen(
                 border = BorderStroke(1.dp, GoldAccent)
             ) {
                 Text("حیوان خانگی محله (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenCafe,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("منوی سه‌بعدی کافه (نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             Text(
