@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import ir.baios.toolbox.alerts.NeighborhoodAlertsActivity
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
+import ir.baios.toolbox.flowers.NeighborhoodFlowersActivity
 import ir.baios.toolbox.repair.NeighborhoodRepairActivity
 import ir.baios.toolbox.clubbridge.ClubChecklistActivity
 import ir.baios.toolbox.club.CustomerClubActivity
@@ -105,6 +106,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "kitchen" -> NeighborhoodKitchenActivity::class.java
                             "care" -> NeighborhoodCareActivity::class.java
                             "repair" -> NeighborhoodRepairActivity::class.java
+                            "flowers" -> NeighborhoodFlowersActivity::class.java
                             "daily_shopping" -> NeighborhoodDailyShoppingActivity::class.java
                             "gatherings" -> NeighborhoodGatheringsActivity::class.java
                             "alerts" -> NeighborhoodAlertsActivity::class.java
