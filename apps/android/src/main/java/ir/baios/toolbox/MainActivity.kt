@@ -758,6 +758,7 @@ private fun BusinessRoomContent(
     onOpenSecondMemory: () -> Unit,
     open: (Class<*>) -> Unit
 ) {
+    val context = LocalContext.current
     // Glass + neumorphism shell (rosa's prompt, batch three 2026-12-26)
     // mounted on the existing logic: every button, note save and page
     // switch keeps its previous connection; phosphor lime is reserved
