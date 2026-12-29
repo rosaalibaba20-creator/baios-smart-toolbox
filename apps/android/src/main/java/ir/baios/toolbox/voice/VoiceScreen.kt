@@ -528,10 +528,17 @@ internal fun VoiceActivity.VoiceScreen() {
                 title = { Text("پیش‌نمایش فرمان حساس") },
                 text = {
                     Text(
-                        "شنیده شد: «${cmd.text}»\n" +
-                            (if (cmd.target.isNotBlank()) "گیرنده یا مقصد: ${cmd.target}\n" else "") +
-                            (if (cmd.body.isNotBlank()) "متن یا نشانی: ${cmd.body}\n" else "") +
-                            "هیچ پیام یا تماسی خودکار انجام نمی‌شود؛ فقط برنامه مربوط با متن آماده باز می‌شود و دکمه نهایی را خودت می‌زنی."
+                        if (cmd.action == "call_prepare") {
+                            "تماس با: ${cmd.target}\n" +
+                                "شماره: ${cmd.body}\n" +
+                                "با تأیید لمسی، شماره‌گیر گوشی با همین شماره آماده باز می‌شود؛ " +
+                                "تماس خودکار برقرار نمی‌شود و دکمه تماس را خودت می‌زنی."
+                        } else {
+                            "شنیده شد: «${cmd.text}»\n" +
+                                (if (cmd.target.isNotBlank()) "گیرنده یا مقصد: ${cmd.target}\n" else "") +
+                                (if (cmd.body.isNotBlank()) "متن یا نشانی: ${cmd.body}\n" else "") +
+                                "هیچ پیام یا تماسی خودکار انجام نمی‌شود؛ فقط برنامه مربوط با متن آماده باز می‌شود و دکمه نهایی را خودت می‌زنی."
+                        }
                     )
                 },
                 confirmButton = {
@@ -539,6 +546,30 @@ internal fun VoiceActivity.VoiceScreen() {
                 },
                 dismissButton = {
                     OutlinedButton(onClick = { cancelPending() }) { Text("لغو") }
+                }
+            )
+        }
+        if (contactChoices.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { cancelContactChoices() },
+                title = { Text("کدام مخاطب؟") },
+                text = {
+                    Column {
+                        Text("چند مخاطب شبیه «$contactChoicesFor» پیدا شد؛ یکی را انتخاب کن:")
+                        Spacer(Modifier.height(8.dp))
+                        contactChoices.forEach { candidate ->
+                            OutlinedButton(
+                                onClick = { chooseContact(candidate) },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            ) {
+                                Text("${candidate.name} — ${candidate.number}")
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    OutlinedButton(onClick = { cancelContactChoices() }) { Text("لغو") }
                 }
             )
         }
