@@ -357,6 +357,9 @@ object VoiceCommandParser {
         if ("تعمیرکار محله" in t || "تعمیرات خانه" in t) {
             return VoiceCommand("neighborhood_repair_open", VoiceRisk.GREEN, t)
         }
+        if ("باغ و گل محله" in t || "باغ و گل" in t) {
+            return VoiceCommand("neighborhood_flowers_open", VoiceRisk.GREEN, t)
+        }
         if ("نگهداری کودک و سالمند" in t || "نگهداری کودک" in t || "همراهی سالمند" in t) {
             return VoiceCommand("neighborhood_care_open", VoiceRisk.GREEN, t)
         }

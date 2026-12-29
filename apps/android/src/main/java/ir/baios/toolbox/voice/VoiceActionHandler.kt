@@ -377,6 +377,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.repair.NeighborhoodRepairActivity::class.java))
                 status = "صفحه تعمیرکار محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "neighborhood_flowers_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.flowers.NeighborhoodFlowersActivity::class.java))
+                status = "صفحه باغ و گل محله (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "neighborhood_care_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.care.NeighborhoodCareActivity::class.java))
