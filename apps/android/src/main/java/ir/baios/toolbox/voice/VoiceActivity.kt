@@ -82,6 +82,8 @@ import ir.baios.toolbox.modules.ModuleStore
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.NavaBackdrop
+import ir.baios.toolbox.tinyasr.TinyAsrRecognizer
+import ir.baios.toolbox.tinyasr.TinyAsrStore
 import ir.baios.toolbox.ui.AuroraArt
 import ir.baios.toolbox.ui.AuroraIllustration
 import ir.baios.toolbox.nava.navaGlass
@@ -108,6 +110,9 @@ import java.util.Locale
 class VoiceActivity : ComponentActivity() {
     internal val tools by lazy { PhoneTools(this) }
     internal var recognizer: SpeechRecognizer? = null
+    internal var tinyAsr: TinyAsrRecognizer? = null
+    internal var tinyAsrFailedThisSession = false
+    internal var tinyAsrGeneration = 0
     internal val heardState = mutableStateOf("")
     internal val statusState = mutableStateOf(
         "دکمه میکروفون را یک بار لمس کن و بگو: «بایوس چراغ‌قوه را روشن کن»، بعد «ساعت چنده»، و برای بستن «تمام»"
@@ -172,6 +177,7 @@ class VoiceActivity : ComponentActivity() {
 
     override fun onDestroy() {
         endSession(speak = false)
+        tinyAsr?.destroy()
         recognizer?.destroy()
         super.onDestroy()
     }
@@ -183,6 +189,7 @@ class VoiceActivity : ComponentActivity() {
     internal fun say(text: String) {
         status = text
         listenGeneration++
+        tinyAsr?.stop()
         recognizer?.cancel()
         listening = false
         scheduleRelistenFallback()
@@ -211,6 +218,7 @@ class VoiceActivity : ComponentActivity() {
 
     internal fun startSession() {
         sessionActive = true
+        tinyAsrFailedThisSession = false
         consecutiveMisses = 0
         status = "جلسه گفت‌وگو روشن شد؛ فرمانت را بگو، مثلاً «بایوس چراغ‌قوه را روشن کن». برای بستن بگو «تمام» یا دوباره لمس کن."
         startListening()
@@ -222,6 +230,7 @@ class VoiceActivity : ComponentActivity() {
         listenGeneration++
         relistenFallback?.let { handler.removeCallbacks(it) }
         relistenFallback = null
+        tinyAsr?.stop()
         recognizer?.cancel()
         listening = false
         if (!wasActive) return
@@ -237,6 +246,58 @@ class VoiceActivity : ComponentActivity() {
                 this, arrayOf(Manifest.permission.RECORD_AUDIO), 41
             )
             status = "برای فرمان صوتی مجوز میکروفون لازم است؛ اگر ندادی، فرمان را در کادر بنویس."
+            return
+        }
+        val tinyStore = TinyAsrStore(this)
+        if (!tinyAsrFailedThisSession && tinyStore.isReady()) {
+            listenGeneration++
+            val generation = listenGeneration
+            tinyAsrGeneration = generation
+            listening = true
+            status = "🔴 با TinyASR روی گوشی گوش می‌دهم… فرمان را بگو یا بگو «تمام»."
+            if (tinyAsr == null) {
+                tinyAsr = TinyAsrRecognizer(
+                    context = this,
+                    store = tinyStore,
+                    onPartial = { partial ->
+                        if (tinyAsrGeneration == listenGeneration && sessionActive) {
+                            heardState.value = partial
+                            status = "شنیدم: «$partial»…"
+                        }
+                    },
+                    onFinal = { heard ->
+                        if (tinyAsrGeneration == listenGeneration && sessionActive) {
+                            listening = false
+                            heardState.value = heard
+                            consecutiveMisses = 0
+                            runCommand(heard)
+                        }
+                    },
+                    onError = { error ->
+                        if (tinyAsrGeneration == listenGeneration && sessionActive) {
+                            listening = false
+                            when (error) {
+                                "timeout" -> endSession(
+                                    speak = true,
+                                    message = "چند ثانیه سکوت شد؛ جلسه گفت‌وگو بسته شد و میکروفون خاموش است."
+                                )
+                                "no_match" -> onMiss("فرمان فهمیده نشد")
+                                else -> {
+                                    // Honest fallback: one TinyASR failure
+                                    // switches this session to Android's
+                                    // recognizer instead of looping.
+                                    tinyAsrFailedThisSession = true
+                                    status = "TinyASR آماده نشد ($error)؛ با روش فعلی گوشی ادامه می‌دهم."
+                                    handler.postDelayed({
+                                        if (sessionActive && !listening) startListening()
+                                    }, 500)
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+            tinyAsr?.start()
             return
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -371,6 +432,7 @@ class VoiceActivity : ComponentActivity() {
                 // Sensitive command: microphone closes while the
                 // preview waits for a touch confirmation.
                 listenGeneration++
+                tinyAsr?.stop()
                 recognizer?.cancel()
                 listening = false
                 pending = cmd

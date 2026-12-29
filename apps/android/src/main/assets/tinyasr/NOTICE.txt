@@ -1,0 +1,7 @@
+TinyASR WebAssembly engine (tinyasr.wasm.b64, base64 of tinyasr.wasm) and the optional official
+Persian model pack are from TelegramMessenger/TinyASR and
+https://github.com/dkaraush/tinyasr, licensed under Apache License 2.0.
+The full license text is in LICENSE-Apache-2.0.txt in this folder.
+Silero VAD is MIT-licensed. Models were trained primarily on YODAS v3
+(CC BY 3.0). The Persian model is not bundled in the APK; the user
+downloads and imports it separately.

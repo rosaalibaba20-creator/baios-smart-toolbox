@@ -101,6 +101,7 @@
         <activity android:name=".onboarding.OnboardingTourActivity" android:exported="false"/>
         <activity android:name=".feedback.FeedbackActivity" android:exported="false"/>
         <activity android:name=".about.AboutAppActivity" android:exported="false"/>
+        <activity android:name=".tinyasr.TinyAsrActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
