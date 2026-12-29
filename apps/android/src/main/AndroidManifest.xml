@@ -40,6 +40,7 @@
         </activity>
         <activity android:name=".voice.VoiceActivity" android:exported="false"/>
         <activity android:name=".baiospage.BaiosPageActivity" android:exported="false"/>
+        <activity android:name=".baiospage.FutureCapabilitiesActivity" android:exported="false"/>
         <activity android:name=".modules.ModulesActivity" android:exported="false"/>
         <activity android:name=".local.WalletActivity" android:exported="false"/>
         <activity android:name=".shopmode.ShopModeActivity" android:exported="false"/>

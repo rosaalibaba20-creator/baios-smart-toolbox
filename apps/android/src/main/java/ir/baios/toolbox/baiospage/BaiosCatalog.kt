@@ -111,3 +111,97 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("tinyasr", "تشخیص صدای فارسی TinyASR", BaiosStatus.PARTIAL, "پیش‌نیاز اختیاری: مدل رسمی حدود ۳۶ مگابایت جدا دانلود و روی گوشی نصب می‌شود؛ صدا روی گوشی می‌ماند و بدون آن روش فعلی گوشی کار می‌کند؛ از اینجا، تنظیمات و فرمان صوتی باز می‌شود", "tinyasr"),
     ))
 )
+
+/** چهار لایه استاندارد «قابلیت‌های آتی» مصوب هیئت‌مدیره و رزا (۲۹ دسامبر ۲۰۲۶). */
+enum class CapabilityLayer(val titleFa: String, val descriptionFa: String) {
+    READY("آماده استفاده", "در برنامه ساخته شده و مسیر روشن دارد؛ انتقال به صفحه بایوس فقط پس از نهایی‌شدن و تصویب رزا."),
+    COMPLETING("در حال تکمیل", "بخشی ساخته شده است؛ کمبود و قدم بعدی در شناسنامه نوشته می‌شود."),
+    LAB("آزمایشگاه ایده", "نمونه نمایشی و محلی برای امتحان‌کردن؛ برچسب نمایشی همیشه دیده می‌شود."),
+    ARCHIVE("بایگانی", "ایده عقب‌افتاده با دلیل نگه داشته می‌شود تا دوباره از اول ساخته نشود.")
+}
+
+fun BaiosItem.layer(): CapabilityLayer = when {
+    status == BaiosStatus.PARTIAL -> CapabilityLayer.COMPLETING
+    status == BaiosStatus.SOON -> CapabilityLayer.LAB
+    routeFa.contains("نمایشی") -> CapabilityLayer.LAB
+    else -> CapabilityLayer.READY
+}
+
+/**
+ * قابلیت‌هایی که نهایی شده و رزا انتقالشان به صفحه «بایوس» و جای دقیقشان
+ * را تصویب کرده است. تا تصویب رزا خالی می‌ماند؛ مورد منتقل‌شده از
+ * «قابلیت‌های آتی» حذف و جزو برنامه حساب می‌شود.
+ */
+val finalizedCapabilityIds: Set<String> = emptySet()
+
+/** هشت گروه استاندارد قابلیت‌ها. */
+val capabilityGroupsFa = listOf(
+    "زندگی و روز", "حافظه و روابط", "مالی", "مغازه و باشگاه",
+    "محله من", "منظومه و ماژول‌ها", "صدا و دستیار", "حساب، اعتماد و تنظیمات"
+)
+
+private val memoryIds = setOf("tree", "garden", "second-memory", "inbox")
+private val financeIds = setOf("finance", "deadline", "wallet", "shopping-goal")
+
+fun capabilityGroupFa(categoryTitle: String, item: BaiosItem): String = when {
+    item.id in memoryIds -> "حافظه و روابط"
+    item.id in financeIds -> "مالی"
+    categoryTitle == "زندگی، حافظه و روز" -> "زندگی و روز"
+    categoryTitle == "مالی، مغازه و باشگاه" -> "مغازه و باشگاه"
+    categoryTitle == "محله من" -> "محله من"
+    categoryTitle == "منظومه، ماژول‌ها و موضوع‌ها" -> "منظومه و ماژول‌ها"
+    categoryTitle == "فرمان‌های صوتی امید" -> "صدا و دستیار"
+    else -> "حساب، اعتماد و تنظیمات"
+}
+
+data class CapabilityPassport(
+    val item: BaiosItem,
+    val groupFa: String,
+    val audienceFa: String,
+    val layer: CapabilityLayer,
+    val nextStepFa: String,
+    val promotionCriterionFa: String
+)
+
+fun capabilityPassports(): List<CapabilityPassport> =
+    baiosCatalog().flatMap { category ->
+        category.items.map { item ->
+            val group = capabilityGroupFa(category.title, item)
+            CapabilityPassport(
+                item = item,
+                groupFa = group,
+                audienceFa = when (group) {
+                    "مغازه و باشگاه" -> "کسب‌وکار هوشمند"
+                    "محله من" -> "زندگی هوشمند و محله"
+                    "صدا و دستیار" -> "همه کاربران"
+                    "حساب، اعتماد و تنظیمات" -> "همه کاربران"
+                    else -> "زندگی هوشمند"
+                },
+                layer = item.layer(),
+                nextStepFa = when (item.layer()) {
+                    CapabilityLayer.READY -> "تست گوشی و تصویب رزا برای انتقال به صفحه بایوس"
+                    CapabilityLayer.COMPLETING -> "تکمیل کمبود ثبت‌شده و تست گوشی"
+                    CapabilityLayer.LAB -> "امتحان نمونه، اعتبارسنجی و تصمیم ادامه یا بایگانی"
+                    CapabilityLayer.ARCHIVE -> "بازبینی در جلسه هیئت‌مدیره"
+                },
+                promotionCriterionFa = "نهایی‌شدن، تست روی گوشی و تصویب رزا؛ سپس انتقال به جای مشخص‌شده در صفحه بایوس و حذف از قابلیت‌های آتی"
+            )
+        }
+    }
+
+/** موارد هنوز نهایی‌نشده؛ در آیکون ششم «قابلیت‌های آتی» دیده می‌شوند. */
+fun futureCapabilityPassports(): List<CapabilityPassport> =
+    capabilityPassports().filter { it.item.id !in finalizedCapabilityIds }
+
+/** موارد نهایی و تصویب‌شده؛ فقط این‌ها در صفحه «بایوس» و جزو برنامه‌اند. */
+fun finalizedCapabilityPassports(): List<CapabilityPassport> =
+    capabilityPassports().filter { it.item.id in finalizedCapabilityIds }
+
+/** پنج زنجیره اتصال مصوب جلسه اول هیئت‌مدیره. */
+val capabilityChainsFa = listOf(
+    "محله و مغازه: جست‌وجوی کسب‌وکار محلی ← ثبت ادمین و تأیید ← پیشنهاد و کد تخفیف QR ← باشگاه مشتریان ← کارمند دیجیتال مغازه",
+    "روز کاربر: تقویم شمسی و اوقات شرعی ← یادآور هوشمند ← «امروزم را بچین» ← گزارش صبحگاهی و شبانه",
+    "حافظه: حافظه دوم ← باغ روابط ← صندوق ورودی زندگی ← گزارش‌ها",
+    "اعتماد: دفتر اعتماد ← «این پیام چرا رسید؟» ← «مغازه چه می‌بیند؟» ← رسید اعتماد",
+    "صدا: فرمان‌های امید ← TinyASR فارسی ← تماس و پیام با تأیید لمسی"
+)

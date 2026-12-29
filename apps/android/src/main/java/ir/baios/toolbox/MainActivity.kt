@@ -83,6 +83,7 @@ import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
 import ir.baios.toolbox.baiospage.BaiosPageActivity
+import ir.baios.toolbox.baiospage.FutureCapabilitiesActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
@@ -143,7 +144,7 @@ internal fun bottomPanelPaletteHex(showTools: Boolean, businessActive: Boolean =
  * BAIOS capabilities that are not launched yet.
  */
 internal fun bottomNavLabelsFa(): List<String> =
-    listOf("خانه", "دستیار", "برنامه", "جعبه ابزار", "بایوس")
+    listOf("خانه", "دستیار", "برنامه", "جعبه ابزار", "بایوس", "قابلیت‌های آتی")
 
 /** One entry of the BAIOS panel; future capabilities stay visible but off. */
 internal data class BaiosPanelItem(val id: String, val title: String, val enabled: Boolean)
@@ -330,7 +331,8 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         onTools = { showTools = true },
-                        onBaios = { startActivity(Intent(this@MainActivity, BaiosPageActivity::class.java)) }
+                        onBaios = { startActivity(Intent(this@MainActivity, BaiosPageActivity::class.java)) },
+                        onFuture = { startActivity(Intent(this@MainActivity, FutureCapabilitiesActivity::class.java)) }
                     )
                 }
             }
@@ -1347,7 +1349,8 @@ private fun SectionChip(label: String, modifier: Modifier, onClick: () -> Unit) 
     ) {
         Text(
             label,
-            fontSize = 12.sp,
+            fontSize = if (label.length > 8) 10.sp else 12.sp,
+            maxLines = 1,
             fontWeight = FontWeight.Bold,
             color = Nava.Primary,
             textAlign = TextAlign.Center
@@ -1363,7 +1366,8 @@ private fun BottomNav(
     onAssistant: () -> Unit,
     onProgram: () -> Unit,
     onTools: () -> Unit,
-    onBaios: () -> Unit
+    onBaios: () -> Unit,
+    onFuture: () -> Unit
 ) {
     var selectedNav by remember(showTools) {
         mutableStateOf(if (showTools) "جعبه ابزار" else "خانه")
@@ -1383,6 +1387,11 @@ private fun BottomNav(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            NavItem(
+                "✨", "قابلیت‌های آتی", selected = selectedNav == "قابلیت‌های آتی",
+                modifier = Modifier.weight(1f), testTag = "nav-future",
+                onClick = { selectedNav = "قابلیت‌های آتی"; onFuture() }
+            )
             NavItem(
                 "", "بایوس", selected = selectedNav == "بایوس", modifier = Modifier.weight(1f),
                 testTag = "nav-baios", art = AuroraArt.NAVA,
@@ -1494,7 +1503,8 @@ private fun NavItem(
         }
         Text(
             label,
-            fontSize = 12.sp,
+            fontSize = if (label.length > 8) 10.sp else 12.sp,
+            maxLines = 1,
             fontWeight = if (selected || goldenBell) FontWeight.Bold else FontWeight.Normal,
             color = when {
                 selected -> selectedTextColor

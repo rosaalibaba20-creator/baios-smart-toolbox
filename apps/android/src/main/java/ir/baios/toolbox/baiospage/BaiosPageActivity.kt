@@ -21,8 +21,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -153,7 +158,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     else -> null
 }
 
-/** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
+/** صفحه بایوس: فقط قابلیت‌های نهایی‌شده و تصویب‌شده رزا؛ جزو برنامه‌اند. */
 class BaiosPageActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -165,24 +170,84 @@ class BaiosPageActivity : ComponentActivity() {
             GlassScreen {
                 BaiosPageScreen(
                     onBack = { finish() },
-                    onAction = { action ->
-                        val cls = baiosActionClass(action)
-                        if (cls != null) {
-                            val intent = Intent(this, cls)
-                            if (action == "second_memory") {
-                                intent.putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
-                            }
-                            startActivity(intent)
-                        }
-                    }
+                    onFuture = {
+                        startActivity(Intent(this, FutureCapabilitiesActivity::class.java))
+                    },
+                    onAction = { action -> openCapability(action) }
                 )
             }
         }
     }
 }
 
+/** آیکون ششم: «قابلیت‌های آتی»؛ مرکز سامان‌دهی قابلیت‌های نهایی‌نشده. */
+class FutureCapabilitiesActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        setContent {
+            GlassScreen {
+                FutureCapabilitiesScreen(
+                    onBack = { finish() },
+                    onAction = { action -> openCapability(action) }
+                )
+            }
+        }
+    }
+}
+
+private fun ComponentActivity.openCapability(action: String) {
+    val cls = baiosActionClass(action) ?: return
+    val intent = Intent(this, cls)
+    if (action == "second_memory") {
+        intent.putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+    }
+    startActivity(intent)
+}
+
 @Composable
-private fun BaiosPageScreen(onBack: () -> Unit, onAction: (String) -> Unit) {
+private fun CapabilityCard(passport: CapabilityPassport, onAction: (String) -> Unit) {
+    val item = passport.item
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Nava.SurfaceContainer.copy(alpha = 0.55f))
+            .clickable(enabled = item.action != null) { item.action?.let(onAction) }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                item.title, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = Nava.OnSurface, modifier = Modifier.weight(1f)
+            )
+            Text(
+                item.status.titleFa, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                color = when (item.status) {
+                    BaiosStatus.BUILT -> Nava.PrimaryContainer
+                    BaiosStatus.PARTIAL -> Nava.Primary
+                    BaiosStatus.SOON -> Nava.OnSurfaceVariant
+                }
+            )
+        }
+        Text(item.routeFa, fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+        Text(
+            "شناسنامه: گروه ${passport.groupFa} • مخاطب ${passport.audienceFa} • لایه ${passport.layer.titleFa}",
+            fontSize = 12.sp, color = Nava.OnSurfaceVariant
+        )
+        Text("قدم بعدی: ${passport.nextStepFa}", fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+        Text(
+            "معیار انتقال: ${passport.promotionCriterionFa}",
+            fontSize = 12.sp, color = Nava.OnSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: (String) -> Unit) {
+    val finalized = finalizedCapabilityPassports()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding()
@@ -194,41 +259,171 @@ private fun BaiosPageScreen(onBack: () -> Unit, onAction: (String) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("بایوس", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
                     Text(
-                        "همه قابلیت‌های نسخه‌های قبل اینجا نگه داشته شده‌اند تا دسته‌دسته به حسابشان برسیم؛ هیچ‌کدام حذف نشده است.",
+                        "اینجا فقط قابلیت‌های نهایی‌شده و تصویب‌شده قرار می‌گیرند و جزو برنامه حساب می‌شوند.",
                         fontSize = 13.sp, color = Nava.OnSurfaceVariant
                     )
                 }
                 TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
             }
-            baiosCatalog().forEach { category ->
+            Column(
+                Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "قانون انتقال", fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, color = Nava.Primary
+                )
+                Text(
+                    "هر قابلیت در «قابلیت‌های آتی» می‌ماند تا نهایی شود و تصویب شود؛ " +
+                        "بعد به جای مشخص‌شده در همین صفحه بایوس منتقل و از «قابلیت‌های آتی» حذف می‌شود.",
+                    fontSize = 13.sp, color = Nava.OnSurfaceVariant
+                )
+                TextButton(onClick = onFuture) {
+                    Text("دیدن قابلیت‌های آتی", color = Nava.Primary)
+                }
+            }
+            if (finalized.isEmpty()) {
                 Column(
                     Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(category.title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
-                    category.items.forEach { item ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(Nava.SurfaceContainer.copy(alpha = 0.55f))
-                                .clickable(enabled = item.action != null) {
-                                    item.action?.let(onAction)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        "هنوز قابلیتی برای انتقال تصویب نشده است.",
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface
+                    )
+                    Text(
+                        "همه قابلیت‌ها با وضعیت و شناسنامه در آیکون ششم «قابلیت‌های آتی» نگه داشته شده‌اند؛ هیچ‌کدام حذف نشده است.",
+                        fontSize = 13.sp, color = Nava.OnSurfaceVariant
+                    )
+                }
+            } else {
+                capabilityGroupsFa.forEach { group ->
+                    val items = finalized.filter { it.groupFa == group }
+                    if (items.isNotEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
-                                Text(item.routeFa, fontSize = 12.sp, color = Nava.OnSurfaceVariant)
-                            }
                             Text(
-                                item.status.titleFa, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                color = when (item.status) {
-                                    BaiosStatus.BUILT -> Nava.PrimaryContainer
-                                    BaiosStatus.PARTIAL -> Nava.Primary
-                                    BaiosStatus.SOON -> Nava.OnSurfaceVariant
-                                }
+                                group, fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold, color = Nava.Primary
+                            )
+                            items.forEach { CapabilityCard(it, onAction) }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun FutureCapabilitiesScreen(onBack: () -> Unit, onAction: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var selectedLayer by remember { mutableStateOf<CapabilityLayer?>(null) }
+    val all = futureCapabilityPassports()
+    val visible = all.filter { passport ->
+        (selectedLayer == null || passport.layer == selectedLayer) &&
+            (query.isBlank() ||
+                passport.item.title.contains(query.trim()) ||
+                passport.groupFa.contains(query.trim()) ||
+                passport.item.routeFa.contains(query.trim()))
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "قابلیت‌های آتی", fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold, color = Nava.OnSurface
+                    )
+                    Text(
+                        "هر قابلیت اینجا شناسنامه، گروه، لایه و قدم بعدی دارد. پس از نهایی‌شدن و تصویب، " +
+                            "به صفحه بایوس منتقل و از اینجا حذف می‌شود.",
+                        fontSize = 13.sp, color = Nava.OnSurfaceVariant
+                    )
+                }
+                TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("جست‌وجوی قابلیت") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Column(
+                Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "چهار لایه", fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, color = Nava.Primary
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    TextButton(
+                        onClick = { selectedLayer = null },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("همه (${all.size})", color = Nava.Primary, fontSize = 12.sp) }
+                    CapabilityLayer.entries.forEach { layer ->
+                        TextButton(
+                            onClick = { selectedLayer = layer },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                "${layer.titleFa} (${all.count { it.layer == layer }})",
+                                color = if (selectedLayer == layer) Nava.PrimaryContainer else Nava.Primary,
+                                fontSize = 11.sp
                             )
                         }
+                    }
+                }
+                CapabilityLayer.entries.forEach { layer ->
+                    Text(
+                        "${layer.titleFa}: ${layer.descriptionFa}",
+                        fontSize = 12.sp, color = Nava.OnSurfaceVariant
+                    )
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    "زنجیره‌های اتصال", fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, color = Nava.Primary
+                )
+                capabilityChainsFa.forEach { chain ->
+                    Text(chain, fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+                }
+            }
+            if (visible.isEmpty()) {
+                Text(
+                    "قابلیتی با این جست‌وجو پیدا نشد.",
+                    fontSize = 14.sp, color = Nava.OnSurfaceVariant
+                )
+            }
+            capabilityGroupsFa.forEach { group ->
+                val items = visible.filter { it.groupFa == group }
+                if (items.isNotEmpty()) {
+                    Column(
+                        Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "$group (${items.size})", fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold, color = Nava.Primary
+                        )
+                        items.forEach { CapabilityCard(it, onAction) }
                     }
                 }
             }
