@@ -109,6 +109,7 @@ import ir.baios.toolbox.rooms.ROOM_LIFE_HEADER_TITLE
 import ir.baios.toolbox.rooms.RoomDataStore
 import ir.baios.toolbox.rooms.RoomEntry
 import ir.baios.toolbox.rooms.RoomState
+import ir.baios.toolbox.favorites.FavoritesActivity
 import ir.baios.toolbox.search.GlobalSearchActivity
 import ir.baios.toolbox.onboarding.OnboardingTourActivity
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
@@ -688,6 +689,9 @@ private fun HomeScreen(
                     }
                     SectionChip("🌿 حالت ساده", Modifier.weight(1f)) { open(SimpleModeActivity::class.java) }
                     SectionChip("🧭 آموزش شروع کار", Modifier.weight(1f)) { open(OnboardingTourActivity::class.java) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionChip("⭐ علاقه‌مندی‌ها", Modifier.weight(1f)) { open(FavoritesActivity::class.java) }
                 }
             }
 

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import ir.baios.toolbox.alerts.NeighborhoodAlertsActivity
 import ir.baios.toolbox.accessibility.AccessibilityActivity
+import ir.baios.toolbox.favorites.FavoritesActivity
 import ir.baios.toolbox.backup.LocalBackupActivity
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
@@ -117,6 +118,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "backup" -> LocalBackupActivity::class.java
     "global_search" -> GlobalSearchActivity::class.java
     "accessibility" -> AccessibilityActivity::class.java
+    "favorites" -> FavoritesActivity::class.java
     "simple_mode" -> SimpleModeActivity::class.java
     else -> null
 }

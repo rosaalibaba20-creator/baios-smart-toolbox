@@ -300,6 +300,9 @@ object VoiceCommandParser {
         if ("دسترسی پذیری" in t || "دسترسی‌پذیری" in t || "متن بزرگ" in t || "کنتراست" in t) {
             return VoiceCommand("accessibility_open", VoiceRisk.GREEN, t)
         }
+        if ("علاقه مندی" in t || "علاقه‌مندی" in t || "دسترسی سریع" in t || "سنجاق" in t) {
+            return VoiceCommand("favorites_open", VoiceRisk.GREEN, t)
+        }
         if ("حالت ساده" in t || "کم حواس پرتی" in t || "کم‌حواس‌پرتی" in t || "نمای ساده" in t) {
             return VoiceCommand("simple_mode_open", VoiceRisk.GREEN, t)
         }

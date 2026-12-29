@@ -129,6 +129,10 @@ class BaiosCatalogTest {
         assertEquals("امتیاز و نظر مغازه", reviews.title)
         assertEquals(BaiosStatus.BUILT, reviews.status)
         assertEquals("reviews", reviews.action)
+        val favorites = items.first { it.id == "favorites" }
+        assertEquals("علاقه‌مندی‌ها و دسترسی سریع", favorites.title)
+        assertEquals(BaiosStatus.BUILT, favorites.status)
+        assertEquals("favorites", favorites.action)
         val nightly = items.first { it.id == "nightly" }
         assertEquals("گزارش شبانه", nightly.title)
         assertEquals(BaiosStatus.BUILT, nightly.status)
