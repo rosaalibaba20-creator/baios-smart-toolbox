@@ -229,6 +229,10 @@ object VoiceCommandParser {
                 target = after(t, "مخاطب").substringBefore(" شماره").trim(),
                 body = after(t, "شماره"))
         }
+        val compact = t.replace(" ", "")
+        if ("جستوجویکسبوکار" in compact || "جستجویکسبوکار" in compact || "کسبوکارمحلی" in compact) {
+            return VoiceCommand("business_search_open", VoiceRisk.GREEN, t)
+        }
         if (t == "جستجو" || t == "جستجوی سراسری" || t == "جستجوی برنامه" ||
             t == "جستجو در برنامه" || t == "جستجوی محلی"
         ) {

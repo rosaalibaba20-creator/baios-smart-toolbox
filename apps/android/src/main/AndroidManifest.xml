@@ -45,6 +45,7 @@
         <activity android:name=".deadline.DeadlineGuardianActivity" android:exported="false"/>
         <activity android:name=".clubbridge.ClubChecklistActivity" android:exported="false"/>
         <activity android:name=".local.NeighborhoodActivity" android:exported="false"/>
+        <activity android:name=".businesssearch.LocalBusinessSearchActivity" android:exported="false"/>
         <activity android:name=".deals.NeedsActivity" android:exported="false"/>
         <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
         <activity android:name=".today.PlanMyDayActivity" android:exported="false"/>

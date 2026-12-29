@@ -1,0 +1,983 @@
+package ir.baios.toolbox.businesssearch
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.nava.GlassScreen
+import ir.baios.toolbox.nava.Nava
+import ir.baios.toolbox.nava.navaGlass
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * Local demo screen for «جست‌وجوی کسب‌وکار محلی» (pilot city: Hamedan).
+ * - Synthetic businesses only, all clearly labeled «نمایشی».
+ * - No real GPS permission, no location persistence, no server upload,
+ *   no real SMS/call/order/payment/shop connection.
+ * - Searches, favorites, and reminders stay strictly on-device.
+ */
+class LocalBusinessSearchActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
+        setContent {
+            GlassScreen {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    LocalBusinessSearchScreen(onBack = { finish() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var selectedBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
+    var favoriteIds by remember { mutableStateOf(LocalBusinessSearchStore.favoriteIds(context)) }
+    var reminderIds by remember { mutableStateOf(LocalBusinessSearchStore.reminderIds(context)) }
+    var recentSearches by remember { mutableStateOf(LocalBusinessSearchStore.recentSearches(context)) }
+
+    var query by remember { mutableStateOf("") }
+    var selectedNeighborhood by remember { mutableStateOf(HamedanDemoData.neighborhoods.first()) }
+    var customMapPoint by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    var usingTemporaryCurrentLocation by remember { mutableStateOf(false) }
+    var showDemoMap by remember { mutableStateOf(false) }
+    var showLocationConsent by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(BusinessSearchFilter()) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val refX = customMapPoint?.first ?: selectedNeighborhood.x
+    val refY = customMapPoint?.second ?: selectedNeighborhood.y
+
+    val searchVoiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                query = spoken
+                recentSearches = LocalBusinessSearchStore.addRecentSearch(context, spoken)
+                feedback = "جست‌وجوی صوتی ثبت شد: «$spoken»"
+            }
+        }
+    }
+
+    fun launchVoice(onUnavailable: () -> Unit, launcher: (Intent) -> Unit) {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "نام یا نوع کسب‌وکار را بگویید")
+        }
+        try {
+            launcher(intent)
+        } catch (_: ActivityNotFoundException) {
+            onUnavailable()
+        }
+    }
+
+    selectedBusiness?.let { biz ->
+        BusinessDetailView(
+            business = biz,
+            distanceKm = LocalBusinessSearchOps.distanceKm(refX, refY, biz.x, biz.y),
+            isOpenNow = LocalBusinessSearchOps.isOpenAt(biz, currentHour),
+            isFavorite = biz.id in favoriteIds,
+            isReminder = biz.id in reminderIds,
+            onBack = { selectedBusiness = null },
+            onToggleFavorite = {
+                favoriteIds = LocalBusinessSearchStore.toggleFavorite(context, biz.id)
+            },
+            onToggleReminder = {
+                reminderIds = LocalBusinessSearchStore.toggleReminder(context, biz.id)
+            }
+        )
+        return
+    }
+
+    val results = remember(refX, refY, query, filter, currentHour) {
+        LocalBusinessSearchOps.searchAndRank(
+            businesses = HamedanDemoData.businesses,
+            refX = refX,
+            refY = refY,
+            rawQuery = query,
+            filter = filter,
+            currentHour = currentHour
+        )
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "جست‌وجوی کسب‌وکار محلی",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Nava.OnSurface
+                )
+                Text(
+                    "شهر پایلوت همدان — همه نمونه‌ها ساختگی و نمایشی هستند.",
+                    fontSize = 12.sp,
+                    color = Nava.OnSurfaceVariant
+                )
+            }
+            TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().navaGlass(20).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                "نمایشی و محلی (بدون داده واقعی)",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.Primary
+            )
+            Text(
+                "هیچ نام، نشانی، شماره یا قیمت واقعی وجود ندارد. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود. جست‌وجو و علاقه‌مندی فقط روی گوشی ذخیره می‌شوند.",
+                fontSize = 12.sp,
+                color = Nava.OnSurfaceVariant
+            )
+        }
+
+        // Location controls
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "موقعیت جست‌وجو (همدان)",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Nava.Primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    when {
+                        usingTemporaryCurrentLocation -> "موقعیت موقت نمایشی"
+                        customMapPoint != null -> "نقطه روی نقشه نمایشی"
+                        else -> selectedNeighborhood.nameFa
+                    },
+                    fontSize = 12.sp,
+                    color = Nava.PrimaryContainer
+                )
+            }
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(HamedanDemoData.neighborhoods, key = { it.id }) { n ->
+                    FilterChip(
+                        selected = customMapPoint == null && !usingTemporaryCurrentLocation && selectedNeighborhood.id == n.id,
+                        onClick = {
+                            selectedNeighborhood = n
+                            customMapPoint = null
+                            usingTemporaryCurrentLocation = false
+                            feedback = "محله انتخاب شد: ${n.nameFa}"
+                        },
+                        label = { Text(n.nameFa, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Nava.PrimaryContainer,
+                            selectedLabelColor = Nava.OnPrimaryContainer,
+                            labelColor = Nava.OnSurface
+                        )
+                    )
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { showDemoMap = !showDemoMap },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        if (showDemoMap) "بستن نقشه نمایشی" else "انتخاب روی نقشه نمایشی",
+                        fontSize = 12.sp,
+                        color = Nava.Primary
+                    )
+                }
+                OutlinedButton(
+                    onClick = { showLocationConsent = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("موقعیت فعلی من", fontSize = 12.sp, color = Nava.PrimaryContainer)
+                }
+            }
+
+            if (showDemoMap) {
+                HamedanDemoMap(
+                    refX = refX,
+                    refY = refY,
+                    onPickPoint = { x, y ->
+                        customMapPoint = x to y
+                        usingTemporaryCurrentLocation = false
+                        feedback = "موقعیت روی نقشه نمایشی انتخاب شد (ذخیره یا ارسال نمی‌شود)."
+                    }
+                )
+            }
+        }
+
+        // Text + voice search box
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("مثلاً: رستوران در خیابان بوعلی") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Nava.OnSurface,
+                    unfocusedTextColor = Nava.OnSurface,
+                    focusedBorderColor = Nava.Primary,
+                    unfocusedBorderColor = Nava.OutlineVariant,
+                    focusedLabelColor = Nava.Primary,
+                    unfocusedLabelColor = Nava.OnSurfaceVariant,
+                    cursorColor = Nava.Primary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (query.isNotBlank()) {
+                            recentSearches = LocalBusinessSearchStore.addRecentSearch(context, query)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Nava.PrimaryContainer,
+                        contentColor = Nava.OnPrimaryContainer
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("جست‌وجو", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = {
+                        launchVoice(
+                            onUnavailable = { feedback = "تشخیص گفتار روی این دستگاه در دسترس نیست؛ متن را بنویسید." },
+                            launcher = { searchVoiceLauncher.launch(it) }
+                        )
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("🎙 جست‌وجوی صوتی", color = Nava.Primary, fontSize = 12.sp)
+                }
+            }
+
+            if (recentSearches.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(recentSearches) { item ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { query = item },
+                            label = { Text(item, fontSize = 11.sp) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // 8 Category chips
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                FilterChip(
+                    selected = filter.selectedCategory == null,
+                    onClick = { filter = filter.copy(selectedCategory = null) },
+                    label = { Text("همه دسته‌ها", fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Nava.PrimaryContainer,
+                        selectedLabelColor = Nava.OnPrimaryContainer,
+                        labelColor = Nava.OnSurface
+                    )
+                )
+            }
+            items(BusinessCategory.entries) { cat ->
+                FilterChip(
+                    selected = filter.selectedCategory == cat,
+                    onClick = {
+                        filter = filter.copy(selectedCategory = if (filter.selectedCategory == cat) null else cat)
+                    },
+                    label = { Text(cat.titleFa, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Nava.PrimaryContainer,
+                        selectedLabelColor = Nava.OnPrimaryContainer,
+                        labelColor = Nava.OnSurface
+                    )
+                )
+            }
+        }
+
+        // 5 Filter chips
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                FilterChip(
+                    selected = filter.onlyDiscount,
+                    onClick = { filter = filter.copy(onlyDiscount = !filter.onlyDiscount) },
+                    label = { Text("فقط دارای تخفیف", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = filter.onlyVip,
+                    onClick = { filter = filter.copy(onlyVip = !filter.onlyVip) },
+                    label = { Text("فقط VIP", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = filter.onlyHighRating,
+                    onClick = { filter = filter.copy(onlyHighRating = !filter.onlyHighRating) },
+                    label = { Text("امتیاز بالا", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = filter.sortByNearest,
+                    onClick = { filter = filter.copy(sortByNearest = !filter.sortByNearest) },
+                    label = { Text("نزدیک‌ترین", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = filter.onlyOpenNow,
+                    onClick = { filter = filter.copy(onlyOpenNow = !filter.onlyOpenNow) },
+                    label = { Text("باز در ساعت فعلی", fontSize = 12.sp) }
+                )
+            }
+        }
+
+        if (feedback != null) {
+            Text(
+                feedback.orEmpty(),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.PrimaryContainer
+            )
+        }
+
+        if (results.isEmpty()) {
+            val suggestion = remember(refX, refY, query, filter) {
+                LocalBusinessSearchOps.emptySuggestion(
+                    HamedanDemoData.businesses, refX, refY, query, filter
+                )
+            }
+            Column(
+                Modifier.fillMaxWidth().navaGlass(22).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("نتیجه‌ای پیدا نشد", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
+                Text(suggestion.messageFa, fontSize = 13.sp, color = Nava.OnSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    suggestion.suggestedNeighborhood?.let { n ->
+                        OutlinedButton(onClick = {
+                            selectedNeighborhood = n
+                            customMapPoint = null
+                            usingTemporaryCurrentLocation = false
+                            query = ""
+                            filter = BusinessSearchFilter()
+                        }) {
+                            Text("نمایش در ${n.nameFa}", fontSize = 12.sp, color = Nava.Primary)
+                        }
+                    }
+                    suggestion.suggestedCategory?.let { cat ->
+                        OutlinedButton(onClick = {
+                            query = ""
+                            filter = BusinessSearchFilter(selectedCategory = cat)
+                        }) {
+                            Text("دسته ${cat.titleFa}", fontSize = 12.sp, color = Nava.PrimaryContainer)
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(
+                "نتایج نمایشی (${LocalBusinessSearchOps.toPersianDigits(results.size.toString())} کسب‌وکار)",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.Primary
+            )
+            results.forEach { ranked ->
+                BusinessCard(
+                    ranked = ranked,
+                    isFavorite = ranked.business.id in favoriteIds,
+                    onClick = { selectedBusiness = ranked.business }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+    }
+
+    if (showLocationConsent) {
+        AlertDialog(
+            onDismissRequest = { showLocationConsent = false },
+            containerColor = Nava.SurfaceLow,
+            titleContentColor = Nava.Primary,
+            textContentColor = Nava.OnSurface,
+            title = { Text("اجازه استفاده موقت از موقعیت", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "در این نسخه عمومی مجوز GPS روی گوشی فعال نیست و هیچ موقعیتی ذخیره یا به سرور ارسال نمی‌شود. با تأیید شما فقط یک موقعیت موقت و نمایشی در محدوده مرکز همدان برای محاسبه فاصله تقریبی در همین صفحه استفاده می‌شود."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    usingTemporaryCurrentLocation = true
+                    customMapPoint = 0.50f to 0.45f
+                    showLocationConsent = false
+                    feedback = "موقعیت موقت نمایشی (بدون ذخیره یا ارسال) فعال شد."
+                }) {
+                    Text("موافقم (فقط در همین صفحه)", color = Nava.PrimaryContainer, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationConsent = false }) {
+                    Text("انصراف", color = Nava.OnSurfaceVariant)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun HamedanDemoMap(
+    refX: Float,
+    refY: Float,
+    onPickPoint: (Float, Float) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            "نقشه نمایشی همدان — برای انتخاب موقعیت روی نقشه ضربه بزنید (آفلاین و نمایشی)",
+            fontSize = 11.sp,
+            color = Nava.OnSurfaceVariant
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(170.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF141838))
+                .border(1.dp, Nava.OutlineVariant, RoundedCornerShape(16.dp))
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        val nx = (offset.x / size.width.toFloat()).coerceIn(0.05f, 0.95f)
+                        val ny = (offset.y / size.height.toFloat()).coerceIn(0.05f, 0.95f)
+                        onPickPoint(nx, ny)
+                    }
+                }
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                // Subtle grid lines.
+                for (i in 1..4) {
+                    val x = w * i / 5f
+                    val y = h * i / 5f
+                    drawLine(Color.White.copy(alpha = 0.08f), Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+                    drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+                }
+                // Neighborhood demo dots.
+                HamedanDemoData.neighborhoods.forEach { n ->
+                    drawCircle(
+                        color = Color(0xFFFFD580).copy(alpha = 0.55f),
+                        radius = 6.dp.toPx(),
+                        center = Offset(n.x * w, n.y * h)
+                    )
+                }
+                // Selected reference point.
+                drawCircle(
+                    color = Color(0xFFD9F875),
+                    radius = 9.dp.toPx(),
+                    center = Offset(refX * w, refY * h)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BusinessCard(
+    ranked: RankedBusiness,
+    isFavorite: Boolean,
+    onClick: () -> Unit
+) {
+    val b = ranked.business
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .navaGlass(22)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                b.nameFa,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.OnSurface,
+                modifier = Modifier.weight(1f)
+            )
+            if (b.isVip) {
+                Text(
+                    "VIP",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Nava.OnPrimaryContainer,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Nava.Primary)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+            Text(
+                BUSINESS_SEARCH_DEMO_LABEL,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.PrimaryContainer
+            )
+        }
+
+        Text(
+            "${b.category.titleFa} • ${b.neighborhoodNameFa} • ${LocalBusinessSearchOps.formatDistanceFa(ranked.distanceKm)}",
+            fontSize = 12.sp,
+            color = Nava.OnSurfaceVariant
+        )
+        Text(
+            "امتیاز: ${LocalBusinessSearchOps.formatRatingFa(b.rating)} (${LocalBusinessSearchOps.toPersianDigits(b.reviewCount.toString())} نظر نمایشی) • ساعت کاری: ${b.hoursLabelFa}" +
+                if (ranked.isOpenNow) " • باز" else " • بسته",
+            fontSize = 12.sp,
+            color = Nava.OnSurface
+        )
+
+        if (b.offers.isNotEmpty()) {
+            val topOffer = b.offers.first()
+            Text(
+                "🎁 ${topOffer.titleFa} (${LocalBusinessSearchOps.toPersianDigits(topOffer.discountPercent.toString())}٪ نمایشی)",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.PrimaryContainer
+            )
+        }
+
+        Text(
+            "دلیل رتبه: ${ranked.rankReasonFa}",
+            fontSize = 12.sp,
+            color = Nava.Primary
+        )
+
+        if (isFavorite) {
+            Text("★ در علاقه‌مندی‌های روی گوشی", fontSize = 11.sp, color = Nava.PrimaryContainer)
+        }
+    }
+}
+
+@Composable
+private fun BusinessDetailView(
+    business: LocalBusiness,
+    distanceKm: Double,
+    isOpenNow: Boolean,
+    isFavorite: Boolean,
+    isReminder: Boolean,
+    onBack: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleReminder: () -> Unit
+) {
+    var confirmFav by remember { mutableStateOf(false) }
+    var confirmRem by remember { mutableStateOf(false) }
+    var chatInput by remember { mutableStateOf("") }
+    var chatHistory by remember {
+        mutableStateOf(
+            listOf(
+                DigitalChatMessage(
+                    fromUser = false,
+                    textFa = "سلام! من کارمند دیجیتال ${business.nameFa} هستم. نام کالا یا خدمت را بنویس یا بگو تا موجودی و قیمت نمایشی (غیرقطعی) اعلام شود."
+                )
+            )
+        )
+    }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val chatVoiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                val reply = LocalBusinessSearchOps.replyFromDigitalEmployee(business, spoken)
+                chatHistory = chatHistory + DigitalChatMessage(true, spoken) + DigitalChatMessage(false, reply)
+            }
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(business.nameFa, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
+                Text(
+                    "${business.category.titleFa} • ${business.neighborhoodNameFa} • ${LocalBusinessSearchOps.formatDistanceFa(distanceKm)}",
+                    fontSize = 12.sp,
+                    color = Nava.OnSurfaceVariant
+                )
+            }
+            TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("توضیح و ساعت کاری", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary, modifier = Modifier.weight(1f))
+                if (business.isVip) {
+                    Text("VIP • تبلیغاتی", fontSize = 11.sp, color = Nava.Primary, modifier = Modifier.padding(end = 6.dp))
+                }
+                Text("نمایشی", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Nava.PrimaryContainer)
+            }
+            Text(business.descriptionFa, fontSize = 13.sp, color = Nava.OnSurface)
+            Text(
+                "ساعت کاری: ${business.hoursLabelFa} (${if (isOpenNow) "الان باز" else "الان بسته"})",
+                fontSize = 12.sp,
+                color = Nava.OnSurfaceVariant
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { confirmFav = true },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isFavorite) Nava.PrimaryContainer else Nava.SurfaceHigh,
+                        contentColor = if (isFavorite) Nava.OnPrimaryContainer else Nava.OnSurface
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (isFavorite) "علاقه‌مندی ✓" else "علاقه‌مندی (روی گوشی)", fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = { confirmRem = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        if (isReminder) "یادآوری ✓" else "یادآوری (روی گوشی)",
+                        fontSize = 12.sp,
+                        color = Nava.PrimaryContainer
+                    )
+                }
+            }
+            if (feedback != null) {
+                Text(feedback.orEmpty(), fontSize = 12.sp, color = Nava.PrimaryContainer, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Offers & Demo QR
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("پیشنهادها و کد تخفیف یک‌بارمصرف (نمایشی)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
+            if (business.offers.isEmpty()) {
+                Text("در حال حاضر پیشنهاد نمایشی‌ای برای این کسب‌وکار ثبت نشده است.", fontSize = 12.sp, color = Nava.OnSurfaceVariant)
+            } else {
+                business.offers.forEach { offer ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Nava.SurfaceContainer.copy(alpha = 0.55f))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "${offer.titleFa} — ${LocalBusinessSearchOps.toPersianDigits(offer.discountPercent.toString())}٪ تخفیف (نمایشی)",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Nava.PrimaryContainer
+                        )
+                        Text(
+                            "کد یک‌بارمصرف نمایشی: ${offer.code} • اعتبار: ${offer.expiresFa}",
+                            fontSize = 12.sp,
+                            color = Nava.OnSurface
+                        )
+                        DemoQrBox(seed = offer.code)
+                        Text("نمایشی — این کد و QR واقعی نیستند و قابلیت استفاده ندارند.", fontSize = 11.sp, color = Nava.OnSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        // Digital employee chat
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("گفت‌وگو با کارمند دیجیتال (نمایشی)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
+            Text(
+                "نمایشی — هیچ پیام واقعی، تماس، سفارش، پرداخت یا ارسال به مغازه/سرور وجود ندارد و قیمت‌ها قطعی نیستند.",
+                fontSize = 11.sp,
+                color = Nava.OnSurfaceVariant
+            )
+            chatHistory.forEach { msg ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (msg.fromUser) Nava.SurfaceHigh.copy(alpha = 0.8f)
+                            else Nava.SurfaceContainer.copy(alpha = 0.65f)
+                        )
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        if (msg.fromUser) "شما:" else "کارمند دیجیتال (نمایشی):",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (msg.fromUser) Nava.Primary else Nava.PrimaryContainer
+                    )
+                    Text(msg.textFa, fontSize = 12.sp, color = Nava.OnSurface)
+                }
+            }
+            OutlinedTextField(
+                value = chatInput,
+                onValueChange = { chatInput = it },
+                label = { Text("نام کالای درخواستی را بنویسید") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Nava.OnSurface,
+                    unfocusedTextColor = Nava.OnSurface,
+                    focusedBorderColor = Nava.Primary,
+                    unfocusedBorderColor = Nava.OutlineVariant,
+                    focusedLabelColor = Nava.Primary,
+                    unfocusedLabelColor = Nava.OnSurfaceVariant,
+                    cursorColor = Nava.Primary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val trimmed = chatInput.trim()
+                        if (trimmed.isNotEmpty()) {
+                            val reply = LocalBusinessSearchOps.replyFromDigitalEmployee(business, trimmed)
+                            chatHistory = chatHistory + DigitalChatMessage(true, trimmed) + DigitalChatMessage(false, reply)
+                            chatInput = ""
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Nava.PrimaryContainer,
+                        contentColor = Nava.OnPrimaryContainer
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("ارسال نمایشی", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, "کالای درخواستی را بگویید")
+                        }
+                        try {
+                            chatVoiceLauncher.launch(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            feedback = "تشخیص گفتار روی این دستگاه در دسترس نیست."
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("🎙 گفتار", color = Nava.Primary)
+                }
+            }
+        }
+
+        // Demo reviews
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "امتیاز و نظرها (${LocalBusinessSearchOps.formatRatingFa(business.rating)} — نمایشی)",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Nava.Primary
+            )
+            business.reviews.forEach { rev ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Nava.SurfaceContainer.copy(alpha = 0.55f))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        "${rev.authorFa} • ${LocalBusinessSearchOps.toPersianDigits(rev.stars.toString())} ستاره (نمایشی)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Nava.PrimaryContainer
+                    )
+                    Text(rev.commentFa, fontSize = 12.sp, color = Nava.OnSurface)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+    }
+
+    if (confirmFav) {
+        AlertDialog(
+            onDismissRequest = { confirmFav = false },
+            containerColor = Nava.SurfaceLow,
+            titleContentColor = Nava.Primary,
+            textContentColor = Nava.OnSurface,
+            title = { Text(if (isFavorite) "حذف از علاقه‌مندی‌ها" else "افزودن به علاقه‌مندی‌ها", fontWeight = FontWeight.Bold) },
+            text = { Text("این تغییر فقط روی همین گوشی ذخیره می‌شود.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onToggleFavorite()
+                    feedback = if (isFavorite) "از علاقه‌مندی‌های محلی حذف شد." else "به علاقه‌مندی‌های محلی اضافه شد."
+                    confirmFav = false
+                }) {
+                    Text("تأیید", color = Nava.PrimaryContainer, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFav = false }) { Text("انصراف", color = Nava.OnSurfaceVariant) }
+            }
+        )
+    }
+
+    if (confirmRem) {
+        AlertDialog(
+            onDismissRequest = { confirmRem = false },
+            containerColor = Nava.SurfaceLow,
+            titleContentColor = Nava.Primary,
+            textContentColor = Nava.OnSurface,
+            title = { Text(if (isReminder) "حذف یادآوری محلی" else "ثبت یادآوری محلی", fontWeight = FontWeight.Bold) },
+            text = { Text("یادآوری فقط روی همین گوشی ثبت می‌شود و هیچ پیام یا ارسال بیرونی ندارد.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onToggleReminder()
+                    feedback = if (isReminder) "یادآوری محلی حذف شد." else "یادآوری محلی روی گوشی ثبت شد."
+                    confirmRem = false
+                }) {
+                    Text("تأیید", color = Nava.PrimaryContainer, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRem = false }) { Text("انصراف", color = Nava.OnSurfaceVariant) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DemoQrBox(seed: String) {
+    val matrix = remember(seed) { LocalBusinessSearchOps.demoQrMatrix(seed, size = 15) }
+    Box(
+        Modifier
+            .size(120.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White)
+            .padding(8.dp)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val n = matrix.size
+            val cell = size.width / n.toFloat()
+            for (r in 0 until n) {
+                for (c in 0 until n) {
+                    if (matrix[r][c]) {
+                        drawRect(
+                            color = Color(0xFF10132D),
+                            topLeft = Offset(c * cell, r * cell),
+                            size = Size(cell, cell)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
