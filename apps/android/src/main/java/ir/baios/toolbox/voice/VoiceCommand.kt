@@ -278,6 +278,10 @@ object VoiceCommandParser {
         if ("گزارش شبانه" in t) {
             return VoiceCommand("nightly_report_open", VoiceRisk.GREEN, t)
         }
+        val compactStorefront = t.replace(" ", "")
+        if ("ویترینساز" in compactStorefront) {
+            return VoiceCommand("smart_storefront_open", VoiceRisk.GREEN, t)
+        }
         if ("منظومه" in t || "دنیای زندگی" in t) {
             return VoiceCommand("life_orbit_open", VoiceRisk.GREEN, t)
         }

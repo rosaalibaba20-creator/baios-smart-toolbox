@@ -126,6 +126,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "feedback" -> FeedbackActivity::class.java
     "about" -> AboutAppActivity::class.java
     "tinyasr" -> TinyAsrActivity::class.java
+    "smart_storefront" -> ir.baios.toolbox.storefront.SmartStorefrontActivity::class.java
     else -> null
 }
 

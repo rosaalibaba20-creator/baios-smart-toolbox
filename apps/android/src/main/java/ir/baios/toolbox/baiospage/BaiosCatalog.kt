@@ -38,7 +38,8 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با تفکیک گذشته/نزدیک/پیشِ‌رو و یادآوری لمسی؛ از اینجا باز می‌شود", "deadline"),
         BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.BUILT, "نمایشی و محلی در فضای کسب‌وکار، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "checklist_club"),
         BaiosItem("club", "باشگاه مشتریان", BaiosStatus.BUILT, "نمای مشتری در اتاق زندگی و مدیریت نمایشی عضو/امتیاز/پیشنهاد در اتاق کسب‌وکار؛ از اینجا باز می‌شود", "club"),
-        BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet")
+        BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet"),
+        BaiosItem("smart-storefront", "ویترین‌ساز هوشمند", BaiosStatus.PARTIAL, "فاز اول نمایشی و محلی در اتاق کسب‌وکار با عکس، گفتار فارسی (TinyASR و جایگزین گوشی)، تشخیص تناقض و تأیید لمسی پیش از انتشار؛ «موجود» فقط پس از تست گوشی مدیرعامل", "smart_storefront")
     )),
     BaiosCategory("محله من", listOf(
         BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighborhood"),
