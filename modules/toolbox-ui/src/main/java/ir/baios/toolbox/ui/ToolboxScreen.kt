@@ -143,6 +143,9 @@ private val entries = listOf(
 private val entriesById: Map<String, ToolTile> = entries.associateBy { it.entry.id }
 private val knownToolIds: Set<String> = entriesById.keys
 
+/** Read-only list of all toolbox tool descriptors for local global search. */
+fun toolboxCatalogDescriptors(): List<CatalogDescriptor> = entries.map { it.descriptor }
+
 private fun persianNumber(number: Int): String =
     number.toString().map { if (it in '0'..'9') ('۰'.code + (it - '0')).toChar() else it }.joinToString("")
 
