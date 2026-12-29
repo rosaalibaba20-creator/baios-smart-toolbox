@@ -35,5 +35,34 @@ class BaiosCatalogTest {
         val garden = items.first { it.id == "garden" }
         assertEquals(BaiosStatus.BUILT, garden.status)
         assertEquals("garden", garden.action)
+        val deadline = items.first { it.id == "deadline" }
+        assertEquals(BaiosStatus.BUILT, deadline.status)
+        assertEquals("deadline", deadline.action)
+        val clubBridge = items.first { it.id == "checklist-club" }
+        assertEquals(BaiosStatus.BUILT, clubBridge.status)
+        assertEquals("checklist_club", clubBridge.action)
+        val morning = items.first { it.id == "morning" }
+        assertEquals(BaiosStatus.BUILT, morning.status)
+        assertEquals("morning", morning.action)
+        val inbox = items.first { it.id == "inbox" }
+        assertEquals(BaiosStatus.BUILT, inbox.status)
+        assertEquals("inbox", inbox.action)
+        val subcategories = items.first { it.id == "subcategories" }
+        assertEquals(BaiosStatus.BUILT, subcategories.status)
+        assertEquals("orbit", subcategories.action)
+        val topics = items.first { it.id == "topics" }
+        assertEquals(BaiosStatus.BUILT, topics.status)
+        assertEquals("topics", topics.action)
+        val moduleDepth = items.first { it.id == "module-depth" }
+        assertEquals(BaiosStatus.BUILT, moduleDepth.status)
+        assertEquals("modules", moduleDepth.action)
+        val voiceHome = items.first { it.id == "voice-home" }
+        assertEquals(BaiosStatus.PARTIAL, voiceHome.status)
+        assertEquals("smart_home_demo", voiceHome.action)
+        val voiceMore = items.first { it.id == "voice-more" }
+        assertEquals(BaiosStatus.SOON, voiceMore.status)
+        val club = items.first { it.id == "club" }
+        assertEquals(BaiosStatus.BUILT, club.status)
+        assertEquals("club", club.action)
     }
 }

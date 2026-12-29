@@ -22,9 +22,13 @@ data class VoiceCommand(
  *  action, then executes green actions or asks for touch confirmation. */
 object VoiceCommandParser {
     private val redPhrases = listOf(
-        "پرداخت کن", "انتقال پول", "پول بفرست", "حذف کن", "پاک کن", "قفل در",
-        "دزدگیر", "بخاری", "کد پیامکی", "رمز عبور", "رمز کارت", "شماره کارت",
-        "حساب دولتی", "ثبت نام سخا", "استعلام دهک",
+        "پرداخت کن", "پرداخت قبض", "کارت به کارت", "انتقال پول", "پول بفرست",
+        "حذف کن", "حذف همه", "پاک کن", "پاکسازی",
+        "قفل در", "دزدگیر", "بخاری",
+        "کد پیامکی", "کد تایید", "کد تأیید", "کد ورود",
+        "رمز عبور", "رمز کارت", "رمز دوم", "رمز پویا", "شماره کارت",
+        "حساب دولتی", "ورود دولتی", "سایت دولتی", "درگاه دولتی", "پنجره ملی",
+        "ثبت نام سخا", "استعلام دهک",
     )
     private val numberWords = mapOf(
         "یک" to 1, "دو" to 2, "سه" to 3, "چهار" to 4, "پنج" to 5, "شش" to 6,
@@ -176,6 +180,21 @@ object VoiceCommandParser {
         if ("صف سفارش" in t || "صف سفارشات" in t) {
             return VoiceCommand("order_queue_open", VoiceRisk.GREEN, t)
         }
+        if ("سفارش صوتی" in t || "خرید صوتی" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "voice_order", body = "سفارش صوتی")
+        }
+        if ("آخرین تماس گیرنده" in t || "آخرین تماس" in t || "کی زنگ زد" in t || "تماس های اخیر" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "last_caller", body = "آخرین تماس‌گیرنده")
+        }
+        if (t == "شماره ها" || "دفتر شماره" in t || "شماره تلفن های" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "phone_numbers", body = "شماره‌ها")
+        }
+        if (t == "نشانی ها" || t == "آدرس ها" || "همه نشانی ها" in t || "آدرس های ذخیره شده" in t) {
+            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "addresses", body = "نشانی‌ها")
+        }
+        if ("خانه هوشمند" in t || "کنترل خانه هوشمند" in t) {
+            return VoiceCommand("smart_home_demo", VoiceRisk.GREEN, t, target = "overview", body = "خانه هوشمند (نمایشی)")
+        }
         if ("سفارش" in t || "رزرو" in t) return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t)
         if ("لامپ" in t) return VoiceCommand("lamp", VoiceRisk.YELLOW, t)
         if ("کارت ویزیت" in t) {
@@ -252,6 +271,9 @@ object VoiceCommandParser {
         if ("ماژول ها" in t || "ماژولها" in t) {
             return VoiceCommand("life_modules_open", VoiceRisk.GREEN, t)
         }
+        ir.baios.toolbox.modules.ModuleDepthCatalog.matchVoice(t)?.let { entry ->
+            return VoiceCommand("module_depth_open", VoiceRisk.GREEN, t, target = entry.id, body = entry.titleFa)
+        }
         if ("حافظه دوم" in t) {
             return VoiceCommand("second_memory_open", VoiceRisk.GREEN, t)
         }
@@ -264,11 +286,31 @@ object VoiceCommandParser {
         if ("حالت مغازه" in t || "گزارش پایان روز" in t || "تور نمونه مغازه" in t || "تور مغازه" in t) {
             return VoiceCommand("shop_mode_open", VoiceRisk.GREEN, t)
         }
+        if ("گزارش صبحگاهی" in t || "مدیر روز" in t) {
+            return VoiceCommand("morning_report_open", VoiceRisk.GREEN, t)
+        }
+        if ("صندوق ورودی زندگی" in t || "صندوق ورودی" in t || "کارهای فراموش شده" in t || "کارهای فراموش‌شده" in t) {
+            return VoiceCommand("life_inbox_open", VoiceRisk.GREEN, t)
+        }
+        if ("موضوع ها و پیام های مدیر" in t || "موضوعها و پیامهای مدیر" in t ||
+            "موضوع های مدیر" in t || "پیام های مدیر" in t || "اشتراک موضوعی" in t
+        ) {
+            return VoiceCommand("topics_messages_open", VoiceRisk.GREEN, t)
+        }
         if ("صندوق مالی" in t || "طلب و بدهی" in t || "پولم کجا رفت" in t) {
             return VoiceCommand("finance_box_open", VoiceRisk.GREEN, t)
         }
         if ("رسید واریز" in t) {
             return VoiceCommand("deposit_receipt_open", VoiceRisk.GREEN, t)
+        }
+        if ("نگهبان مهلت" in t || "مهلت و سررسید" in t) {
+            return VoiceCommand("deadline_guardian_open", VoiceRisk.GREEN, t)
+        }
+        if ("چک لیست باشگاه" in t || "چک‌لیست باشگاه" in t || "پل باشگاه" in t || "چک لیست نمونه" in t) {
+            return VoiceCommand("club_checklist_open", VoiceRisk.GREEN, t)
+        }
+        if ("باشگاه مشتریان" in t || "باشگاه مشتری" in t) {
+            return VoiceCommand("customer_club_open", VoiceRisk.GREEN, t)
         }
         if ("تقویم محله" in t || "تقویم زنده محله" in t || "تقویم شمسی محله" in t) {
             return VoiceCommand("neighborhood_calendar_open", VoiceRisk.GREEN, t)
@@ -432,6 +474,25 @@ object VoiceCommandParser {
         if ("کیف" in t || "عضویت" in t) return VoiceCommand("wallet_show", VoiceRisk.GREEN, t)
         if ("سررسید" in t || "قسط" in t) return VoiceCommand("dues_show", VoiceRisk.GREEN, t)
         if ("راهنما" in t || "کمک" in t) return VoiceCommand("help", VoiceRisk.GREEN, t)
+        when (val orbitMatch = ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.matchGlobal(t)) {
+            is ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.Match.SubcategoryMatch ->
+                return VoiceCommand(
+                    "life_subcategory_open",
+                    VoiceRisk.GREEN,
+                    t,
+                    target = orbitMatch.subcategory.id.toString(),
+                    body = orbitMatch.subcategory.titleFa
+                )
+            is ir.baios.toolbox.lifeorbit.LifeOrbitVoiceMatcher.Match.DomainMatch ->
+                return VoiceCommand(
+                    "life_domain_open",
+                    VoiceRisk.GREEN,
+                    t,
+                    target = orbitMatch.domain.id,
+                    body = orbitMatch.domain.titleFa
+                )
+            null -> Unit
+        }
         return VoiceCommand("unknown", VoiceRisk.GREEN, t)
     }
 }

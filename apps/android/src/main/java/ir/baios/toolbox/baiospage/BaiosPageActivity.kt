@@ -35,17 +35,22 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import ir.baios.toolbox.alerts.NeighborhoodAlertsActivity
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.care.NeighborhoodCareActivity
+import ir.baios.toolbox.clubbridge.ClubChecklistActivity
+import ir.baios.toolbox.club.CustomerClubActivity
 import ir.baios.toolbox.dailyshopping.NeighborhoodDailyShoppingActivity
+import ir.baios.toolbox.deadline.DeadlineGuardianActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deposit.DepositReceiptActivity
 import ir.baios.toolbox.finance.FinanceBoxActivity
 import ir.baios.toolbox.garden.RelationshipGardenActivity
 import ir.baios.toolbox.gatherings.NeighborhoodGatheringsActivity
+import ir.baios.toolbox.inbox.LifeInboxActivity
 import ir.baios.toolbox.kitchen.NeighborhoodKitchenActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
+import ir.baios.toolbox.morning.MorningReportActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
@@ -56,6 +61,8 @@ import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.shopmode.ShopModeActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.tree.TreeOfLifeActivity
+import ir.baios.toolbox.topics.TopicsMessagesActivity
+import ir.baios.toolbox.voice.SmartHomeDemoActivity
 import ir.baios.toolbox.voice.VoiceActivity
 
 /** صفحه بایوس: همه قابلیت‌های نسخه‌های قبل، دسته‌بندی و خلوت، با وضعیت و مسیر. */
@@ -76,10 +83,16 @@ class BaiosPageActivity : ComponentActivity() {
                             "garden" -> RelationshipGardenActivity::class.java
                             "second_memory" -> SecondMemoryActivity::class.java
                             "plan_day" -> PlanMyDayActivity::class.java
+                            "morning" -> MorningReportActivity::class.java
+                            "inbox" -> LifeInboxActivity::class.java
                             "orbit" -> LifeOrbitActivity::class.java
+                            "topics" -> TopicsMessagesActivity::class.java
                             "finance" -> FinanceBoxActivity::class.java
                             "shop_mode" -> ShopModeActivity::class.java
                             "deposit" -> DepositReceiptActivity::class.java
+                            "deadline" -> DeadlineGuardianActivity::class.java
+                            "checklist_club" -> ClubChecklistActivity::class.java
+                            "club" -> CustomerClubActivity::class.java
                             "wallet" -> WalletActivity::class.java
                             "neighborhood" -> NeighborhoodActivity::class.java
                             "groupbuy" -> GroupBuyActivity::class.java
@@ -92,6 +105,7 @@ class BaiosPageActivity : ComponentActivity() {
                             "alerts" -> NeighborhoodAlertsActivity::class.java
                             "pets" -> NeighborhoodPetsActivity::class.java
                             "modules" -> ModulesActivity::class.java
+                            "smart_home_demo" -> SmartHomeDemoActivity::class.java
                             "voice" -> VoiceActivity::class.java
                             else -> null
                         }

@@ -467,6 +467,37 @@ class VoiceCommandTest {
         assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
     }
 
+    @Test fun deadlineGuardianOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس نگهبان مهلت")
+        assertEquals("deadline_guardian_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("deadline_guardian_open", VoiceCommandParser.parse("مهلت و سررسیدها").action)
+        // Generic dues query stays dues_show.
+        assertEquals("dues_show", VoiceCommandParser.parse("سررسید چک").action)
+    }
+    @Test fun clubChecklistOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس چک‌لیست باشگاه")
+        assertEquals("club_checklist_open", cmd.action)
+        assertEquals("club_checklist_open", VoiceCommandParser.parse("پل باشگاه").action)
+        assertEquals("club_checklist_open", VoiceCommandParser.parse("چک‌لیست نمونه").action)
+        // Existing commands remain unchanged.
+        assertEquals("deposit_receipt_open", VoiceCommandParser.parse("بایوس رسید واریز").action)
+    }
+    @Test fun morningReportOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس گزارش صبحگاهی")
+        assertEquals("morning_report_open", cmd.action)
+        assertEquals("morning_report_open", VoiceCommandParser.parse("مدیر روز").action)
+        assertEquals("second_memory_open", VoiceCommandParser.parse("بایوس حافظه دوم").action)
+        assertEquals("life_orbit_open", VoiceCommandParser.parse("بایوس منظومه").action)
+    }
+    @Test fun lifeInboxOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس صندوق ورودی زندگی")
+        assertEquals("life_inbox_open", cmd.action)
+        assertEquals("life_inbox_open", VoiceCommandParser.parse("صندوق ورودی").action)
+        assertEquals("life_inbox_open", VoiceCommandParser.parse("کارهای فراموش‌شده").action)
+        assertEquals("life_inbox_open", VoiceCommandParser.parse("کارهای فراموش شده").action)
+    }
+
     @Test fun omidBatchOneAppsVolumeCameraMusic() {
         // Open named apps, bare or with «را باز کن».
         assertEquals("تلگرام", VoiceCommandParser.parse("تلگرام را باز کن").target)
@@ -504,5 +535,98 @@ class VoiceCommandTest {
         assertEquals("life_orbit_open", VoiceCommandParser.parse("گزارش شبانه").action)
         assertEquals("prayer_times_open", VoiceCommandParser.parse("اوقات شرعی همدان").action)
         assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
+    }
+
+    @Test fun lifeDomainsAndSubcategoriesOpenByVoice() {
+        val domainCmd = VoiceCommandParser.parse("بایوس سلامت")
+        assertEquals("life_domain_open", domainCmd.action)
+        assertEquals(VoiceRisk.GREEN, domainCmd.risk)
+        assertEquals("health", domainCmd.target)
+
+        val subCmd = VoiceCommandParser.parse("مدیر مالی شخصی")
+        assertEquals("life_subcategory_open", subCmd.action)
+        assertEquals(VoiceRisk.GREEN, subCmd.risk)
+        assertEquals("21", subCmd.target)
+
+        val soonCmd = VoiceCommandParser.parse("دوقلوی دیجیتال انسان")
+        assertEquals("life_subcategory_open", soonCmd.action)
+        assertEquals("11", soonCmd.target)
+
+        // Existing specific commands stay intact.
+        assertEquals("finance_box_open", VoiceCommandParser.parse("بایوس صندوق مالی").action)
+        assertEquals(VoiceRisk.RED, VoiceCommandParser.parse("پرداخت کن").risk)
+    }
+    @Test fun topicsMessagesOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس موضوع‌ها و پیام‌های مدیر")
+        assertEquals("topics_messages_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("topics_messages_open", VoiceCommandParser.parse("پیام‌های مدیر").action)
+        assertEquals("topics_messages_open", VoiceCommandParser.parse("اشتراک موضوعی").action)
+        // Yellow send-message commands MUST stay yellow.
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("به فلانی پیام بفرست").risk)
+    }
+    @Test fun moduleDepthOpensByVoice() {
+        val cases = mapOf(
+            "بایوس عادت‌سازی" to "habits",
+            "سلامت و سبک زندگی" to "health-lifestyle",
+            "خرید هوشمند" to "smart-shopping",
+            "رادار فرصت‌ها" to "opportunity-radar",
+            "آموزش شخصی" to "personal-learning",
+            "مکالمه فارسی" to "persian-talk",
+            "شخصی‌سازی" to "personalize",
+            "اعلان‌ها" to "notifications"
+        )
+        for ((phrase, id) in cases) {
+            val cmd = VoiceCommandParser.parse(phrase)
+            assertEquals(phrase, "module_depth_open", cmd.action)
+            assertEquals(phrase, VoiceRisk.GREEN, cmd.risk)
+            assertEquals(phrase, id, cmd.target)
+        }
+        // Existing commands remain intact.
+        assertEquals("life_modules_open", VoiceCommandParser.parse("ماژول‌ها").action)
+        assertEquals("modules_show", VoiceCommandParser.parse("انتخاب بخش‌ها").action)
+    }
+    @Test fun omidNextBatchSafetyAndHonesty() {
+        // Smart home opens local demo panel only.
+        val smartHome = VoiceCommandParser.parse("بایوس خانه هوشمند")
+        assertEquals("smart_home_demo", smartHome.action)
+        assertEquals(VoiceRisk.GREEN, smartHome.risk)
+        // Sensitive actions MUST ALWAYS stay RED.
+        listOf(
+            "قفل در را باز کن",
+            "بخاری را روشن کن",
+            "دزدگیر را خاموش کن",
+            "کد پیامکی را بخوان",
+            "کد تأیید را بفرست",
+            "رمز دوم را بزن",
+            "ورود دولتی",
+            "کارت به کارت کن",
+            "پرداخت قبض",
+            "پرداخت کن",
+            "حذف کن",
+            "حذف همه"
+        ).forEach { phrase ->
+            assertEquals(phrase, VoiceRisk.RED, VoiceCommandParser.parse(phrase).risk)
+        }
+        // Honest "coming soon" items without safe access.
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("بایوس آخرین تماس‌گیرنده").action)
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("شماره‌ها").action)
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("سفارش صوتی").action)
+        assertEquals("voice_soon_feature", VoiceCommandParser.parse("نشانی‌ها").action)
+        // Existing rules remain strictly preserved.
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("به علی پیام بفرست").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("با علی تماس بگیر").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("سفارش غذا").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("جستجو کن قیمت نان").risk)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("نقشه بازار").risk)
+        assertEquals("note_add", VoiceCommandParser.parse("یادت باشه خرید شیر").action)
+        assertEquals("goal_add", VoiceCommandParser.parse("هدفم مطالعه روزانه").action)
+        assertEquals("address_show", VoiceCommandParser.parse("آدرس خانه").action)
+    }
+    @Test fun customerClubOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس باشگاه مشتریان")
+        assertEquals("customer_club_open", cmd.action)
+        assertEquals("customer_club_open", VoiceCommandParser.parse("باشگاه مشتریان").action)
+        assertEquals("wallet_show", VoiceCommandParser.parse("کیف من را نشان بده").action)
     }
 }

@@ -26,8 +26,8 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("garden", "باغ روابط انسانی", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا و بدون دسترسی به مخاطبین؛ از اینجا باز می‌شود", "garden"),
         BaiosItem("second-memory", "حافظه دوم انسان", BaiosStatus.BUILT, "از اینجا باز می‌شود", "second_memory"),
         BaiosItem("plan-day", "امروزم را بچین", BaiosStatus.BUILT, "حلقه واقعی روی گوشی با پاسخ لمسی و گزارش پنج از هفت؛ از اینجا باز می‌شود", "plan_day"),
-        BaiosItem("morning", "گزارش صبحگاهی و مدیر روز", BaiosStatus.PARTIAL, "از منظومه و دستیار صوتی در دسترس است", "orbit"),
-        BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.PARTIAL, "از حافظه دوم و دستیار صوتی در دسترس است", "second_memory"),
+        BaiosItem("morning", "گزارش صبحگاهی و مدیر روز", BaiosStatus.BUILT, "فقط از داده‌های واقعی روی گوشی، شخصی و کسب‌وکار جدا با حداکثر سه اولویت؛ از اینجا باز می‌شود", "morning"),
+        BaiosItem("inbox", "صندوق ورودی زندگی و کارهای فراموش‌شده", BaiosStatus.BUILT, "فقط از داده واقعی روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "inbox"),
         BaiosItem("nightly", "گزارش شبانه", BaiosStatus.BUILT, "در دنیای زندگی من", "orbit")
     )),
     BaiosCategory("مالی، مغازه و باشگاه", listOf(
@@ -35,9 +35,9 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("shop-mode", "حالت مغازه، گزارش پایان روز و تور نمونه مغازه", BaiosStatus.BUILT, "روی گوشی و جدا از بخش شخصی، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "shop_mode"),
         BaiosItem("deposit", "رسید واریز با تأیید مالک", BaiosStatus.BUILT, "روی گوشی و جدا از بخش شخصی، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "deposit"),
         BaiosItem("returning", "پیگیری مشتری برگشتی", BaiosStatus.SOON, "بدون ارسال خودکار؛ هنوز نیامده"),
-        BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.SOON, "هنوز نیامده"),
-        BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.SOON, "هنوز نیامده"),
-        BaiosItem("club", "باشگاه مشتریان", BaiosStatus.SOON, "کیف عضویت هست؛ باشگاه کامل هنوز راه نیفتاده", "wallet"),
+        BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با تفکیک گذشته/نزدیک/پیشِ‌رو و یادآوری لمسی؛ از اینجا باز می‌شود", "deadline"),
+        BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.BUILT, "نمایشی و محلی در فضای کسب‌وکار، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "checklist_club"),
+        BaiosItem("club", "باشگاه مشتریان", BaiosStatus.BUILT, "نمای مشتری در اتاق زندگی و مدیریت نمایشی عضو/امتیاز/پیشنهاد در اتاق کسب‌وکار؛ از اینجا باز می‌شود", "club"),
         BaiosItem("wallet", "کیف پول و کیف عضویت", BaiosStatus.BUILT, "از اینجا باز می‌شود", "wallet")
     )),
     BaiosCategory("محله من", listOf(
@@ -57,17 +57,17 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
     )),
     BaiosCategory("منظومه، ماژول‌ها و موضوع‌ها", listOf(
         BaiosItem("orbit", "دنیای زندگی من و منظومه ۱۰ حوزه", BaiosStatus.BUILT, "از اینجا باز می‌شود", "orbit"),
-        BaiosItem("subcategories", "صفحه‌های زیرگروه ۱۰ حوزه با ۱۰۰ آیکون", BaiosStatus.PARTIAL, "منظومه و لایه دوم هست؛ عمق همه زیرصفحه‌ها هنوز برابر نیست", "orbit"),
+        BaiosItem("subcategories", "صفحه‌های زیرگروه ۱۰ حوزه با ۱۰۰ آیکون", BaiosStatus.BUILT, "۱۰ حوزه و ۱۰۰ زیرگروه با آیکون‌های اصلی، وضعیت، مسیر واقعی، فیلتر و فرمان صوتی؛ از منظومه و کاشی‌ها باز می‌شود", "orbit"),
         BaiosItem("modules", "ماژول‌ها و انتخاب بخش‌ها", BaiosStatus.BUILT, "از اینجا باز می‌شود", "modules"),
-        BaiosItem("module-depth", "عمق واقعی ماژول‌ها: عادت، سلامت، خرید هوشمند، رادار فرصت، آموزش، مکالمه فارسی، شخصی‌سازی، اعلان‌ها", BaiosStatus.PARTIAL, "کارت‌ها هستند؛ برابری عمق با دستیار قبلی هنوز اثبات نشده", "modules"),
-        BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.SOON, "هنوز نیامده")
+        BaiosItem("topics", "موضوع‌ها و پیام‌های مدیر و اشتراک موضوعی", BaiosStatus.BUILT, "محلی و نمایشی با انتخاب موضوع روی گوشی، شخصی و کسب‌وکار جدا؛ از اینجا باز می‌شود", "topics"),
+        BaiosItem("module-depth", "عمق واقعی ماژول‌ها: عادت، سلامت، خرید هوشمند، رادار فرصت، آموزش، مکالمه فارسی، شخصی‌سازی، اعلان‌ها", BaiosStatus.BUILT, "وضعیت صادقانه هر ۸ ماژول با اتصال به مسیر واقعی و محلی، بدون پیش‌فعال‌سازی و بدون داده ساختگی؛ از صفحه ماژول‌ها باز می‌شود", "modules"),
     )),
     BaiosCategory("فرمان‌های صوتی امید", listOf(
-        BaiosItem("voice-call", "تماس و پیام با تأیید لمسی", BaiosStatus.PARTIAL, "آماده‌سازی فرمان هست؛ تأیید لمسی کامل روی گوشی باید آزموده شود", "voice"),
+        BaiosItem("voice-call", "تماس و پیام با تأیید لمسی", BaiosStatus.PARTIAL, "پیش‌نمایش و تأیید لمسی بدون ارسال یا تماس خودکار؛ آزمون میدانی روی گوشی باقی است", "voice"),
         BaiosItem("voice-note", "یادداشت «یادت باشه» و هدف صوتی", BaiosStatus.BUILT, "از دستیار صوتی", "voice"),
         BaiosItem("voice-search", "جستجو و نقشه با صدا", BaiosStatus.BUILT, "از دستیار صوتی", "voice"),
-        BaiosItem("voice-home", "خانه هوشمند با صدا", BaiosStatus.SOON, "هنوز نیامده؛ سخت‌افزار لازم دارد"),
-        BaiosItem("voice-more", "آخرین تماس‌گیرنده، شماره‌ها، سفارش صوتی و نشانی‌ها", BaiosStatus.SOON, "دسته‌های بعدی فرمان امید؛ هنوز نیامده")
+        BaiosItem("voice-home", "خانه هوشمند با صدا", BaiosStatus.PARTIAL, "نمایشی و محلی بدون کنترل وسیله واقعی؛ فرمان‌های حساس مسدودند؛ از اینجا باز می‌شود", "smart_home_demo"),
+        BaiosItem("voice-more", "آخرین تماس‌گیرنده، شماره‌ها، سفارش صوتی و نشانی‌ها", BaiosStatus.SOON, "به‌دلیل نبود دسترسی امن صادقانه به‌زودی نمایش داده می‌شوند")
     )),
     BaiosCategory("حساب و تنظیمات", listOf(
         BaiosItem("settings", "تنظیمات و حالت شب", BaiosStatus.PARTIAL, "حالت شب در منوی شیشه‌ای هست؛ صفحه تنظیمات جدا هنوز نه"),

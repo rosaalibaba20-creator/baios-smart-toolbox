@@ -826,6 +826,19 @@ private fun BusinessRoomContent(
                 BusinessQuickTile(
                     "🧾", "رسید واریز با تأیید مالک", alert = false, modifier = Modifier.weight(1f)
                 ) { open(ir.baios.toolbox.deposit.DepositReceiptActivity::class.java) }
+                BusinessQuickTile(
+                    "🎁", "باشگاه مشتریان", alert = false, modifier = Modifier.weight(1f)
+                ) {
+                    context.startActivity(
+                        Intent(context, ir.baios.toolbox.club.CustomerClubActivity::class.java)
+                            .putExtra(ir.baios.toolbox.club.CustomerClubActivity.EXTRA_ROOM_ID, AppRoom.BUSINESS.id)
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessQuickTile(
+                    "✅", "چک‌لیست نمونه و پل باشگاه", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ir.baios.toolbox.clubbridge.ClubChecklistActivity::class.java) }
             }
         }
 

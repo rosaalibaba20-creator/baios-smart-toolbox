@@ -108,6 +108,7 @@ import ir.baios.toolbox.calendar.JalaliDate
 import ir.baios.toolbox.calendar.JalaliMonthCalendar
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
+import ir.baios.toolbox.finance.FinanceBoxActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
@@ -163,6 +164,7 @@ class LifeOrbitActivity : ComponentActivity() {
             LifeRoute.PLAN_DAY -> Intent(this, PlanMyDayActivity::class.java)
             LifeRoute.MY_WEEK -> Intent(this, MyWeekActivity::class.java)
             LifeRoute.WALLET -> Intent(this, WalletActivity::class.java)
+            LifeRoute.FINANCE -> Intent(this, FinanceBoxActivity::class.java)
             LifeRoute.NEIGHBORHOOD -> Intent(this, NeighborhoodActivity::class.java)
             LifeRoute.MODULES -> Intent(this, ModulesActivity::class.java)
             LifeRoute.NEEDS -> Intent(this, NeedsActivity::class.java)
@@ -184,11 +186,27 @@ class LifeOrbitActivity : ComponentActivity() {
             PAGE_MODULES -> OrbitPage.MODULES
             else -> OrbitPage.HOME
         }
+        val extraSubId = intent?.getIntExtra(EXTRA_SUBCATEGORY_ID, -1) ?: -1
+        val initialSub = if (extraSubId > 0) LifeOrbitCatalog.subcategoryById(extraSubId) else null
+        val initialDomain = LifeOrbitCatalog.domainById(
+            initialSub?.domainId ?: intent?.getStringExtra(EXTRA_DOMAIN_ID)
+        )
+        if (initialSub?.route != null) {
+            val roomState = LocalRoomStateStore.load(this)
+            val room = if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
+                AppRoom.BUSINESS
+            } else {
+                AppRoom.LIFE
+            }
+            openRoute(initialSub.route, room)
+        }
         setContent {
             GlassScreen {
                 LifeOrbitScreen(
                     context = this,
                     startPage = startPage,
+                    initialDomain = initialDomain,
+                    initialSubcategory = if (initialSub?.route == null) initialSub else null,
                     onOpenRoute = { route, room -> openRoute(route, room) },
                     onHome = {
                         startActivity(
@@ -204,6 +222,8 @@ class LifeOrbitActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PAGE = "ir.baios.toolbox.extra.LIFE_ORBIT_PAGE"
+        const val EXTRA_DOMAIN_ID = "ir.baios.toolbox.extra.LIFE_ORBIT_DOMAIN_ID"
+        const val EXTRA_SUBCATEGORY_ID = "ir.baios.toolbox.extra.LIFE_ORBIT_SUBCATEGORY_ID"
         const val PAGE_CALENDAR = "calendar"
         const val PAGE_MODULES = "modules"
     }
@@ -213,6 +233,8 @@ class LifeOrbitActivity : ComponentActivity() {
 private fun LifeOrbitScreen(
     context: android.content.Context,
     startPage: OrbitPage,
+    initialDomain: LifeDomain? = null,
+    initialSubcategory: LifeOrbitCatalog.Subcategory? = null,
     onOpenRoute: (LifeRoute, AppRoom) -> Unit,
     onHome: () -> Unit,
     onVoice: () -> Unit
@@ -288,6 +310,8 @@ private fun LifeOrbitScreen(
                 when (page) {
                     OrbitPage.HOME -> OrbitHome(
                         context = context, room = room,
+                        initialDomain = initialDomain,
+                        initialSubcategory = initialSubcategory,
                         onOpenRoute = onOpenRoute, onVoice = onVoice,
                         onOpenModules = { page = OrbitPage.MODULES }
                     )
@@ -373,8 +397,13 @@ private fun OrbitNavItem(
 }
 
 @Composable
-private fun OrbitIconImage(iconName: String, description: String, modifier: Modifier) {
-    val heroArt = when {
+private fun OrbitIconImage(
+    iconName: String,
+    description: String,
+    modifier: Modifier,
+    preferOriginalIcon: Boolean = false
+) {
+    val heroArt = if (preferOriginalIcon) null else when {
         description.contains("مدیریت زندگی روزمره") -> AuroraArt.CALENDAR
         description.contains("اقتصاد و مدیریت مالی") -> AuroraArt.WALLET
         description.contains("سلامت و تندرستی") -> AuroraArt.HEART
@@ -426,12 +455,15 @@ private fun GoldMic(size: Int, listening: Boolean = false) {
 private fun OrbitHome(
     context: android.content.Context,
     room: AppRoom,
+    initialDomain: LifeDomain? = null,
+    initialSubcategory: LifeOrbitCatalog.Subcategory? = null,
     onOpenRoute: (LifeRoute, AppRoom) -> Unit,
     onVoice: () -> Unit,
     onOpenModules: () -> Unit
 ) {
     var orbit by remember { mutableStateOf(true) }
-    var openDomain by remember { mutableStateOf<LifeDomain?>(null) }
+    var openDomain by remember { mutableStateOf(initialDomain) }
+    var openSubcategory by remember { mutableStateOf(initialSubcategory) }
     var openFromOrbit by remember { mutableStateOf(true) }
     var highlightDomain by remember { mutableStateOf<String?>(null) }
     var voiceStatus by remember { mutableStateOf<String?>(null) }
@@ -473,19 +505,17 @@ private fun OrbitHome(
     }
 
     fun openByName(heard: String) {
-        val text = heard.replace('ي', 'ی').replace('ك', 'ک')
-        val domain = LifeOrbitCatalog.domains.firstOrNull {
-            text.contains(it.titleFa) || text.contains(it.fullTitleFa)
-        }
-        val sub = LifeOrbitCatalog.subcategories.firstOrNull { text.contains(it.titleFa) }
-        when {
-            sub != null && domain == null -> {
+        when (val matched = LifeOrbitVoiceMatcher.match(heard)) {
+            is LifeOrbitVoiceMatcher.Match.SubcategoryMatch -> {
+                val sub = matched.subcategory
                 openFromOrbit = orbit
-                openDomain = LifeOrbitCatalog.domains.firstOrNull { it.id == sub.domainId }
+                openDomain = matched.domain
+                openSubcategory = if (sub.route == null) sub else null
                 voiceStatus = "شنیدم: «$heard» — ${sub.titleFa} (${sub.status.labelFa})"
                 sub.route?.let { onOpenRoute(it, room) }
             }
-            domain != null -> {
+            is LifeOrbitVoiceMatcher.Match.DomainMatch -> {
+                val domain = matched.domain
                 if (!orbit) switchMode(true)
                 highlightDomain = domain.id
                 voiceStatus = "شنیدم: «$heard» — منظومه می‌چرخد تا ${domain.titleFa} جلو بیاید"
@@ -496,11 +526,12 @@ private fun OrbitHome(
                     )
                     highlightDomain = null
                     openFromOrbit = true
+                    openSubcategory = null
                     openDomain = domain
                 }
             }
-            else -> voiceStatus =
-                "شنیدم: «$heard» — اسم یکی از بخش‌ها را بگویید، مثل «سلامت» یا «مالی»"
+            null -> voiceStatus =
+                "شنیدم: «$heard» — اسم یکی از بخش‌ها را بگویید، مثل «سلامت» یا «مدیر مالی شخصی»"
         }
     }
 
@@ -564,7 +595,8 @@ private fun OrbitHome(
             SubcategoryPage(
                 domain = domain,
                 fromOrbit = openFromOrbit,
-                onBack = { openDomain = null },
+                initialSubcategory = openSubcategory,
+                onBack = { openSubcategory = null; openDomain = null },
                 onOpenRoute = { route -> onOpenRoute(route, room) }
             )
         } else {
@@ -900,16 +932,27 @@ private fun TilesView(
     }
 }
 
-/** لایه دوم: ۱۰ زیرمجموعه هر حوزه با آیکون‌های رزا و وضعیت صادقانه. */
+/** لایه دوم: ۱۰ زیرمجموعه هر حوزه با آیکون‌های اصلی رزا، وضعیت، مسیر واقعی و صفحه صادقانه «به‌زودی». */
 @Composable
 private fun SubcategoryPage(
     domain: LifeDomain,
     fromOrbit: Boolean,
+    initialSubcategory: LifeOrbitCatalog.Subcategory? = null,
     onBack: () -> Unit,
     onOpenRoute: (LifeRoute) -> Unit
 ) {
-    var selected by remember(domain.id) {
-        mutableStateOf<LifeOrbitCatalog.Subcategory?>(null)
+    var selected by remember(domain.id, initialSubcategory?.id) {
+        mutableStateOf(initialSubcategory?.takeIf { it.domainId == domain.id })
+    }
+    var statusFilter by remember(domain.id) {
+        mutableStateOf<LifeOrbitCatalog.SubStatus?>(null)
+    }
+    val allSubs = remember(domain.id) { LifeOrbitCatalog.subcategoriesOf(domain.id) }
+    val (builtCount, partialCount, soonCount) = remember(domain.id) {
+        LifeOrbitCatalog.statusCountsOf(domain.id)
+    }
+    val filteredSubs = remember(allSubs, statusFilter) {
+        if (statusFilter == null) allSubs else allSubs.filter { it.status == statusFilter }
     }
     Column(
         Modifier.fillMaxWidth().auroraGlass(cornerDp = 28, alpha = 0.58f, accent = Color(domain.colorHex))
@@ -923,7 +966,7 @@ private fun SubcategoryPage(
                         listOf(Color(domain.colorHex).copy(alpha = 0.40f), Color.Transparent)
                     )
                 ).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             TextButton(onClick = onBack) {
                 Text(
@@ -937,72 +980,143 @@ private fun SubcategoryPage(
             ) {
                 OrbitIconImage(
                     domain.iconName, domain.fullTitleFa,
-                    Modifier.size(82.dp)
+                    Modifier.size(82.dp),
+                    preferOriginalIcon = true
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         domain.fullTitleFa, color = Color.White, fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text("۱۰ زیرمجموعه؛ روی هر کدام بزنید", color = AuroraPalette.Muted)
+                    Text(
+                        "۱۰ زیرگروه · از ${if (fromOrbit) "منظومه" else "کاشی‌ها"} · فقط داده محلی",
+                        fontSize = 12.sp, color = AuroraPalette.Muted
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    null to "همه (${NightlyReport.fa(allSubs.size)})",
+                    LifeOrbitCatalog.SubStatus.BUILT to "موجود (${NightlyReport.fa(builtCount)})",
+                    LifeOrbitCatalog.SubStatus.PARTIAL to "بخشی (${NightlyReport.fa(partialCount)})",
+                    LifeOrbitCatalog.SubStatus.SOON to "به‌زودی (${NightlyReport.fa(soonCount)})"
+                ).forEach { (filter, label) ->
+                    val active = statusFilter == filter
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(50))
+                            .background(
+                                if (active) AuroraPalette.Lime else Color.White.copy(alpha = 0.14f)
+                            )
+                            .border(
+                                1.dp,
+                                if (active) AuroraPalette.Lime else Color.White.copy(alpha = 0.24f),
+                                RoundedCornerShape(50)
+                            )
+                            .semantics {
+                                contentDescription = label; role = Role.Tab; this.selected = active
+                            }
+                            .clickable { statusFilter = filter }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = if (active) AuroraPalette.OnLime else Color.White
+                        )
+                    }
                 }
             }
         }
-        LifeOrbitCatalog.subcategoriesOf(domain.id).chunked(2).forEach { rowItems ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowItems.forEach { sub ->
-                    val soon = sub.status == LifeOrbitCatalog.SubStatus.SOON
-                    Column(
-                        Modifier.weight(1f).heightIn(min = TILE_HEIGHT_DP.dp)
-                            .auroraGlass(cornerDp = 24, alpha = if (soon) 0.55f else 0.68f, accent = Color(domain.colorHex))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color(domain.colorHex)
-                                            .copy(alpha = if (soon) 0.20f else 0.40f),
-                                        Color.Transparent
+        if (filteredSubs.isEmpty()) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .auroraGlass(cornerDp = 22, alpha = 0.50f, accent = Color(domain.colorHex))
+                    .padding(18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "در این حوزه زیرگروهی با وضعیت انتخاب‌شده وجود ندارد.",
+                    color = AuroraPalette.Muted, fontSize = 13.sp, textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            filteredSubs.chunked(2).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowItems.forEach { sub ->
+                        val soon = sub.status == LifeOrbitCatalog.SubStatus.SOON
+                        val partial = sub.status == LifeOrbitCatalog.SubStatus.PARTIAL
+                        Column(
+                            Modifier.weight(1f).heightIn(min = 208.dp)
+                                .auroraGlass(cornerDp = 24, alpha = if (soon) 0.55f else 0.68f, accent = Color(domain.colorHex))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(domain.colorHex)
+                                                .copy(alpha = if (soon) 0.20f else 0.40f),
+                                            Color.Transparent
+                                        )
                                     )
                                 )
-                            )
-                            .semantics {
-                                contentDescription = sub.titleFa; role = Role.Button
+                                .semantics {
+                                    contentDescription = "${sub.titleFa} — ${sub.status.labelFa} — مسیر: ${sub.routeFa}"
+                                    role = Role.Button
+                                }
+                                .clickable {
+                                    if (sub.route != null) onOpenRoute(sub.route)
+                                    else selected = sub
+                                }.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                Modifier.size(72.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                OrbitIconImage(
+                                    sub.iconName, sub.titleFa,
+                                    Modifier.fillMaxSize(),
+                                    preferOriginalIcon = true
+                                )
                             }
-                            .clickable {
-                                if (sub.route != null) onOpenRoute(sub.route)
-                                else selected = sub
-                            }.padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            Modifier.size(72.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            OrbitIconImage(
-                                sub.iconName, sub.titleFa,
-                                Modifier.fillMaxSize()
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            sub.titleFa, color = Color.White,
-                            fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.height(46.dp)
-                        )
-                        Box(
-                            Modifier.clip(RoundedCornerShape(50))
-                                .background(
-                                    if (soon) Color.White.copy(alpha = 0.25f)
-                                    else OrbitGold
-                                ).padding(horizontal = 10.dp, vertical = 3.dp)
-                        ) {
                             Text(
-                                sub.status.labelFa, fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (soon) Color.White else AuroraPalette.OnLime
+                                sub.titleFa, color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.Center,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.heightIn(min = 40.dp)
+                            )
+                            Box(
+                                Modifier.clip(RoundedCornerShape(50))
+                                    .background(
+                                        when {
+                                            soon -> Color.White.copy(alpha = 0.25f)
+                                            partial -> AuroraPalette.PaleLime
+                                            else -> OrbitGold
+                                        }
+                                    ).padding(horizontal = 10.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    sub.status.labelFa, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (soon) Color.White else AuroraPalette.OnLime
+                                )
+                            }
+                            Text(
+                                "مسیر: ${sub.routeFa}",
+                                color = AuroraPalette.Muted,
+                                fontSize = 11.sp,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 16.sp
                             )
                         }
                     }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -1018,16 +1132,24 @@ private fun SubcategoryPage(
                 ) {
                     OrbitIconImage(
                         sub.iconName, sub.titleFa,
-                        Modifier.size(84.dp).clip(CircleShape)
+                        Modifier.size(84.dp),
+                        preferOriginalIcon = true
                     )
                     Text(
                         "به‌زودی", fontWeight = FontWeight.Bold,
                         color = Color(domain.colorHex)
                     )
+                    Text(
+                        "مسیر: ${sub.routeFa}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
                     Text(sub.descriptionFa, textAlign = TextAlign.Center)
                     Text(
-                        "این قابلیت هنوز ساخته نشده است و در نوبت توسعه است.",
-                        textAlign = TextAlign.Center
+                        "این قابلیت هنوز ساخته نشده است و هیچ داده یا عملکرد ساختگی برای آن نمایش داده نمی‌شود.",
+                        textAlign = TextAlign.Center,
+                        fontSize = 13.sp
                     )
                 }
             },

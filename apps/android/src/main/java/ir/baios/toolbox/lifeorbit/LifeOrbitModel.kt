@@ -27,7 +27,7 @@ import kotlin.math.tan
  */
 enum class LifeRoute {
     VOICE, REMINDERS, CALENDAR, PROGRAM, SECOND_MEMORY, PLAN_DAY, MY_WEEK,
-    WALLET, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS
+    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS
 }
 
 data class LifeDomain(
@@ -93,7 +93,28 @@ object LifeOrbitCatalog {
     data class Subcategory(
         val id: Int, val domainId: String, val titleFa: String, val iconName: String,
         val status: SubStatus, val descriptionFa: String, val route: LifeRoute?
-    )
+    ) {
+        val routeFa: String get() = routeLabelFa(route)
+    }
+
+    fun routeLabelFa(route: LifeRoute?): String = when (route) {
+        LifeRoute.VOICE -> "دستیار صوتی"
+        LifeRoute.REMINDERS -> "یادآورهای هوشمند"
+        LifeRoute.CALENDAR -> "تقویم شمسی و مناسبت‌ها"
+        LifeRoute.PROGRAM -> "برنامه و زمان‌بندی"
+        LifeRoute.SECOND_MEMORY -> "حافظه دوم انسان"
+        LifeRoute.PLAN_DAY -> "امروزم را بچین"
+        LifeRoute.MY_WEEK -> "هفته من و تندرستی"
+        LifeRoute.WALLET -> "کیف پول و کیف عضویت"
+        LifeRoute.FINANCE -> "صندوق مالی (شخصی و کسب‌وکار)"
+        LifeRoute.NEIGHBORHOOD -> "محله من"
+        LifeRoute.MODULES -> "ماژول‌ها و انتخاب بخش‌ها"
+        LifeRoute.NEEDS -> "اعلام نیاز و فهرست خرید"
+        LifeRoute.GROUP_BUY -> "خرید گروهی محله"
+        LifeRoute.SLOTS -> "ظرفیت خالی و رادار"
+        LifeRoute.REVIEWS -> "امتیاز و نظر مغازه"
+        null -> "هنوز ساخته نشده (به‌زودی)"
+    }
 
     /** لایه دوم واقعی: ۱۰۰ زیرمجموعه با آیکون‌های طراحی‌شده رزا و وضعیت صادقانه. */
     val subcategories: List<Subcategory> = listOf(
@@ -117,12 +138,12 @@ object LifeOrbitCatalog {
         Subcategory(18, "innovation", "موتور کشف استعداد", "ic_sub_018", SubStatus.SOON, "به‌زودی", null),
         Subcategory(19, "innovation", "سیستم هشدار فرصت ازدست‌رفته", "ic_sub_019", SubStatus.SOON, "به‌زودی", null),
         Subcategory(20, "innovation", "دستیار پیش‌دستانه", "ic_sub_020", SubStatus.SOON, "به‌زودی", null),
-        Subcategory(21, "money", "مدیر مالی شخصی", "ic_sub_021", SubStatus.PARTIAL, "بخشی موجود — درآمد، هزینه و گزارش طلب/بدهی", LifeRoute.WALLET),
+        Subcategory(21, "money", "مدیر مالی شخصی", "ic_sub_021", SubStatus.BUILT, "موجود — صندوق مالی محلی، جدول طلب و بدهی و گزارش «پولم کجا رفت؟»", LifeRoute.FINANCE),
         Subcategory(22, "money", "شکارچی هزینه‌های پنهان", "ic_sub_022", SubStatus.SOON, "به‌زودی", null),
         Subcategory(23, "money", "دستیار خرید هوشمند", "ic_sub_023", SubStatus.PARTIAL, "بخشی موجود — فهرست خرید، بدون مقایسه قیمت", LifeRoute.NEEDS),
         Subcategory(24, "money", "مدیر اشتراک‌ها", "ic_sub_024", SubStatus.SOON, "به‌زودی", null),
-        Subcategory(25, "money", "برنامه‌ریز پس‌انداز", "ic_sub_025", SubStatus.PARTIAL, "بخشی موجود — هشدار بودجه", LifeRoute.WALLET),
-        Subcategory(26, "money", "مدیر اقساط و بدهی‌ها", "ic_sub_026", SubStatus.PARTIAL, "بخشی موجود — طلب/بدهی و پرداخت جزئی، بدون اقساط سررسیدی", LifeRoute.WALLET),
+        Subcategory(25, "money", "برنامه‌ریز پس‌انداز", "ic_sub_025", SubStatus.PARTIAL, "بخشی موجود — ثبت درآمد و هزینه در صندوق مالی، بدون هدف پس‌انداز خودکار", LifeRoute.FINANCE),
+        Subcategory(26, "money", "مدیر اقساط و بدهی‌ها", "ic_sub_026", SubStatus.PARTIAL, "بخشی موجود — جدول طلب و بدهی در صندوق مالی، بدون اقساط سررسیدی", LifeRoute.FINANCE),
         Subcategory(27, "money", "شبیه‌ساز تصمیمات مالی", "ic_sub_027", SubStatus.SOON, "به‌زودی", null),
         Subcategory(28, "money", "کشف منابع درآمد جدید", "ic_sub_028", SubStatus.SOON, "به‌زودی", null),
         Subcategory(29, "money", "دستیار مقابله با کلاهبرداری", "ic_sub_029", SubStatus.SOON, "به‌زودی", null),
@@ -202,8 +223,142 @@ object LifeOrbitCatalog {
     fun subcategoriesOf(domainId: String): List<Subcategory> =
         subcategories.filter { it.domainId == domainId }
 
+    fun domainById(domainId: String?): LifeDomain? =
+        if (domainId == null) null else domains.firstOrNull { it.id == domainId }
+
+    fun subcategoryById(subId: Int?): Subcategory? =
+        if (subId == null) null else subcategories.firstOrNull { it.id == subId }
+
+    fun statusCountsOf(domainId: String): Triple<Int, Int, Int> {
+        val list = subcategoriesOf(domainId)
+        return Triple(
+            list.count { it.status == SubStatus.BUILT },
+            list.count { it.status == SubStatus.PARTIAL },
+            list.count { it.status == SubStatus.SOON }
+        )
+    }
+
+    val totalStatusCounts: Triple<Int, Int, Int>
+        get() = Triple(
+            subcategories.count { it.status == SubStatus.BUILT },
+            subcategories.count { it.status == SubStatus.PARTIAL },
+            subcategories.count { it.status == SubStatus.SOON }
+        )
+
     val activeModuleCount: Int get() = modules.count { it.active }
     val soonModuleCount: Int get() = modules.count { !it.active }
+}
+
+/**
+ * Pure Kotlin matcher for voice commands targeting «دنیای زندگی من» domains
+ * and all 100 subcategories. Normalizes ZWNJ and Arabic ي/ك, and checks
+ * longest subcategory title before domain title so specific requests win.
+ */
+object LifeOrbitVoiceMatcher {
+    sealed interface Match {
+        data class DomainMatch(val domain: LifeDomain) : Match
+        data class SubcategoryMatch(
+            val subcategory: LifeOrbitCatalog.Subcategory,
+            val domain: LifeDomain
+        ) : Match
+    }
+
+    private val sortedSubcategories: List<LifeOrbitCatalog.Subcategory> by lazy {
+        LifeOrbitCatalog.subcategories.sortedByDescending { normalize(it.titleFa).length }
+    }
+
+    private val sortedDomains: List<LifeDomain> by lazy {
+        LifeOrbitCatalog.domains.sortedByDescending {
+            maxOf(normalize(it.fullTitleFa).length, normalize(it.titleFa).length)
+        }
+    }
+
+    fun normalize(raw: String): String =
+        raw.replace('\u200c', ' ')
+            .replace('ي', 'ی')
+            .replace('ك', 'ک')
+            .replace('أ', 'ا')
+            .replace('إ', 'ا')
+            .replace(Regex("[؟?!.,،؛:«»\"'()\\-]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    private fun stripCommandAffixes(normalized: String): String {
+        var s = normalized
+        val prefixes = listOf(
+            "بایوس ", "امید ", "لطفا ", "لطفاً ",
+            "حوزه ", "زیرگروه ", "زیر گروه ", "بخش ", "صفحه "
+        )
+        var changed = true
+        while (changed) {
+            changed = false
+            for (p in prefixes) {
+                if (s.startsWith(p)) {
+                    s = s.removePrefix(p).trim()
+                    changed = true
+                }
+            }
+        }
+        val suffixes = listOf(
+            " را باز کن", " رو باز کن", " باز کن",
+            " را نشان بده", " رو نشان بده", " نشان بده",
+            " نشون بده", " را باز", " را"
+        )
+        changed = true
+        while (changed) {
+            changed = false
+            for (sf in suffixes) {
+                if (s.endsWith(sf)) {
+                    s = s.removeSuffix(sf).trim()
+                    changed = true
+                }
+            }
+        }
+        return s
+    }
+
+    /** Flexible matcher used inside LifeOrbitActivity's in-page microphone. */
+    fun match(heard: String): Match? {
+        val text = normalize(heard)
+        if (text.isBlank()) return null
+        val core = stripCommandAffixes(text)
+        val sub = sortedSubcategories.firstOrNull {
+            val title = normalize(it.titleFa)
+            core == title || title in text
+        }
+        if (sub != null) {
+            val domain = LifeOrbitCatalog.domainById(sub.domainId) ?: return null
+            return Match.SubcategoryMatch(sub, domain)
+        }
+        val domain = sortedDomains.firstOrNull {
+            val full = normalize(it.fullTitleFa)
+            val short = normalize(it.titleFa)
+            core == full || core == short || full in text || short in text
+        }
+        return domain?.let { Match.DomainMatch(it) }
+    }
+
+    /** Strict matcher used as fallback inside global VoiceCommandParser. */
+    fun matchGlobal(heard: String): Match? {
+        val text = normalize(heard)
+        if (text.isBlank()) return null
+        val core = stripCommandAffixes(text)
+        if (core.isBlank()) return null
+        val sub = sortedSubcategories.firstOrNull {
+            val title = normalize(it.titleFa)
+            core == title
+        }
+        if (sub != null) {
+            val domain = LifeOrbitCatalog.domainById(sub.domainId) ?: return null
+            return Match.SubcategoryMatch(sub, domain)
+        }
+        val domain = sortedDomains.firstOrNull {
+            val full = normalize(it.fullTitleFa)
+            val short = normalize(it.titleFa)
+            core == full || core == short
+        }
+        return domain?.let { Match.DomainMatch(it) }
+    }
 }
 
 

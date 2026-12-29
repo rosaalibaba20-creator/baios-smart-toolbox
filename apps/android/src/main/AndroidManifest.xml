@@ -41,10 +41,13 @@
         <activity android:name=".shopmode.ShopModeActivity" android:exported="false"/>
         <activity android:name=".finance.FinanceBoxActivity" android:exported="false"/>
         <activity android:name=".deposit.DepositReceiptActivity" android:exported="false"/>
+        <activity android:name=".deadline.DeadlineGuardianActivity" android:exported="false"/>
+        <activity android:name=".clubbridge.ClubChecklistActivity" android:exported="false"/>
         <activity android:name=".local.NeighborhoodActivity" android:exported="false"/>
         <activity android:name=".deals.NeedsActivity" android:exported="false"/>
         <activity android:name=".deals.GroupBuyActivity" android:exported="false"/>
         <activity android:name=".today.PlanMyDayActivity" android:exported="false"/>
+        <activity android:name=".morning.MorningReportActivity" android:exported="false"/>
         <activity android:name=".reviews.ShopReviewsActivity" android:exported="false"/>
         <activity android:name=".trust.TrustReceiptsActivity" android:exported="false"/>
         <activity android:name=".trust.NeighborhoodMapActivity" android:exported="false"/>
@@ -74,8 +77,12 @@
         <activity android:name=".reminders.RoomRemindersActivity" android:exported="false"/>
         <activity android:name=".roomcalendar.RoomCalendarActivity" android:exported="false"/>
         <activity android:name=".secondmemory.SecondMemoryActivity" android:exported="false"/>
+        <activity android:name=".voice.SmartHomeDemoActivity" android:exported="false"/>
+        <activity android:name=".club.CustomerClubActivity" android:exported="false"/>
         <activity android:name=".tree.TreeOfLifeActivity" android:exported="false"/>
         <activity android:name=".garden.RelationshipGardenActivity" android:exported="false"/>
+        <activity android:name=".inbox.LifeInboxActivity" android:exported="false"/>
+        <activity android:name=".topics.TopicsMessagesActivity" android:exported="false"/>
         <activity android:name=".lifeorbit.LifeOrbitActivity" android:exported="false"/>
         <activity android:name=".cafe.CafeMenuActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
