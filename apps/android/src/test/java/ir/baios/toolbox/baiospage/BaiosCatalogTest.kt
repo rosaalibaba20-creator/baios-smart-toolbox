@@ -54,6 +54,10 @@ class BaiosCatalogTest {
         val subcategories = items.first { it.id == "subcategories" }
         assertEquals(BaiosStatus.BUILT, subcategories.status)
         assertEquals("orbit", subcategories.action)
+        val modules = items.first { it.id == "modules" }
+        assertEquals("ماژول‌ها و انتخاب بخش‌ها", modules.title)
+        assertEquals(BaiosStatus.BUILT, modules.status)
+        assertEquals("modules", modules.action)
         val topics = items.first { it.id == "topics" }
         assertEquals(BaiosStatus.BUILT, topics.status)
         assertEquals("topics", topics.action)
