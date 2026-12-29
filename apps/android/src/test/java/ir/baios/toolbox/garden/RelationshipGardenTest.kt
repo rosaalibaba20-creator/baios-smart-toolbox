@@ -90,6 +90,52 @@ class RelationshipGardenTest {
     }
 
     @Test
+    fun capFiveOptionalReminderCancelAndPersistenceCodecWork() {
+        var entries = emptyList<GardenEntry>()
+        repeat(GARDEN_MAX_PEOPLE) { i ->
+            val (updated, created) = RelationshipGardenOps.addEntry(
+                entries, AppRoom.LIFE, "نفر ${i + 1}", "خانواده", "1405/01/0${i + 1}",
+                reminderEnabled = i == 0, id = "p${i + 1}"
+            )
+            assertNotNull(created)
+            entries = updated
+        }
+        val (afterSixth, sixth) = RelationshipGardenOps.addEntry(
+            entries, AppRoom.LIFE, "نفر ششم", "خانواده", "1405/02/01", id = "p6"
+        )
+        assertNull(sixth)
+        assertEquals(GARDEN_MAX_PEOPLE, afterSixth.size)
+        assertTrue(entries.first().reminderEnabled)
+
+        val decoded = RelationshipGardenOps.decodeEntries(
+            RelationshipGardenOps.encodeEntries(entries.map {
+                if (it.id == "p1") it.copy(reminderId = "rem-life-1") else it
+            }),
+            AppRoom.LIFE
+        )
+        assertEquals(GARDEN_MAX_PEOPLE, decoded.size)
+        assertTrue(decoded.first().reminderEnabled)
+        assertEquals("rem-life-1", decoded.first().reminderId)
+        assertTrue(RelationshipGardenOps.decodeEntries(
+            RelationshipGardenOps.encodeEntries(decoded), AppRoom.BUSINESS
+        ).isEmpty())
+
+        val (cancelled, changed) = RelationshipGardenOps.cancelReminder(decoded, AppRoom.LIFE, "p1")
+        assertTrue(changed)
+        assertFalse(cancelled.first().reminderEnabled)
+        assertEquals("", cancelled.first().reminderId)
+        assertFalse(RelationshipGardenOps.cancelReminder(cancelled, AppRoom.LIFE, "p1").second)
+        assertFalse(RelationshipGardenOps.cancelReminder(decoded, AppRoom.BUSINESS, "p1").second)
+
+        // Old records without reminder fields still load, reminder off by default.
+        val legacy = RelationshipGardenOps.decodeEntries(
+            "old\tlife\tنام قدیمی\tخانواده\t۱۴۰۵/۰۱/۰۱\t\t0", AppRoom.LIFE
+        )
+        assertEquals(1, legacy.size)
+        assertFalse(legacy.single().reminderEnabled)
+    }
+
+    @Test
     fun codecKeepsRoomsIsolatedAndRoundTripsPersianText() {
         val life = listOf(
             GardenEntry(

@@ -117,6 +117,7 @@ private fun SecondMemoryScreen(
     var textInput by remember { mutableStateOf("") }
     var tagsInput by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var editingId by remember { mutableStateOf<String?>(null) }
 
     var showBusinessNotice by remember { mutableStateOf(false) }
     var dontShowAgain by remember { mutableStateOf(false) }
@@ -138,6 +139,9 @@ private fun SecondMemoryScreen(
         query = ""
         notes = store.notes(target)
         feedback = null
+        editingId = null
+        textInput = ""
+        tagsInput = ""
         if (shouldShowNotice) {
             dontShowAgain = false
             showBusinessNotice = true
@@ -255,7 +259,7 @@ private fun SecondMemoryScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "نکته تازه برای «${currentRoom.titleFa}»",
+                        if (editingId == null) "نکته تازه برای «${currentRoom.titleFa}»" else "ویرایش نکته «${currentRoom.titleFa}»",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = SmGold
@@ -277,25 +281,56 @@ private fun SecondMemoryScreen(
                     )
                     Button(
                         onClick = {
-                            val created = store.addNote(currentRoom, textInput, tagsInput)
-                            if (created != null) {
-                                query = ""
-                                refresh()
-                                textInput = ""
-                                tagsInput = ""
-                                feedback = "نکته در حافظه دوم «${created.roomLabel}» با تاریخ ${created.dateLongFa} ذخیره شد."
+                            val editing = editingId
+                            if (editing != null) {
+                                if (store.editNote(currentRoom, editing, textInput, tagsInput)) {
+                                    query = ""
+                                    refresh()
+                                    textInput = ""
+                                    tagsInput = ""
+                                    editingId = null
+                                    feedback = "نکته در حافظه دوم «${currentRoom.titleFa}» ویرایش شد."
+                                } else {
+                                    feedback = "لطفاً متن نکته را بنویسید."
+                                }
                             } else {
-                                feedback = "لطفاً متن نکته را بنویسید."
+                                val created = store.addNote(currentRoom, textInput, tagsInput)
+                                if (created != null) {
+                                    query = ""
+                                    refresh()
+                                    textInput = ""
+                                    tagsInput = ""
+                                    feedback = "نکته در حافظه دوم «${created.roomLabel}» با تاریخ ${created.dateLongFa} ذخیره شد."
+                                } else {
+                                    feedback = if (textInput.isBlank()) {
+                                        "لطفاً متن نکته را بنویسید."
+                                    } else {
+                                        "حافظه دوم این بخش پر است؛ سقف آن ۲۰۰ نکته است."
+                                    }
+                                }
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SmGold),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "ذخیره در حافظه دوم ${currentRoom.titleFa}",
+                            if (editingId == null) "ذخیره در حافظه دوم ${currentRoom.titleFa}" else "ثبت ویرایش",
                             color = SmBg,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                    if (editingId != null) {
+                        OutlinedButton(
+                            onClick = {
+                                editingId = null
+                                textInput = ""
+                                tagsInput = ""
+                            },
+                            border = BorderStroke(1.dp, SmGold),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("لغو ویرایش", color = SmGold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -374,6 +409,18 @@ private fun SecondMemoryScreen(
                                     fontSize = 12.sp,
                                     color = Color(0xFFFFDF8A)
                                 )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    editingId = item.id
+                                    textInput = item.text
+                                    tagsInput = item.tags.joinToString("، ")
+                                    feedback = "متن نکته برای ویرایش در بالای صفحه آماده شد."
+                                },
+                                border = BorderStroke(1.dp, SmGold),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("ویرایش", color = SmGold, fontSize = 12.sp)
                             }
                             OutlinedButton(
                                 onClick = {

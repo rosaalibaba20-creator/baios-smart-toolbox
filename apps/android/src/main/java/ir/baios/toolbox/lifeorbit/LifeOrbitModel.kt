@@ -27,7 +27,7 @@ import kotlin.math.tan
  */
 enum class LifeRoute {
     VOICE, REMINDERS, CALENDAR, PROGRAM, SECOND_MEMORY, PLAN_DAY, MY_WEEK,
-    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS
+    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS, GARDEN
 }
 
 data class LifeDomain(
@@ -113,6 +113,7 @@ object LifeOrbitCatalog {
         LifeRoute.GROUP_BUY -> "خرید گروهی محله"
         LifeRoute.SLOTS -> "ظرفیت خالی و رادار"
         LifeRoute.REVIEWS -> "امتیاز و نظر مغازه"
+        LifeRoute.GARDEN -> "باغ روابط انسانی (حوزه خانواده)"
         null -> "هنوز ساخته نشده (به‌زودی)"
     }
 
@@ -166,7 +167,7 @@ object LifeOrbitCatalog {
         Subcategory(46, "family", "دستیار حل اختلاف", "ic_sub_046", SubStatus.SOON, "به‌زودی", null),
         Subcategory(47, "family", "برنامه‌ریز تفریح خانوادگی", "ic_sub_047", SubStatus.SOON, "به‌زودی", null),
         Subcategory(48, "family", "دفتر خاطرات خانوادگی", "ic_sub_048", SubStatus.PARTIAL, "بخشی موجود — حافظه شخصی", LifeRoute.SECOND_MEMORY),
-        Subcategory(49, "family", "مدیر روابط اجتماعی", "ic_sub_049", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(49, "family", "مدیر روابط اجتماعی", "ic_sub_049", SubStatus.BUILT, "موجود — باغ روابط انسانی، حداکثر پنج نفر و یادآوری اختیاری", LifeRoute.GARDEN),
         Subcategory(50, "family", "دستیار شرایط اضطراری خانواده", "ic_sub_050", SubStatus.SOON, "به‌زودی", null),
         Subcategory(51, "learning", "معلم خصوصی هوشمند", "ic_sub_051", SubStatus.PARTIAL, "بخشی موجود — آموزش و مرور کلمه", LifeRoute.MODULES),
         Subcategory(52, "learning", "دانشگاه شخصی", "ic_sub_052", SubStatus.SOON, "به‌زودی", null),

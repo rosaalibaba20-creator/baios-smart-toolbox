@@ -30,6 +30,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,7 +68,8 @@ private data class PendingGardenSave(
     val displayName: String,
     val relation: String,
     val jalaliDate: String,
-    val note: String
+    val note: String,
+    val reminderEnabled: Boolean = false
 )
 
 /**
@@ -75,7 +77,8 @@ private data class PendingGardenSave(
  * Personal (LIFE) and business (BUSINESS) entries are stored separately on-device.
  * Lets the user add, edit, and delete display name, relation category, important Jalali date,
  * and short note with explicit touch confirmation.
- * Zero contacts access, zero messages, zero calls, zero automatic notifications, zero payments,
+ * Zero contacts access, zero messages, zero calls, zero payments. Reminders are
+ * opt-in per entry (max five people per room) and can be cancelled or deleted,
  * zero shop connections, and zero data sent to any server.
  */
 class RelationshipGardenActivity : ComponentActivity() {
@@ -119,6 +122,7 @@ private fun RelationshipGardenContent(
     var showAddForm by remember { mutableStateOf(false) }
     var pendingSave by remember { mutableStateOf<PendingGardenSave?>(null) }
     var pendingDelete by remember { mutableStateOf<GardenEntry?>(null) }
+    var pendingCancelReminder by remember { mutableStateOf<GardenEntry?>(null) }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
@@ -153,7 +157,7 @@ private fun RelationshipGardenContent(
                         color = GardenGold
                     )
                     Text(
-                        "ثبت محلی نام نمایشی، نسبت، تاریخ مهم شمسی و یادداشت کوتاه؛ شخصی و کسب‌وکار جدا.",
+                        "حوزه خانواده در اتاق زندگی؛ حداکثر پنج نفر، نام دستی و یادآوری اختیاری. شخصی و کسب‌وکار جدا.",
                         fontSize = 12.sp,
                         color = GardenSoftText
                     )
@@ -170,7 +174,7 @@ private fun RelationshipGardenContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "محلی روی گوشی — هیچ دسترسی به مخاطبین، پیام، تماس، اعلان خودکار، پرداخت، اتصال به مغازه یا ارسال به سروری وجود ندارد. نمونه‌های اولیه با برچسب «نمایشی» هستند و داده‌های شخصی و کسب‌وکار کاملاً جدا ذخیره می‌شوند.",
+                    "محلی روی گوشی — هیچ دسترسی به مخاطبین، پیام، تماس، پرداخت، اتصال به مغازه یا ارسال به سروری وجود ندارد. یادآوری فقط وقتی خودت برای یک نفر روشنش کنی ساخته می‌شود و هر وقت بخواهی لغو می‌شود. نمونه‌های اولیه «نمایشی» هستند.",
                     color = GardenGold,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(12.dp)
@@ -229,12 +233,14 @@ private fun RelationshipGardenContent(
 
             Button(
                 onClick = { showAddForm = true },
+                enabled = entries.size < GARDEN_MAX_PEOPLE,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GardenGold)
             ) {
                 Text(
-                    if (activeRoom == AppRoom.BUSINESS) "ثبت رابطه تازه در کسب‌وکار" else "ثبت رابطه تازه در بخش شخصی",
+                    if (entries.size >= GARDEN_MAX_PEOPLE) "سقف پنج نفر کامل است؛ اول یک مورد را حذف کن"
+                    else if (activeRoom == AppRoom.BUSINESS) "ثبت رابطه تازه در کسب‌وکار" else "ثبت رابطه تازه در بخش شخصی",
                     color = GardenBg,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -293,7 +299,8 @@ private fun RelationshipGardenContent(
                     GardenEntryCard(
                         item = item,
                         onEdit = { showFormFor = item },
-                        onDelete = { pendingDelete = item }
+                        onDelete = { pendingDelete = item },
+                        onCancelReminder = { pendingCancelReminder = item }
                     )
                 }
             }
@@ -334,7 +341,8 @@ private fun RelationshipGardenContent(
                     "بخش: ${if (req.room == AppRoom.BUSINESS) "کسب‌وکار" else "شخصی"}\n" +
                         "نام نمایشی: ${req.displayName}\n" +
                         "نسبت / دسته: ${req.relation}\n" +
-                        "تاریخ مهم شمسی: ${req.jalaliDate}\n\n" +
+                        "تاریخ مهم شمسی: ${req.jalaliDate}\n" +
+                        "یادآوری اختیاری: ${if (req.reminderEnabled) "روشن، ساعت ۹ صبح همان روز" else "خاموش"}\n\n" +
                         "ذخیره فقط روی همین گوشی انجام می‌شود؛ هیچ دسترسی به مخاطبین، پیام، تماس یا ارسال به سرور وجود ندارد."
                 )
             },
@@ -349,7 +357,8 @@ private fun RelationshipGardenContent(
                                 displayName = req.displayName,
                                 relation = req.relation,
                                 rawJalaliDate = req.jalaliDate,
-                                note = req.note
+                                note = req.note,
+                                reminderEnabled = req.reminderEnabled
                             )
                             entries = LocalRelationshipGardenStore.load(context, activeRoom)
                             feedback = if (ok) {
@@ -364,13 +373,14 @@ private fun RelationshipGardenContent(
                                 displayName = req.displayName,
                                 relation = req.relation,
                                 rawJalaliDate = req.jalaliDate,
-                                note = req.note
+                                note = req.note,
+                                reminderEnabled = req.reminderEnabled
                             )
                             entries = LocalRelationshipGardenStore.load(context, activeRoom)
                             feedback = if (created != null) {
                                 "«${created.displayName}» با تأیید لمسی در بخش ${if (req.room == AppRoom.BUSINESS) "کسب‌وکار" else "شخصی"} ذخیره شد."
                             } else {
-                                "اطلاعات معتبر نبود؛ موردی ثبت نشد."
+                                "ثبت نشد؛ یا اطلاعات معتبر نیست یا سقف پنج نفر کامل است."
                             }
                         }
                         pendingSave = null
@@ -408,6 +418,28 @@ private fun RelationshipGardenContent(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text("انصراف") }
+            }
+        )
+    }
+
+    pendingCancelReminder?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingCancelReminder = null },
+            title = { Text("لغو یادآوری باغ روابط") },
+            text = { Text("یادآوری «${item.displayName}» لغو شود؟ خود رابطه حذف نمی‌شود.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        LocalRelationshipGardenStore.cancelReminder(context, item.room, item.id)
+                        entries = LocalRelationshipGardenStore.load(context, activeRoom)
+                        feedback = "یادآوری «${item.displayName}» لغو شد."
+                        pendingCancelReminder = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GardenGold)
+                ) { Text("تأیید و لغو یادآوری", color = GardenBg) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCancelReminder = null }) { Text("انصراف") }
             }
         )
     }
@@ -548,7 +580,7 @@ private fun GardenVisualCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "${RelationshipGardenOps.countLabel(entries.size)} مورد",
+                    "${RelationshipGardenOps.countLabel(entries.size)} از ${RelationshipGardenOps.countLabel(GARDEN_MAX_PEOPLE)} نفر",
                     color = GardenGold,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
@@ -568,7 +600,8 @@ private fun GardenVisualCard(
 private fun GardenEntryCard(
     item: GardenEntry,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onCancelReminder: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -627,6 +660,11 @@ private fun GardenEntryCard(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
+                    Text(
+                        if (item.reminderEnabled) "یادآوری اختیاری: روشن، ساعت ۹ صبح همان روز" else "یادآوری اختیاری: خاموش",
+                        color = GardenSoftText,
+                        fontSize = 12.sp
+                    )
                     if (item.note.isNotBlank()) {
                         Text(item.note, color = GardenSoftText, fontSize = 12.sp)
                     }
@@ -643,6 +681,14 @@ private fun GardenEntryCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("ویرایش", color = GardenBg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (item.reminderEnabled) {
+                    OutlinedButton(
+                        onClick = onCancelReminder,
+                        border = BorderStroke(1.dp, GardenGold.copy(alpha = 0.7f))
+                    ) {
+                        Text("لغو یادآوری", color = GardenGold, fontSize = 12.sp)
+                    }
                 }
                 OutlinedButton(
                     onClick = onDelete,
@@ -667,6 +713,7 @@ private fun GardenEntryFormDialog(
     var relation by remember(editing?.id) { mutableStateOf(editing?.relation ?: defaultCategories.first()) }
     var jalaliDate by remember(editing?.id) { mutableStateOf(editing?.importantJalaliDate ?: "۱۴۰۵/۰۱/۰۱") }
     var note by remember(editing?.id) { mutableStateOf(editing?.note.orEmpty()) }
+    var reminderEnabled by remember(editing?.id) { mutableStateOf(editing?.reminderEnabled ?: false) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -732,6 +779,14 @@ private fun GardenEntryFormDialog(
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("یادآوری اختیاری ساعت ۹ صبح همان روز", fontSize = 13.sp)
+                    Switch(checked = reminderEnabled, onCheckedChange = { reminderEnabled = it })
+                }
                 errorText?.let {
                     Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp)
                 }
@@ -754,7 +809,8 @@ private fun GardenEntryFormDialog(
                                 displayName = cleanName,
                                 relation = cleanRelation,
                                 jalaliDate = normalizedDate,
-                                note = RelationshipGardenOps.sanitizeSingleLine(note, GARDEN_MAX_NOTE)
+                                note = RelationshipGardenOps.sanitizeSingleLine(note, GARDEN_MAX_NOTE),
+                                reminderEnabled = reminderEnabled
                             )
                         )
                     }

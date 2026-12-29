@@ -46,6 +46,10 @@ class LifeOrbitTest {
         val financeManager = LifeOrbitCatalog.subcategoryById(21)
         assertEquals(LifeRoute.FINANCE, financeManager?.route)
         assertEquals(LifeOrbitCatalog.SubStatus.BUILT, financeManager?.status)
+        val garden = LifeOrbitCatalog.subcategoryById(49)
+        assertEquals("family", garden?.domainId)
+        assertEquals(LifeRoute.GARDEN, garden?.route)
+        assertEquals(LifeOrbitCatalog.SubStatus.BUILT, garden?.status)
     }
 
     @Test
