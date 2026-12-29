@@ -110,7 +110,9 @@ import ir.baios.toolbox.rooms.RoomDataStore
 import ir.baios.toolbox.rooms.RoomEntry
 import ir.baios.toolbox.rooms.RoomState
 import ir.baios.toolbox.search.GlobalSearchActivity
+import ir.baios.toolbox.onboarding.OnboardingTourActivity
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
+import ir.baios.toolbox.simplemode.SimpleModeActivity
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
 import ir.baios.toolbox.ui.ToolboxRoute
@@ -684,6 +686,8 @@ private fun HomeScreen(
                                 .putExtra(GlobalSearchActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
                         )
                     }
+                    SectionChip("🌿 حالت ساده", Modifier.weight(1f)) { open(SimpleModeActivity::class.java) }
+                    SectionChip("🧭 آموزش شروع کار", Modifier.weight(1f)) { open(OnboardingTourActivity::class.java) }
                 }
             }
 

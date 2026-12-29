@@ -79,6 +79,7 @@ class AppSettingsActivity : ComponentActivity() {
                         )
                     },
                     onOpenAccessibility = { startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java)) },
+                    onOpenOnboarding = { startActivity(Intent(this, ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java)) },
                     onOpenBackup = { room ->
                         startActivity(
                             Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java)
@@ -103,6 +104,7 @@ private fun AppSettingsScreen(
     onOpenProfile: (AppRoom) -> Unit,
     onOpenNotifications: (AppRoom) -> Unit,
     onOpenAccessibility: () -> Unit,
+    onOpenOnboarding: () -> Unit,
     onOpenBackup: (AppRoom) -> Unit
 ) {
     val context = LocalContext.current
@@ -262,6 +264,11 @@ private fun AppSettingsScreen(
                     title = "دسترسی‌پذیری",
                     subtitle = "متن بزرگ‌تر، کنتراست بیشتر و دکمه لمسی بزرگ‌تر روی گوشی",
                     onClick = onOpenAccessibility
+                )
+                ShortcutItem(
+                    title = "آموزش شروع کار",
+                    subtitle = "آشنایی کوتاه با خانه، دستیار، برنامه، جعبه ابزار و بایوس؛ امکان رد کردن یا مشاهده دوباره",
+                    onClick = onOpenOnboarding
                 )
                 ShortcutItem(
                     title = "پشتیبان‌گیری و بازیابی (محلی)",
