@@ -1031,6 +1031,7 @@ private fun AdminRegistrationPanel(
     var approved by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    @Composable
     fun fieldColors() = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Nava.OnSurface,
         unfocusedTextColor = Nava.OnSurface,
