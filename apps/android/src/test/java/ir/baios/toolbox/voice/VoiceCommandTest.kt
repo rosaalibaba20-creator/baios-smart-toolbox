@@ -752,4 +752,11 @@ class VoiceCommandTest {
         assertEquals("business_search_open", VoiceCommandParser.parse("جستجوی کسب و کار محلی").action)
         assertEquals("global_search_open", VoiceCommandParser.parse("بایوس جستجو").action)
     }
+
+    @Test fun smartStorefrontOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس ویترین‌ساز")
+        assertEquals("smart_storefront_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("smart_storefront_open", VoiceCommandParser.parse("ویترین ساز").action)
+    }
 }

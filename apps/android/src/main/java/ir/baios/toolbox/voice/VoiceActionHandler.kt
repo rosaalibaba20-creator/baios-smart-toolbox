@@ -549,6 +549,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.tinyasr.TinyAsrActivity::class.java))
                 status = "صفحه تشخیص صدای فارسی TinyASR باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "smart_storefront_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.storefront.SmartStorefrontActivity::class.java))
+                status = "صفحه ویترین‌ساز هوشمند (نمایشی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "accessibility_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java))

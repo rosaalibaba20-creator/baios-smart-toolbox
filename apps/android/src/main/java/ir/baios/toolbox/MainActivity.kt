@@ -892,6 +892,11 @@ private fun BusinessRoomContent(
                     "🔁", "پیگیری مشتری برگشتی", alert = false, modifier = Modifier.weight(1f)
                 ) { open(ir.baios.toolbox.returning.ReturningCustomersActivity::class.java) }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusinessQuickTile(
+                    "🛍", "ویترین‌ساز هوشمند", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ir.baios.toolbox.storefront.SmartStorefrontActivity::class.java) }
+            }
         }
 
         RoomNotesCard(

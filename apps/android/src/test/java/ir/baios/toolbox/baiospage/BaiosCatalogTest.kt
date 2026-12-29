@@ -149,6 +149,10 @@ class BaiosCatalogTest {
         assertEquals("گزارش شبانه", nightly.title)
         assertEquals(BaiosStatus.BUILT, nightly.status)
         assertEquals("nightly", nightly.action)
+        val storefront = items.first { it.id == "smart-storefront" }
+        assertEquals("ویترین‌ساز هوشمند", storefront.title)
+        assertEquals(BaiosStatus.PARTIAL, storefront.status)
+        assertEquals("smart_storefront", storefront.action)
     }
 
     @Test fun audit20261229ItemsAreKeptWithActions() {

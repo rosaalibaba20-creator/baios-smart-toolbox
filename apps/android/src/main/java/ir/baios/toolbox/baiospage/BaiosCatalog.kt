@@ -50,7 +50,8 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("shop-visibility", "«مغازه چه می‌بیند؟»", BaiosStatus.BUILT, "نمایشی و محلی؛ مغازه داده شخصی و DNA کاربر را نمی‌بیند؛ از اینجا باز می‌شود", "shop_visibility"),
         BaiosItem("admin-business", "ثبت کسب‌وکار توسط ادمین", BaiosStatus.BUILT, "محلی روی همان گوشی با تأیید انتشار و سه نمونه تستی؛ داخل «جست‌وجوی کسب‌وکار محلی» از اینجا باز می‌شود", "business_search"),
         BaiosItem("shopping-goal", "هدف خرید", BaiosStatus.BUILT, "نمایشی و محلی روی گوشی؛ از اینجا باز می‌شود", "shopping_goal"),
-        BaiosItem("trust-receipts", "رسید اعتماد", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "trust_receipts")
+        BaiosItem("trust-receipts", "رسید اعتماد", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "trust_receipts"),
+        BaiosItem("smart-storefront", "ویترین‌ساز هوشمند", BaiosStatus.PARTIAL, "فاز اول نمایشی و محلی در اتاق کسب‌وکار با عکس، گفتار فارسی (TinyASR و جایگزین گوشی)، تشخیص تناقض و تأیید لمسی پیش از انتشار؛ «موجود» فقط پس از تست گوشی مدیرعامل", "smart_storefront")
     )),
     BaiosCategory("محله من", listOf(
         BaiosItem("neighborhood", "محله من", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "neighborhood"),

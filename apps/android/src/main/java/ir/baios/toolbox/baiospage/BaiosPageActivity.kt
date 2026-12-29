@@ -155,6 +155,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "needs" -> ir.baios.toolbox.deals.NeedsActivity::class.java
     "neighborhood_map" -> ir.baios.toolbox.trust.NeighborhoodMapActivity::class.java
     "why_message" -> ir.baios.toolbox.privacy.WhyThisMessageActivity::class.java
+    "smart_storefront" -> ir.baios.toolbox.storefront.SmartStorefrontActivity::class.java
     else -> null
 }
 
