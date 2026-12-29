@@ -109,6 +109,9 @@ class NeighborhoodActivity : ComponentActivity() {
                     },
                     onOpenReviews = {
                         startActivity(Intent(this, ir.baios.toolbox.reviews.ShopReviewsActivity::class.java))
+                    },
+                    onOpenBusinessSearch = {
+                        startActivity(Intent(this, ir.baios.toolbox.businesssearch.LocalBusinessSearchActivity::class.java))
                     }
                 )
             }
@@ -132,7 +135,8 @@ private fun NeighborhoodScreen(
     onOpenCafe: () -> Unit,
     onOpenGroupBuy: () -> Unit,
     onOpenNeeds: () -> Unit,
-    onOpenReviews: () -> Unit
+    onOpenReviews: () -> Unit,
+    onOpenBusinessSearch: () -> Unit
 ) {
     var selectedNeighborhoodId by remember {
         mutableStateOf(LocalWalletStore.selectedNeighborhoodId(context))
@@ -225,6 +229,15 @@ private fun NeighborhoodScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = GoldAccent)
             ) {
                 Text("باز کردن کیف عضویت (${savedIds.size} پیشنهاد ذخیره‌شده)", color = EmeraldBg, fontWeight = FontWeight.SemiBold)
+            }
+
+            OutlinedButton(
+                onClick = onOpenBusinessSearch,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, GoldAccent)
+            ) {
+                Text("جست‌وجوی کسب‌وکار محلی (همدان — نمایشی)", color = GoldAccent, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(

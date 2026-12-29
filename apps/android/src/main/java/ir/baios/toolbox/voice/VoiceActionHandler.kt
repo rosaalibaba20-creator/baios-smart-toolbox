@@ -579,6 +579,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java))
                 status = "صفحه پشتیبان‌گیری و بازیابی (محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "business_search_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.businesssearch.LocalBusinessSearchActivity::class.java))
+                status = "صفحه جست‌وجوی کسب‌وکار محلی (همدان — نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "global_search_open" -> {
                 endSession(speak = false)
                 val roomState = LocalRoomStateStore.load(this)

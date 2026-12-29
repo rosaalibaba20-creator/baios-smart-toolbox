@@ -100,6 +100,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "club" -> CustomerClubActivity::class.java
     "wallet" -> WalletActivity::class.java
     "neighborhood" -> NeighborhoodActivity::class.java
+    "business_search" -> ir.baios.toolbox.businesssearch.LocalBusinessSearchActivity::class.java
     "groupbuy" -> GroupBuyActivity::class.java
     "reviews" -> ShopReviewsActivity::class.java
     "cafe" -> CafeMenuActivity::class.java
