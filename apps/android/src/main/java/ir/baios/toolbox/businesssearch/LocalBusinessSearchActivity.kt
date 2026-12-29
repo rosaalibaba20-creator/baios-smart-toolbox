@@ -107,6 +107,10 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var showLocationConsent by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(BusinessSearchFilter()) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var adminEntries by remember { mutableStateOf(AdminBusinessStore.load(context)) }
+    var showAdmin by remember { mutableStateOf(false) }
+    val allBusinesses = HamedanDemoData.businesses +
+        adminEntries.filter { it.approved }.map { AdminBusinessOps.toLocalBusiness(it) }
 
     val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val refX = customMapPoint?.first ?: selectedNeighborhood.x
@@ -159,9 +163,9 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         return
     }
 
-    val results = remember(refX, refY, query, filter, currentHour) {
+    val results = remember(refX, refY, query, filter, currentHour, adminEntries) {
         LocalBusinessSearchOps.searchAndRank(
-            businesses = HamedanDemoData.businesses,
+            businesses = allBusinesses,
             refX = refX,
             refY = refY,
             rawQuery = query,
@@ -209,6 +213,34 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 "هیچ نام، نشانی، شماره یا قیمت واقعی وجود ندارد. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود. جست‌وجو و علاقه‌مندی فقط روی گوشی ذخیره می‌شوند.",
                 fontSize = 12.sp,
                 color = Nava.OnSurfaceVariant
+            )
+        }
+
+        OutlinedButton(
+            onClick = { showAdmin = !showAdmin },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (showAdmin) "بستن ثبت کسب‌وکار ادمین" else "ثبت کسب‌وکار توسط ادمین (تستی و محلی)",
+                color = Nava.Primary
+            )
+        }
+
+        if (showAdmin) {
+            AdminRegistrationPanel(
+                entries = adminEntries,
+                onAdd = { entry ->
+                    adminEntries = AdminBusinessStore.add(context, entry)
+                    feedback = if (entry.approved) {
+                        "کسب‌وکار ثبت و تأیید شد و در جست‌وجوی همین گوشی دیده می‌شود."
+                    } else {
+                        "کسب‌وکار ثبت شد؛ تا تأیید ادمین در جست‌وجو دیده نمی‌شود."
+                    }
+                },
+                onSetApproved = { id, approved ->
+                    adminEntries = AdminBusinessStore.setApproved(context, id, approved)
+                    feedback = if (approved) "تأیید شد و در جست‌وجو آمد." else "از جست‌وجو پنهان شد."
+                }
             )
         }
 
@@ -431,7 +463,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         if (results.isEmpty()) {
             val suggestion = remember(refX, refY, query, filter) {
                 LocalBusinessSearchOps.emptySuggestion(
-                    HamedanDemoData.businesses, refX, refY, query, filter
+                    allBusinesses, refX, refY, query, filter
                 )
             }
             Column(
@@ -976,6 +1008,193 @@ private fun DemoQrBox(seed: String) {
                             size = Size(cell, cell)
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AdminRegistrationPanel(
+    entries: List<AdminBusinessEntry>,
+    onAdd: (AdminBusinessEntry) -> Unit,
+    onSetApproved: (String, Boolean) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var offer by remember { mutableStateOf("") }
+    var discount by remember { mutableStateOf("") }
+    var photoLabel by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf(BusinessCategory.FOOD) }
+    var neighborhood by remember { mutableStateOf(HamedanDemoData.neighborhoods.first()) }
+    var isVip by remember { mutableStateOf(false) }
+    var approved by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun fieldColors() = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Nava.OnSurface,
+        unfocusedTextColor = Nava.OnSurface,
+        focusedBorderColor = Nava.Primary,
+        unfocusedBorderColor = Nava.OutlineVariant,
+        focusedLabelColor = Nava.Primary,
+        unfocusedLabelColor = Nava.OnSurfaceVariant,
+        cursorColor = Nava.Primary
+    )
+
+    Column(
+        Modifier.fillMaxWidth().navaGlass(22).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            "ثبت کسب‌وکار توسط ادمین",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = Nava.Primary
+        )
+        Text(
+            "ثبت و تأیید فقط روی همین گوشی است. نمونه تأییدشده در جست‌وجوی مشتری همین گوشی دیده می‌شود؛ هیچ داده‌ای به سرور ارسال نمی‌شود. سه نمونه تستی از قبل ثبت و تأیید شده‌اند.",
+            fontSize = 12.sp,
+            color = Nava.OnSurfaceVariant
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("نام کسب‌وکار") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("دسته کسب‌وکار", fontSize = 13.sp, color = Nava.OnSurface)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(BusinessCategory.entries, key = { it.name }) { item ->
+                FilterChip(
+                    selected = category == item,
+                    onClick = { category = item },
+                    label = { Text(item.titleFa, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Nava.PrimaryContainer,
+                        selectedLabelColor = Nava.OnPrimaryContainer,
+                        labelColor = Nava.OnSurface
+                    )
+                )
+            }
+        }
+        Text("محله و موقعیت در همدان", fontSize = 13.sp, color = Nava.OnSurface)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(HamedanDemoData.neighborhoods, key = { it.id }) { item ->
+                FilterChip(
+                    selected = neighborhood.id == item.id,
+                    onClick = { neighborhood = item },
+                    label = { Text(item.nameFa, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Nava.PrimaryContainer,
+                        selectedLabelColor = Nava.OnPrimaryContainer,
+                        labelColor = Nava.OnSurface
+                    )
+                )
+            }
+        }
+        OutlinedTextField(
+            value = photoLabel,
+            onValueChange = { photoLabel = it },
+            label = { Text("جای عکس: توضیح عکس کسب‌وکار") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = offer,
+            onValueChange = { offer = it },
+            label = { Text("پیشنهاد یا آفر") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = discount,
+            onValueChange = { discount = it.filter { ch -> ch.isDigit() }.take(2) },
+            label = { Text("درصد تخفیف نمایشی") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(
+                selected = isVip,
+                onClick = { isVip = !isVip },
+                label = { Text("VIP") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Nava.PrimaryContainer,
+                    selectedLabelColor = Nava.OnPrimaryContainer,
+                    labelColor = Nava.OnSurface
+                )
+            )
+            FilterChip(
+                selected = approved,
+                onClick = { approved = !approved },
+                label = { Text("تأیید و انتشار در جست‌وجو") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Nava.PrimaryContainer,
+                    selectedLabelColor = Nava.OnPrimaryContainer,
+                    labelColor = Nava.OnSurface
+                )
+            )
+        }
+        error?.let { Text(it, fontSize = 12.sp, color = Nava.Primary) }
+        Button(
+            onClick = {
+                if (name.isBlank()) {
+                    error = "نام کسب‌وکار را بنویس."
+                } else {
+                    error = null
+                    onAdd(
+                        AdminBusinessEntry(
+                            id = "admin-" + System.currentTimeMillis(),
+                            nameFa = name.trim(),
+                            category = category,
+                            neighborhoodId = neighborhood.id,
+                            offerTitleFa = offer.trim(),
+                            discountPercent = discount.toIntOrNull() ?: 0,
+                            isVip = isVip,
+                            photoLabelFa = photoLabel.trim(),
+                            approved = approved
+                        )
+                    )
+                    name = ""
+                    offer = ""
+                    discount = ""
+                    photoLabel = ""
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Nava.PrimaryContainer)
+        ) {
+            Text("ثبت کسب‌وکار", color = Nava.OnPrimaryContainer)
+        }
+
+        Text(
+            "کسب‌وکارهای ثبت‌شده ادمین",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Nava.Primary
+        )
+        entries.forEach { entry ->
+            val place = HamedanDemoData.neighborhoodById(entry.neighborhoodId)?.nameFa ?: ""
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(entry.nameFa, fontSize = 13.sp, color = Nava.OnSurface)
+                    Text(
+                        "${entry.category.titleFa} — $place — " +
+                            if (entry.approved) "تأییدشده و در جست‌وجو" else "در انتظار تأیید",
+                        fontSize = 11.sp,
+                        color = Nava.OnSurfaceVariant
+                    )
+                }
+                TextButton(onClick = { onSetApproved(entry.id, !entry.approved) }) {
+                    Text(
+                        if (entry.approved) "پنهان کن" else "تأیید کن",
+                        color = Nava.Primary
+                    )
                 }
             }
         }
