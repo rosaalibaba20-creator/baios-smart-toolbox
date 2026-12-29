@@ -271,6 +271,24 @@ object VoiceCommandParser {
         if ("ماژول ها" in t || "ماژولها" in t) {
             return VoiceCommand("life_modules_open", VoiceRisk.GREEN, t)
         }
+        if ("تنظیمات و حالت شب" in t || "تنظیمات بایوس" in t || "تنظیمات برنامه" in t ||
+            "تنظیمات اپ" in t || "صفحه تنظیمات" in t || "حالت شب" in t || "نمای شب" in t
+        ) {
+            return VoiceCommand("app_settings_open", VoiceRisk.GREEN, t)
+        }
+        if ("پروفایل" in t || "حساب کاربری" in t || "حساب من" in t ||
+            "ورود و ثبت نام" in t || "ورود و ثبت‌نام" in t
+        ) {
+            return VoiceCommand("profile_open", VoiceRisk.GREEN, t)
+        }
+        if ("مرکز اعلان‌ها" in t || "مرکز اعلان ها" in t || "مرکز اعلان" in t ||
+            "صفحه اعلان‌ها" in t || "صفحه اعلان ها" in t ||
+            "اعلان‌های بایوس" in t || "اعلان های بایوس" in t ||
+            "اعلان‌های یادآور" in t || "اعلان های یادآور" in t ||
+            "تنظیمات اعلان" in t || "مدیریت اعلان" in t
+        ) {
+            return VoiceCommand("notifications_center_open", VoiceRisk.GREEN, t)
+        }
         ir.baios.toolbox.modules.ModuleDepthCatalog.matchVoice(t)?.let { entry ->
             return VoiceCommand("module_depth_open", VoiceRisk.GREEN, t, target = entry.id, body = entry.titleFa)
         }

@@ -499,6 +499,21 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                     }
                 }
             }
+            "app_settings_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.settings.AppSettingsActivity::class.java))
+                status = "صفحه تنظیمات و حالت شب (محلی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "profile_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.profile.LocalProfileActivity::class.java))
+                status = "صفحه پروفایل (محلی و نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
+            "notifications_center_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.notifications.NotificationCenterActivity::class.java))
+                status = "صفحه اعلان‌ها (فقط یادآوری‌های واقعی روی گوشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "second_memory_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.secondmemory.SecondMemoryActivity::class.java))
