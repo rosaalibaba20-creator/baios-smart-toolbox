@@ -63,7 +63,11 @@ class BaiosCatalogTest {
         val voiceHome = items.first { it.id == "voice-home" }
         assertEquals(BaiosStatus.PARTIAL, voiceHome.status)
         assertEquals("smart_home_demo", voiceHome.action)
+        val voiceLocal = items.first { it.id == "voice-local" }
+        assertEquals(BaiosStatus.BUILT, voiceLocal.status)
+        assertEquals("voice", voiceLocal.action)
         val voiceMore = items.first { it.id == "voice-more" }
+        assertEquals("آخرین تماس‌گیرنده", voiceMore.title)
         assertEquals(BaiosStatus.SOON, voiceMore.status)
         val club = items.first { it.id == "club" }
         assertEquals(BaiosStatus.BUILT, club.status)

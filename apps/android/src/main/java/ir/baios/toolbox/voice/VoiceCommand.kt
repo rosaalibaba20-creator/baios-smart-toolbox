@@ -181,21 +181,29 @@ object VoiceCommandParser {
             return VoiceCommand("order_queue_open", VoiceRisk.GREEN, t)
         }
         if ("سفارش صوتی" in t || "خرید صوتی" in t) {
-            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "voice_order", body = "سفارش صوتی")
+            // Yellow: preview + touch saves a local draft only; nothing
+            // is sent to a shop and no payment happens.
+            return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t,
+                body = after(t, "سفارش صوتی", "خرید صوتی").trim())
         }
         if ("آخرین تماس گیرنده" in t || "آخرین تماس" in t || "کی زنگ زد" in t || "تماس های اخیر" in t) {
             return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "last_caller", body = "آخرین تماس‌گیرنده")
         }
-        if (t == "شماره ها" || "دفتر شماره" in t || "شماره تلفن های" in t) {
-            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "phone_numbers", body = "شماره‌ها")
+        if (t == "شماره ها" || "دفتر شماره" in t || "شماره های ذخیره شده" in t || "کارت های ذخیره شده" in t) {
+            // Only numbers the user saved in this app by touch-confirmed
+            // voice; contacts are never read.
+            return VoiceCommand("saved_numbers_show", VoiceRisk.GREEN, t)
         }
-        if (t == "نشانی ها" || t == "آدرس ها" || "همه نشانی ها" in t || "آدرس های ذخیره شده" in t) {
-            return VoiceCommand("voice_soon_feature", VoiceRisk.GREEN, t, target = "addresses", body = "نشانی‌ها")
+        if (t == "نشانی ها" || t == "آدرس ها" || "همه نشانی ها" in t || "آدرس های ذخیره شده" in t || "نشانی های ذخیره شده" in t) {
+            return VoiceCommand("addresses_show", VoiceRisk.GREEN, t)
+        }
+        if ("پیش نویس سفارش" in t || "سفارش های ذخیره شده" in t) {
+            return VoiceCommand("order_drafts_show", VoiceRisk.GREEN, t)
         }
         if ("خانه هوشمند" in t || "کنترل خانه هوشمند" in t) {
             return VoiceCommand("smart_home_demo", VoiceRisk.GREEN, t, target = "overview", body = "خانه هوشمند (نمایشی)")
         }
-        if ("سفارش" in t || "رزرو" in t) return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t)
+        if ("سفارش" in t || "رزرو" in t) return VoiceCommand("order_prepare", VoiceRisk.YELLOW, t, body = t)
         if ("لامپ" in t) return VoiceCommand("lamp", VoiceRisk.YELLOW, t)
         if ("کارت ویزیت" in t) {
             return VoiceCommand("business_card", VoiceRisk.YELLOW, t,
