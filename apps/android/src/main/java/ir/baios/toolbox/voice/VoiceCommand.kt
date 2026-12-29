@@ -311,6 +311,7 @@ object VoiceCommandParser {
         }
         if ("آموزش شروع کار" in t || "شروع کار" in t || "راهنمای شروع" in t || "تور برنامه" in t) {
             return VoiceCommand("onboarding_tour_open", VoiceRisk.GREEN, t)
+        }
         if ("بازخورد" in t || "گزارش اشکال" in t || "ثبت اشکال" in t) {
             return VoiceCommand("feedback_open", VoiceRisk.GREEN, t)
         }
