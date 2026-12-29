@@ -80,6 +80,7 @@ class AppSettingsActivity : ComponentActivity() {
                     },
                     onOpenAccessibility = { startActivity(Intent(this, ir.baios.toolbox.accessibility.AccessibilityActivity::class.java)) },
                     onOpenOnboarding = { startActivity(Intent(this, ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java)) },
+                    onOpenAbout = { startActivity(Intent(this, ir.baios.toolbox.about.AboutAppActivity::class.java)) },
                     onOpenBackup = { room ->
                         startActivity(
                             Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java)
@@ -105,6 +106,7 @@ private fun AppSettingsScreen(
     onOpenNotifications: (AppRoom) -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenOnboarding: () -> Unit,
+    onOpenAbout: () -> Unit,
     onOpenBackup: (AppRoom) -> Unit
 ) {
     val context = LocalContext.current
@@ -274,6 +276,11 @@ private fun AppSettingsScreen(
                     title = "پشتیبان‌گیری و بازیابی (محلی)",
                     subtitle = "تهیه و بازیابی نسخه پشتیبان روی گوشی با پیش‌نمایش و تأیید لمسی؛ بدون ارسال به سرور",
                     onClick = { onOpenBackup(activeRoom) }
+                )
+                ShortcutItem(
+                    title = "درباره برنامه و نسخه",
+                    subtitle = "نام برنامه، شماره نسخه فعلی، توضیح کوتاه فارسی و مرزهای نمایشی و محلی بخش‌ها",
+                    onClick = onOpenAbout
                 )
             }
 

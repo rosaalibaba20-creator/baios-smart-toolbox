@@ -728,4 +728,12 @@ class VoiceCommandTest {
         assertEquals("onboarding_tour_open", VoiceCommandParser.parse("آموزش شروع کار").action)
         assertEquals("onboarding_tour_open", VoiceCommandParser.parse("تور برنامه").action)
     }
+
+    @Test fun aboutAppOpensByVoice() {
+        val cmd = VoiceCommandParser.parse("بایوس درباره برنامه")
+        assertEquals("about_app_open", cmd.action)
+        assertEquals(VoiceRisk.GREEN, cmd.risk)
+        assertEquals("about_app_open", VoiceCommandParser.parse("درباره برنامه").action)
+        assertEquals("about_app_open", VoiceCommandParser.parse("نسخه برنامه").action)
+    }
 }

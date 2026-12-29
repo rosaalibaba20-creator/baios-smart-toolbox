@@ -306,6 +306,9 @@ object VoiceCommandParser {
         if ("آموزش شروع کار" in t || "شروع کار" in t || "راهنمای شروع" in t || "تور برنامه" in t) {
             return VoiceCommand("onboarding_tour_open", VoiceRisk.GREEN, t)
         }
+        if ("درباره برنامه" in t || "درباره اپ" in t || "نسخه برنامه" in t || "شماره نسخه" in t) {
+            return VoiceCommand("about_app_open", VoiceRisk.GREEN, t)
+        }
         if ("پشتیبان گیری" in t || "پشتیبان‌گیری" in t || "بازیابی پشتیبان" in t || "بکاپ" in t) {
             return VoiceCommand("backup_open", VoiceRisk.GREEN, t)
         }
