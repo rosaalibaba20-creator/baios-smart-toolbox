@@ -160,6 +160,7 @@ class TinyAsrRecognizer(
         }
     }
 
+    @SuppressLint("MissingPermission") // caller checks RECORD_AUDIO first
     private fun recordLoop(gen: Int) {
         val sampleRate = 16_000
         val minBuffer = AudioRecord.getMinBufferSize(
