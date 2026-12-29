@@ -107,6 +107,8 @@ class NeighborhoodCalendarTest {
         assertTrue(occasions.any { it.day == 4 && it.titleFa.contains("کریسمس") })
         assertTrue(occasions.any { it.day == 13 && it.titleFa.contains("سلیمانی") })
         assertTrue(JalaliMonthCalendar.isHoliday(JalaliDate(1405, 10, 2)))
+        // جمعه هم تعطیل است تا عددش در تقویم قرمز و پررنگ شود
+        assertTrue(JalaliMonthCalendar.isHoliday(JalaliDate(1405, 10, 4)))
         assertFalse(JalaliMonthCalendar.isHoliday(JalaliDate(1405, 10, 5)))
         assertEquals(30, JalaliCalendar.daysInMonth(1405, 10))
     }

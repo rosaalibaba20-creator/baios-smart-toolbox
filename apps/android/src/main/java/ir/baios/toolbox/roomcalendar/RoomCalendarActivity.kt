@@ -334,6 +334,8 @@ private fun RoomCalendarScreen(
                                     )
                                     val selected = date == selectedDate
                                     val isToday = date == todayJalali
+                                    // جمعه‌ها و تعطیل‌های رسمی: عدد قرمز و پررنگ
+                                    val isHoliday = JalaliMonthCalendar.isHoliday(date)
                                     Column(
                                         Modifier
                                             .weight(1f)
@@ -346,6 +348,7 @@ private fun RoomCalendarScreen(
                                             )
                                             .semantics {
                                                 contentDescription = date.formatLongFa() +
+                                                    (if (isHoliday) "، تعطیل" else "") +
                                                     if (dayReminders.isNotEmpty()) {
                                                         "، " + RoomCalendarOps.toPersianDigits(
                                                             dayReminders.size.toString()
@@ -362,10 +365,14 @@ private fun RoomCalendarScreen(
                                         Text(
                                             RoomCalendarOps.toPersianDigits(day.toString()),
                                             fontSize = 14.sp,
-                                            fontWeight = if (selected || isToday) {
+                                            fontWeight = if (selected || isToday || isHoliday) {
                                                 FontWeight.Bold
                                             } else FontWeight.Medium,
-                                            color = if (selected) RcalBg else Color.White
+                                            color = when {
+                                                selected -> RcalBg
+                                                isHoliday -> Color(0xFFFF6B6B)
+                                                else -> Color.White
+                                            }
                                         )
                                         Row(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp),
