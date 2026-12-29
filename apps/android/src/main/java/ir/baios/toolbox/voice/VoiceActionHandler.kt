@@ -154,6 +154,27 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 val a = prefs().getString("address-" + cmd.target, "").orEmpty()
                 say(if (a.isBlank()) "نشانی ${cmd.target} ذخیره نشده است." else "نشانی ${cmd.target}: $a")
             }
+            "addresses_show" -> {
+                val saved = listOf("خانه", "محل کار", "نشانی").mapNotNull { kind ->
+                    prefs().getString("address-$kind", "").orEmpty()
+                        .takeIf { it.isNotBlank() }?.let { "$kind: $it" }
+                }
+                say(if (saved.isEmpty())
+                    "نشانی ذخیره‌شده‌ای روی گوشی نیست؛ بگو: آدرس خانه را ذخیره کن … و با لمس تأیید کن."
+                else "نشانی‌های ذخیره‌شده روی گوشی:\n" + saved.joinToString("\n") { "• $it" })
+            }
+            "saved_numbers_show" -> {
+                val cards = storedList("cards")
+                say(if (cards.isEmpty())
+                    "شماره ذخیره‌شده‌ای در برنامه نیست و مخاطبین گوشی خوانده نمی‌شود؛ بگو: کارت ویزیت … شماره … و با لمس تأیید کن."
+                else "شماره‌های ذخیره‌شده در برنامه:\n" + cards.joinToString("\n") { "• $it" })
+            }
+            "order_drafts_show" -> {
+                val drafts = storedList("order-drafts")
+                say(if (drafts.isEmpty())
+                    "پیش‌نویس سفارشی روی گوشی نیست؛ بگو: سفارش صوتی … و با لمس تأیید کن. هیچ سفارشی ارسال نمی‌شود."
+                else "پیش‌نویس‌های سفارش روی گوشی (ارسال نشده‌اند):\n" + drafts.joinToString("\n") { "• $it" })
+            }
             "shortcuts_show" -> say(
                 "میانبرهای انتخابی تو: " + selectedShortcuts().joinToString("، ") +
                     ". هر شش میانبر با صدا باز می‌شود؛ بگو: گالری، تنظیمات، مخاطبین، ماشین حساب، ساعت را باز کن، یا برنامه تقویم گوشی را باز کن."

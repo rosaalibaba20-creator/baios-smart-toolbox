@@ -623,11 +623,22 @@ class VoiceCommandTest {
         ).forEach { phrase ->
             assertEquals(phrase, VoiceRisk.RED, VoiceCommandParser.parse(phrase).risk)
         }
-        // Honest "coming soon" items without safe access.
+        // Only last caller stays honest "coming soon" (no call-log access).
         assertEquals("voice_soon_feature", VoiceCommandParser.parse("بایوس آخرین تماس‌گیرنده").action)
-        assertEquals("voice_soon_feature", VoiceCommandParser.parse("شماره‌ها").action)
-        assertEquals("voice_soon_feature", VoiceCommandParser.parse("سفارش صوتی").action)
-        assertEquals("voice_soon_feature", VoiceCommandParser.parse("نشانی‌ها").action)
+        // Local saved data is shown; contacts/call log are never read.
+        assertEquals("saved_numbers_show", VoiceCommandParser.parse("شماره‌ها").action)
+        assertEquals("saved_numbers_show", VoiceCommandParser.parse("بایوس دفتر شماره").action)
+        assertEquals("addresses_show", VoiceCommandParser.parse("نشانی‌ها").action)
+        assertEquals("addresses_show", VoiceCommandParser.parse("آدرس‌های ذخیره‌شده").action)
+        assertEquals("order_drafts_show", VoiceCommandParser.parse("پیش‌نویس سفارش").action)
+        // Voice order is yellow: preview + touch, local draft only.
+        val voiceOrder = VoiceCommandParser.parse("بایوس سفارش صوتی دو نان")
+        assertEquals("order_prepare", voiceOrder.action)
+        assertEquals(VoiceRisk.YELLOW, voiceOrder.risk)
+        assertEquals("دو نان", voiceOrder.body)
+        assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("لامپ پذیرایی را روشن کن").risk)
+        // Notes mentioning these words are never hijacked.
+        assertEquals("note_add", VoiceCommandParser.parse("یادت باشه شماره‌ها را مرتب کنم").action)
         // Existing rules remain strictly preserved.
         assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("به علی پیام بفرست").risk)
         assertEquals(VoiceRisk.YELLOW, VoiceCommandParser.parse("با علی تماس بگیر").risk)

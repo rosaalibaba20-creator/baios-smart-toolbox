@@ -49,6 +49,19 @@ internal fun VoiceActivity.cancelPending() {
                 status = if (addToList("cards", entry)) "کارت ذخیره شد: $entry"
                     else "این کارت قبلاً ذخیره شده است: $entry"
             }
+            "order_prepare" -> {
+                val draft = cmd.body.ifBlank { cmd.text }.trim()
+                status = when {
+                    draft.isBlank() -> "متن سفارش گفته نشد؛ چیزی ذخیره نشد."
+                    addToList("order-drafts", draft) ->
+                        "پیش‌نویس سفارش فقط روی گوشی ذخیره شد: $draft؛ به هیچ مغازه‌ای ارسال نشد و پرداختی انجام نشد."
+                    else -> "این پیش‌نویس قبلاً روی گوشی ذخیره شده است: $draft"
+                }
+            }
+            "lamp" -> {
+                startActivity(Intent(this, SmartHomeDemoActivity::class.java))
+                status = "صفحه نمایشی و محلی خانه هوشمند باز شد؛ هیچ لامپ واقعی کنترل نشد."
+            }
             else -> status = "این فرمان در نسخه نخست فقط پس از آزمون گسترده فعال می‌شود."
         }
     }
