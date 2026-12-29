@@ -245,7 +245,7 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
             "wallet_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.local.WalletActivity::class.java))
-                status = "صفحه کیف عضویت (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+                status = "صفحه کیف پول و عضویت (نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
             }
             "neighborhood_show" -> {
                 endSession(speak = false)

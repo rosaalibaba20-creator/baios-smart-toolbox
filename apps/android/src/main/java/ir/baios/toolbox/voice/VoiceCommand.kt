@@ -479,7 +479,7 @@ object VoiceCommandParser {
         if ("محله من" in t || "صفحه محله" in t) {
             return VoiceCommand("neighborhood_show", VoiceRisk.GREEN, t)
         }
-        if ("کیف عضویت" in t) {
+        if ("کیف پول و عضویت" in t || "کیف پول و کیف عضویت" in t || "کیف پول" in t || "کیف عضویت" in t) {
             return VoiceCommand("wallet_open", VoiceRisk.GREEN, t)
         }
         if ("اعلام نیاز" in t || "ثبت نیاز" in t) {
