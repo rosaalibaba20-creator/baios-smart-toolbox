@@ -86,10 +86,16 @@ import ir.baios.toolbox.lifeorbit.LifeOrbitScreen
 import ir.baios.toolbox.lifeorbit.openLifeRoute
 import ir.baios.toolbox.baiospage.BaiosPageActivity
 import ir.baios.toolbox.baiospage.FutureCapabilitiesActivity
+import ir.baios.toolbox.baiospage.baiosActionClass
+import ir.baios.toolbox.baiospage.baiosCatalog
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
+import ir.baios.toolbox.quicksearch.HomeQuickSearchSection
+import ir.baios.toolbox.quicksearch.QuickSearchResult
+import ir.baios.toolbox.quicksearch.QuickSearchTargetType
+import ir.baios.toolbox.ui.toolboxCatalogDescriptors
 import ir.baios.toolbox.ui.AuroraAppearance
 import ir.baios.toolbox.ui.AuroraArt
 import ir.baios.toolbox.ui.AuroraIllustration
@@ -274,6 +280,10 @@ class MainActivity : ComponentActivity() {
                                 lifeEntries = lifeEntries,
                                 businessEntries = businessEntries,
                                 onOpenTools = { showTools = true },
+                                onOpenTool = { toolId ->
+                                    initialToolId = toolId
+                                    showTools = true
+                                },
                                 onRequestActivateBusiness = { showActivateDialog = true },
                                 onSwitchRoom = { target -> requestSwitchRoom(target) },
                                 onRoomChanged = { next -> roomState = next },
@@ -529,6 +539,7 @@ private fun HomeScreen(
     lifeEntries: List<RoomEntry>,
     businessEntries: List<RoomEntry>,
     onOpenTools: () -> Unit,
+    onOpenTool: (String) -> Unit = {},
     onRequestActivateBusiness: () -> Unit,
     onSwitchRoom: (AppRoom) -> Unit,
     onRoomChanged: (RoomState) -> Unit = {},
@@ -575,6 +586,38 @@ private fun HomeScreen(
             onVoice = { open(VoiceActivity::class.java) },
             embeddedHome = true,
             onRoomChanged = onRoomChanged
+        )
+
+        HomeQuickSearchSection(
+            tools = remember { toolboxCatalogDescriptors() },
+            baiosCategories = remember { baiosCatalog() },
+            onOpenResult = { result ->
+                when (result.type) {
+                    QuickSearchTargetType.TOOL -> {
+                        onOpenTool(result.actionOrToolId)
+                    }
+                    QuickSearchTargetType.CAPABILITY,
+                    QuickSearchTargetType.SECTION -> {
+                        val action = result.actionOrToolId
+                        val cls = baiosActionClass(action)
+                        if (cls != null) {
+                            val intent = Intent(homeContext, cls)
+                            val room = if (roomState.businessActivated && roomState.activeRoom == AppRoom.BUSINESS) {
+                                AppRoom.BUSINESS
+                            } else {
+                                AppRoom.LIFE
+                            }
+                            when (action) {
+                                "second_memory" -> intent.putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id)
+                                "smart_reminder" -> intent.putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
+                                "jalali_calendar" -> intent.putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+                                "global_search" -> intent.putExtra(GlobalSearchActivity.EXTRA_ROOM_ID, room.id)
+                            }
+                            homeContext.startActivity(intent)
+                        }
+                    }
+                }
+            }
         )
 
         if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
