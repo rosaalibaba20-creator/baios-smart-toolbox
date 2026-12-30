@@ -70,6 +70,25 @@ class TwoRoomsTest {
     }
 
     @Test
+    fun activationAndDontShowAgainKeepBusinessActive() {
+        // Regression (rosa, 2026-12-30): after «فعال‌سازی و ورود» and ticking
+        // «دیگر نمایش نده», business must stay the active room and the entry
+        // notice must not be offered again on the next switch.
+        val activated = AppRoomOps.activateBusiness(RoomState())
+        val (entered, showNotice) = AppRoomOps.switchTo(activated, AppRoom.BUSINESS)
+        assertTrue(showNotice)
+        val acknowledged = AppRoomOps.acknowledgeBusinessNotice(entered, dontShowAgain = true)
+        assertTrue(acknowledged.businessActivated)
+        assertEquals(AppRoom.BUSINESS, acknowledged.activeRoom)
+        assertTrue(acknowledged.hideBusinessEntryNotice)
+
+        val (backToLife, _) = AppRoomOps.switchTo(acknowledged, AppRoom.LIFE)
+        val (reentered, showAgain) = AppRoomOps.switchTo(backToLife, AppRoom.BUSINESS)
+        assertEquals(AppRoom.BUSINESS, reentered.activeRoom)
+        assertFalse(showAgain)
+    }
+
+    @Test
     fun roomDataStoreStrictlySeparatesLifeAndBusinessData() {
         val stores = AppRoom.entries.associateWith { FakeKeyValueStore() }
         val dataStore = RoomDataStore { room -> stores.getValue(room) }

@@ -273,13 +273,25 @@ internal fun LifeOrbitScreen(
     onHome: () -> Unit,
     onVoice: () -> Unit,
     embeddedHome: Boolean = false,
+    externalRoomState: RoomState? = null,
     onRoomChanged: (RoomState) -> Unit = {},
     onRequestActivateBusiness: () -> Unit = {}
 ) {
     val freezeOrbitAnimation = (context as? android.app.Activity)?.intent
         ?.getBooleanExtra(LifeOrbitActivity.EXTRA_FREEZE_ORBIT_ANIMATION, false) == true
     var page by remember { mutableStateOf(startPage) }
-    var roomState by remember { mutableStateOf(LocalRoomStateStore.load(context)) }
+    var roomState by remember {
+        mutableStateOf(externalRoomState ?: LocalRoomStateStore.load(context))
+    }
+    // Embedded on home, MainActivity owns activation/notice state. Keep this
+    // screen in sync with it; otherwise activating business in the parent
+    // dialog left this toggle stale (personal stayed green, business looked
+    // inactive and tapping it asked for activation again).
+    LaunchedEffect(externalRoomState) {
+        if (externalRoomState != null && externalRoomState != roomState) {
+            roomState = externalRoomState
+        }
+    }
     var notice by remember { mutableStateOf<String?>(null) }
     val room = if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
         AppRoom.BUSINESS
