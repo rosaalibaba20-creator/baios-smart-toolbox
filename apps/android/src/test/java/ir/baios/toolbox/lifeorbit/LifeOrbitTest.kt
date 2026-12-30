@@ -24,6 +24,18 @@ class LifeOrbitTest {
     }
 
     @Test
+    fun homePersonalKeepsTenAndBusinessShowsOnlyBusinessTiles() {
+        assertEquals(10, LifeOrbitCatalog.domainsFor(AppRoom.LIFE).size)
+        assertEquals(
+            listOf("شغل", "مالی", "نوآوری", "هوش مصنوعی", "جامعه", "روزمره"),
+            LifeOrbitCatalog.domainsFor(AppRoom.BUSINESS).map { it.titleFa }
+        )
+        // Business orbit spreads its six tiles evenly, personal stays 36 degrees.
+        assertEquals(60.0, orbitAngleDegrees(1, 0f, 6) - orbitAngleDegrees(0, 0f, 6), 0.001)
+        assertEquals(36.0, orbitAngleDegrees(1, 0f) - orbitAngleDegrees(0, 0f), 0.001)
+    }
+
+    @Test
     fun secondLayerHasHundredSubcategoriesWithRosaIcons() {
         assertEquals(100, LifeOrbitCatalog.subcategories.size)
         LifeOrbitCatalog.domains.forEach { domain ->
