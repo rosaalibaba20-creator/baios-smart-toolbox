@@ -223,10 +223,12 @@ object LocalRoomStateStore {
     }
 
     fun save(context: Context, state: RoomState) {
+        // Commit synchronously: activation, the active room and the
+        // «دیگر نمایش نده» choice must survive an immediate app restart.
         prefs(context).edit()
             .putString(KEY_ACTIVE, state.activeRoom.id)
             .putBoolean(KEY_ACTIVATED, state.businessActivated)
             .putBoolean(KEY_HIDE_NOTICE, state.hideBusinessEntryNotice)
-            .apply()
+            .commit()
     }
 }

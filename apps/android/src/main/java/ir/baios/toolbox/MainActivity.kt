@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onRequestActivateBusiness = { showActivateDialog = true },
                                 onSwitchRoom = { target -> requestSwitchRoom(target) },
-                                onRoomChanged = { next -> roomState = next },
+                                onRoomChanged = { next -> updateRoomState(next) },
                                 onAddRoomEntry = { room, text ->
                                     if (roomStore.addEntry(room, text) != null) {
                                         if (room == AppRoom.LIFE) {
@@ -622,6 +622,7 @@ private fun HomeScreen(
             onHome = {},
             onVoice = { open(VoiceActivity::class.java) },
             embeddedHome = true,
+            externalRoomState = roomState,
             onRoomChanged = onRoomChanged,
             onRequestActivateBusiness = onRequestActivateBusiness
         )
