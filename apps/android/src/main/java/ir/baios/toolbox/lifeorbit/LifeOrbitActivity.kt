@@ -16,9 +16,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -123,6 +120,7 @@ import ir.baios.toolbox.rooms.RoomState
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
+import ir.baios.toolbox.voice.SpeechCapture
 import ir.baios.toolbox.voice.VoiceActivity
 import ir.baios.toolbox.week.MyWeekActivity
 import java.util.Calendar
@@ -596,43 +594,25 @@ private fun OrbitHome(
         }
     }
 
-    val recognizer = remember {
-        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-            SpeechRecognizer.createSpeechRecognizer(context)
-        } else null
+    val speechCapture = remember(room) {
+        SpeechCapture(
+            context = context,
+            onResult = { heard ->
+                listening = false
+                openByName(heard)
+            },
+            onStatus = { voiceStatus = it },
+            onError = { message ->
+                listening = false
+                voiceStatus = message
+            },
+        )
     }
-    DisposableEffect(Unit) { onDispose { recognizer?.destroy() } }
+    DisposableEffect(speechCapture) { onDispose { speechCapture.destroy() } }
     fun startListening() {
-        val rec = recognizer
-        if (rec == null) { voiceStatus = "شنیدن صدا روی این گوشی در دسترس نیست"; return }
         listening = true
         voiceStatus = "در حال شنیدن… اسم بخش را بگویید"
-        rec.setRecognitionListener(object : RecognitionListener {
-            override fun onResults(results: Bundle?) {
-                listening = false
-                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull().orEmpty()
-                if (heard.isBlank()) voiceStatus = "چیزی نشنیدم؛ دوباره میکروفون را بزنید"
-                else openByName(heard)
-            }
-            override fun onError(error: Int) {
-                listening = false
-                voiceStatus = "شنیدن انجام نشد؛ دوباره میکروفون را بزنید"
-            }
-            override fun onReadyForSpeech(params: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
-            override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
-            override fun onPartialResults(partialResults: Bundle?) {}
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-        }
-        Handler(Looper.getMainLooper()).post { rec.startListening(intent) }
+        speechCapture.start("اسم بخش را بگویید")
     }
     val micPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
