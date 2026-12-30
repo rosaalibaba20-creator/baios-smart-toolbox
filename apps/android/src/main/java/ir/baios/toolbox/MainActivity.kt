@@ -557,11 +557,12 @@ private fun HomeScreen(
     onOpenSecondMemory: (AppRoom) -> Unit,
     open: (Class<*>) -> Unit
 ) {
+    val homeScrollState = androidx.compose.runtime.key(homeResetKey) { rememberScrollState() }
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState(key = homeResetKey))
+            .verticalScroll(homeScrollState)
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
