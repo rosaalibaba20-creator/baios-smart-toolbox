@@ -112,6 +112,13 @@ class VoiceActivity : ComponentActivity() {
     internal var recognizer: SpeechRecognizer? = null
     internal var tinyAsr: TinyAsrRecognizer? = null
     internal var tinyAsrFailedThisSession = false
+    internal var speechFallbackThisSession = false
+    internal val speechEngineOptionsState = mutableStateOf<List<SpeechEngineOption>>(emptyList())
+    internal val selectedSpeechEngineState = mutableStateOf<SpeechEngineOption?>(null)
+    internal val speechEngineOptions: List<SpeechEngineOption>
+        get() = speechEngineOptionsState.value
+    internal val selectedSpeechEngine: SpeechEngineOption?
+        get() = selectedSpeechEngineState.value
     internal var tinyAsrGeneration = 0
     internal val heardState = mutableStateOf("")
     internal val statusState = mutableStateOf(
@@ -159,6 +166,7 @@ class VoiceActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        refreshSpeechEngines()
         setContent {
             MaterialTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -235,6 +243,34 @@ class VoiceActivity : ComponentActivity() {
         }, 350)
     }
 
+    internal fun refreshSpeechEngines() {
+        val options = SpeechEngineSelection.options(this)
+        speechEngineOptionsState.value = options
+        selectedSpeechEngineState.value = SpeechEngineSelection.selected(this, options)
+    }
+
+    /** Quick model switch beside the microphone (rosa, 2026-12-30).
+     * The choice is saved on this phone and used from the next listen;
+     * switching while listening restarts only the current listen. */
+    internal fun selectSpeechEngine(option: SpeechEngineOption) {
+        SpeechEngineSelection.save(this, option.id)
+        selectedSpeechEngineState.value = option
+        tinyAsrFailedThisSession = false
+        speechFallbackThisSession = false
+        status = if (option.ready) {
+            "مدل تبدیل صدا به متن: «${option.labelFa}» انتخاب شد."
+        } else {
+            "«${option.labelFa}» هنوز آماده نیست؛ تا کامل شدن نصبش از گوگل / پیش‌فرض گوشی استفاده می‌کنم."
+        }
+        if (sessionActive && pending == null && contactChoices.isEmpty()) {
+            listenGeneration++
+            tinyAsr?.stop()
+            recognizer?.cancel()
+            listening = false
+            handler.postDelayed({ if (sessionActive && !listening) startListening() }, 350)
+        }
+    }
+
     internal fun toggleSession() {
         if (sessionActive) endSession(speak = true) else startSession()
     }
@@ -242,6 +278,7 @@ class VoiceActivity : ComponentActivity() {
     internal fun startSession() {
         sessionActive = true
         tinyAsrFailedThisSession = false
+        speechFallbackThisSession = false
         consecutiveMisses = 0
         status = "جلسه گفت‌وگو روشن شد؛ فرمانت را بگو، مثلاً «بایوس چراغ‌قوه را روشن کن». برای بستن بگو «تمام» یا دوباره لمس کن."
         startListening()
@@ -271,8 +308,13 @@ class VoiceActivity : ComponentActivity() {
             status = "برای فرمان صوتی مجوز میکروفون لازم است؛ اگر ندادی، فرمان را در کادر بنویس."
             return
         }
+        refreshSpeechEngines()
+        val selectedEngine = selectedSpeechEngine
         val tinyStore = TinyAsrStore(this)
-        if (!tinyAsrFailedThisSession && tinyStore.isReady()) {
+        if (!tinyAsrFailedThisSession && !speechFallbackThisSession &&
+            selectedEngine?.id == SpeechEngineSelection.TINYASR_ID && tinyStore.isInstalled()
+        ) {
+            tinyStore.enabled = true
             listenGeneration++
             val generation = listenGeneration
             tinyAsrGeneration = generation
@@ -330,7 +372,17 @@ class VoiceActivity : ComponentActivity() {
         }
         listenGeneration++
         recognizer?.destroy()
-        val sr = SpeechRecognizer.createSpeechRecognizer(this)
+        val chosenComponent = if (speechFallbackThisSession) null else selectedEngine?.component
+        val sr = runCatching {
+            if (chosenComponent != null) {
+                SpeechRecognizer.createSpeechRecognizer(this, chosenComponent)
+            } else {
+                SpeechRecognizer.createSpeechRecognizer(this)
+            }
+        }.getOrElse {
+            speechFallbackThisSession = true
+            SpeechRecognizer.createSpeechRecognizer(this)
+        }
         recognizer = sr
         val generation = ++listenGeneration
         sr.setRecognitionListener(object : RecognitionListener {
@@ -370,7 +422,21 @@ class VoiceActivity : ComponentActivity() {
                         status = "مجوز میکروفون داده نشده است؛ فرمان را در کادر بنویس."
                     }
                     else -> {
-                        if (sessionActive) {
+                        if (!speechFallbackThisSession &&
+                            selectedEngine?.id != SpeechEngineSelection.DEFAULT_ID
+                        ) {
+                            // Honest fallback: the chosen installed model
+                            // failed once, so this session continues with
+                            // Google / the phone default instead of looping.
+                            speechFallbackThisSession = true
+                            status = "مدل «${selectedEngine?.labelFa}» پاسخ نداد (کد $error)؛ " +
+                                "در همین جلسه با گوگل / پیش‌فرض گوشی ادامه می‌دهم."
+                            if (sessionActive) {
+                                handler.postDelayed({
+                                    if (sessionActive && !listening) startListening()
+                                }, 500)
+                            }
+                        } else if (sessionActive) {
                             endSession(speak = false)
                             status = "شنیده نشد (کد $error)؛ جلسه بسته شد، دوباره لمس کن یا فرمان را بنویس."
                         } else {
@@ -418,10 +484,15 @@ class VoiceActivity : ComponentActivity() {
             )
         }
         listening = true
-        status = if (sessionActive) {
-            "🔴 گوش می‌دهم… فرمان بعدی را بگو یا بگو «تمام»."
+        val engineLabel = if (speechFallbackThisSession || selectedEngine?.ready == false) {
+            "گوگل / پیش‌فرض گوشی"
         } else {
-            "گوش می‌دهم… میکروفون فقط برای همین فرمان روشن است."
+            selectedEngine?.labelFa ?: "گوگل / پیش‌فرض گوشی"
+        }
+        status = if (sessionActive) {
+            "🔴 با «$engineLabel» گوش می‌دهم… فرمان بعدی را بگو یا بگو «تمام»."
+        } else {
+            "با «$engineLabel» گوش می‌دهم… میکروفون فقط برای همین فرمان روشن است."
         }
         sr.startListening(intent)
     }
