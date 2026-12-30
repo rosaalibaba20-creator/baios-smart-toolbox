@@ -273,7 +273,8 @@ internal fun LifeOrbitScreen(
     onHome: () -> Unit,
     onVoice: () -> Unit,
     embeddedHome: Boolean = false,
-    onRoomChanged: (RoomState) -> Unit = {}
+    onRoomChanged: (RoomState) -> Unit = {},
+    onRequestActivateBusiness: () -> Unit = {}
 ) {
     val freezeOrbitAnimation = (context as? android.app.Activity)?.intent
         ?.getBooleanExtra(LifeOrbitActivity.EXTRA_FREEZE_ORBIT_ANIMATION, false) == true
@@ -329,7 +330,7 @@ internal fun LifeOrbitScreen(
                 }
                 RoomToggleChip("کسب‌وکار", selected = room == AppRoom.BUSINESS, modifier = Modifier.weight(1f)) {
                     if (!roomState.businessActivated) {
-                        notice = "بخش کسب‌وکار هنوز فعال نشده است؛ از صفحه خانه، کارت «کسب‌وکار هوشمند» را فعال کنید."
+                        onRequestActivateBusiness()
                     } else {
                         val (next, _) = AppRoomOps.switchTo(roomState, AppRoom.BUSINESS)
                         roomState = next
@@ -663,7 +664,7 @@ private fun OrbitHome(
                     color = AuroraPalette.Text
                 )
                 Text(
-                    if (room == AppRoom.BUSINESS) "فقط حوزه‌های کسب‌وکار" else "۱۰ حوزه، یک خانه",
+                    if (room == AppRoom.BUSINESS) "فقط آیتم‌های کسب‌وکار" else "فقط آیتم‌های شخصی",
                     color = AuroraPalette.Muted
                 )
                 // Attractive orbit/tiles switch in the same installed
@@ -710,13 +711,20 @@ private fun OrbitHome(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                Text(
-                                    glyph,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (active) AuroraPalette.OnLime
-                                    else AuroraPalette.Lime
-                                )
+                                if (value) {
+                                    OrbitToggleSymbol(
+                                        color = if (active) AuroraPalette.OnLime
+                                        else AuroraPalette.Lime
+                                    )
+                                } else {
+                                    Text(
+                                        glyph,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (active) AuroraPalette.OnLime
+                                        else AuroraPalette.Lime
+                                    )
+                                }
                                 Text(
                                     label,
                                     fontSize = 15.sp,
@@ -810,6 +818,27 @@ private fun OrbitHome(
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+/** Original orbit symbol from rosa's approved home design. */
+@Composable
+private fun OrbitToggleSymbol(color: Color) {
+    Canvas(Modifier.size(20.dp)) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(color, radius = size.minDimension * 0.13f, center = center)
+        drawOval(
+            color = color,
+            topLeft = Offset(size.width * 0.08f, size.height * 0.28f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.84f, size.height * 0.44f),
+            style = Stroke(width = size.minDimension * 0.09f)
+        )
+        drawCircle(color, radius = size.minDimension * 0.10f,
+            center = Offset(size.width * 0.82f, size.height * 0.30f))
+        drawCircle(color, radius = size.minDimension * 0.08f,
+            center = Offset(size.width * 0.18f, size.height * 0.72f))
+        drawCircle(color, radius = size.minDimension * 0.07f,
+            center = Offset(size.width * 0.50f, size.height * 0.12f))
     }
 }
 

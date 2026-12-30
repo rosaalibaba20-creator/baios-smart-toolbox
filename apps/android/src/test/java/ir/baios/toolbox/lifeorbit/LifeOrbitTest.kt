@@ -24,15 +24,21 @@ class LifeOrbitTest {
     }
 
     @Test
-    fun homePersonalKeepsTenAndBusinessShowsOnlyBusinessTiles() {
-        assertEquals(10, LifeOrbitCatalog.domainsFor(AppRoom.LIFE).size)
+    fun homePersonalAndBusinessItemsAreSeparate() {
+        val personal = LifeOrbitCatalog.domainsFor(AppRoom.LIFE)
+        val business = LifeOrbitCatalog.domainsFor(AppRoom.BUSINESS)
         assertEquals(
-            listOf("شغل", "مالی", "نوآوری", "هوش مصنوعی", "جامعه", "روزمره"),
-            LifeOrbitCatalog.domainsFor(AppRoom.BUSINESS).map { it.titleFa }
+            listOf("روزمره", "سلامت", "خانواده", "آموزش", "خانه", "جامعه"),
+            personal.map { it.titleFa }
         )
-        // Business orbit spreads its six tiles evenly, personal stays 36 degrees.
+        assertEquals(
+            listOf("شغل", "مالی", "نوآوری", "هوش مصنوعی"),
+            business.map { it.titleFa }
+        )
+        assertTrue(personal.map { it.id }.intersect(business.map { it.id }.toSet()).isEmpty())
+        assertEquals(10, (personal + business).map { it.id }.toSet().size)
         assertEquals(60.0, orbitAngleDegrees(1, 0f, 6) - orbitAngleDegrees(0, 0f, 6), 0.001)
-        assertEquals(36.0, orbitAngleDegrees(1, 0f) - orbitAngleDegrees(0, 0f), 0.001)
+        assertEquals(90.0, orbitAngleDegrees(1, 0f, 4) - orbitAngleDegrees(0, 0f, 4), 0.001)
     }
 
     @Test
