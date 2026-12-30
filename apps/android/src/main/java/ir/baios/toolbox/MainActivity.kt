@@ -86,6 +86,11 @@ import ir.baios.toolbox.lifeorbit.LifeOrbitScreen
 import ir.baios.toolbox.lifeorbit.openLifeRoute
 import ir.baios.toolbox.baiospage.BaiosPageActivity
 import ir.baios.toolbox.baiospage.FutureCapabilitiesActivity
+import ir.baios.toolbox.baiospage.baiosActionClass
+import ir.baios.toolbox.shortcuts.HomeShortcut
+import ir.baios.toolbox.shortcuts.HomeShortcutsDialog
+import ir.baios.toolbox.shortcuts.HomeShortcutsModel
+import ir.baios.toolbox.shortcuts.HomeShortcutsSection
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
@@ -554,6 +559,34 @@ private fun HomeScreen(
         // in the orbit stays reachable, and the six-icon bottom navigation
         // (with «قابلیت‌های آتی») is unchanged.
         val homeContext = LocalContext.current
+        var shortcutIds by remember { mutableStateOf(HomeShortcutsModel.load(homeContext)) }
+        var showManageShortcutsDialog by remember { mutableStateOf(false) }
+
+        fun toggleShortcut(id: String) {
+            val next = HomeShortcutsModel.toggle(shortcutIds, id)
+            shortcutIds = next
+            HomeShortcutsModel.save(homeContext, next)
+        }
+
+        fun openHomeShortcut(shortcut: HomeShortcut) {
+            val cls = baiosActionClass(shortcut.action)
+            if (cls != null) {
+                val intent = Intent(homeContext, cls)
+                if (shortcut.action == "second_memory") {
+                    intent.putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+                } else if (shortcut.action == "global_search") {
+                    intent.putExtra(GlobalSearchActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+                } else if (shortcut.action == "smart_reminder" || shortcut.action == "jalali_calendar") {
+                    intent.putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, AppRoom.LIFE.id)
+                }
+                homeContext.startActivity(intent)
+            }
+        }
+
+        val activeShortcuts = remember(shortcutIds) {
+            shortcutIds.mapNotNull { HomeShortcutsModel.getShortcutById(it) }
+        }
+
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -594,6 +627,21 @@ private fun HomeScreen(
                 QuickTool("🕰️", "ساعت", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
                 QuickTool("🔋", "باتری", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
                 QuickTool("📳", "ویبره", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
+            }
+
+            // بخش «میانبرهای صفحه خانه»: قابلیت‌های پرکاربرد روی همان گوشی
+            HomeShortcutsSection(
+                shortcuts = activeShortcuts,
+                onOpenShortcut = { shortcut -> openHomeShortcut(shortcut) },
+                onManageClick = { showManageShortcutsDialog = true }
+            )
+
+            if (showManageShortcutsDialog) {
+                HomeShortcutsDialog(
+                    selectedIds = shortcutIds,
+                    onToggle = { id -> toggleShortcut(id) },
+                    onDismiss = { showManageShortcutsDialog = false }
+                )
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
