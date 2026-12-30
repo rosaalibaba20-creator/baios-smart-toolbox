@@ -119,6 +119,7 @@ import ir.baios.toolbox.roomcalendar.RoomCalendarActivity
 import ir.baios.toolbox.rooms.AppRoom
 import ir.baios.toolbox.rooms.AppRoomOps
 import ir.baios.toolbox.rooms.LocalRoomStateStore
+import ir.baios.toolbox.rooms.RoomState
 import ir.baios.toolbox.secondmemory.SecondMemoryActivity
 import ir.baios.toolbox.slots.OpenSlotsTodayActivity
 import ir.baios.toolbox.today.PlanMyDayActivity
@@ -137,7 +138,7 @@ private val OrbitSoft = AuroraPalette.Text
 internal fun subcategoryPaletteHex(fromOrbit: Boolean): Pair<Long, Long> =
     0xFF232044 to 0xFF13132E
 
-private enum class OrbitPage { HOME, MODULES, CALENDAR }
+internal enum class OrbitPage { HOME, MODULES, CALENDAR }
 
 /**
  * «دنیای زندگی من» restored into the unified app, as rosa had it on her
@@ -147,6 +148,33 @@ private enum class OrbitPage { HOME, MODULES, CALENDAR }
  * یادآورهای سالانه. Every entry opens a section that already exists;
  * nothing was removed to make room for this screen.
  */
+internal fun openLifeRoute(context: android.content.Context, route: LifeRoute, room: AppRoom) {
+    val intent = when (route) {
+        LifeRoute.VOICE -> Intent(context, VoiceActivity::class.java)
+        LifeRoute.REMINDERS -> Intent(context, RoomRemindersActivity::class.java)
+            .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
+        LifeRoute.CALENDAR -> Intent(context, RoomCalendarActivity::class.java)
+            .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+        LifeRoute.PROGRAM -> Intent(context, RoomCalendarActivity::class.java)
+            .putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+            .putExtra(RoomCalendarActivity.EXTRA_PROGRAM, true)
+        LifeRoute.SECOND_MEMORY -> Intent(context, SecondMemoryActivity::class.java)
+            .putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id)
+        LifeRoute.PLAN_DAY -> Intent(context, PlanMyDayActivity::class.java)
+        LifeRoute.MY_WEEK -> Intent(context, MyWeekActivity::class.java)
+        LifeRoute.WALLET -> Intent(context, WalletActivity::class.java)
+        LifeRoute.FINANCE -> Intent(context, FinanceBoxActivity::class.java)
+        LifeRoute.NEIGHBORHOOD -> Intent(context, NeighborhoodActivity::class.java)
+        LifeRoute.MODULES -> Intent(context, ModulesActivity::class.java)
+        LifeRoute.NEEDS -> Intent(context, NeedsActivity::class.java)
+        LifeRoute.GROUP_BUY -> Intent(context, GroupBuyActivity::class.java)
+        LifeRoute.SLOTS -> Intent(context, OpenSlotsTodayActivity::class.java)
+        LifeRoute.REVIEWS -> Intent(context, ShopReviewsActivity::class.java)
+        LifeRoute.GARDEN -> Intent(context, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java)
+    }
+    context.startActivity(intent)
+}
+
 class LifeOrbitActivity : ComponentActivity() {
 
     private fun openRoute(route: LifeRoute, room: AppRoom) {
@@ -231,14 +259,16 @@ class LifeOrbitActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LifeOrbitScreen(
+internal fun LifeOrbitScreen(
     context: android.content.Context,
-    startPage: OrbitPage,
+    startPage: OrbitPage = OrbitPage.HOME,
     initialDomain: LifeDomain? = null,
     initialSubcategory: LifeOrbitCatalog.Subcategory? = null,
     onOpenRoute: (LifeRoute, AppRoom) -> Unit,
     onHome: () -> Unit,
-    onVoice: () -> Unit
+    onVoice: () -> Unit,
+    embeddedHome: Boolean = false,
+    onRoomChanged: (RoomState) -> Unit = {}
 ) {
     var page by remember { mutableStateOf(startPage) }
     var roomState by remember { mutableStateOf(LocalRoomStateStore.load(context)) }
@@ -251,8 +281,8 @@ private fun LifeOrbitScreen(
     val todayJalali = remember { JalaliCalendar.today() }
     val greeting = remember { lifeGreetingFa(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
 
-    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Surface(if (embeddedHome) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), color = Color.Transparent) {
+        Column((if (embeddedHome) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).safeDrawingPadding()) {
             // Header: «بایوس · شب بخیر» + Jalali date + شخصی/کسب‌وکار, as on rosa's phone.
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -287,6 +317,7 @@ private fun LifeOrbitScreen(
                     val (next, _) = AppRoomOps.switchTo(roomState, AppRoom.LIFE)
                     roomState = next
                     LocalRoomStateStore.save(context, next)
+                    onRoomChanged(next)
                     notice = null
                 }
                 RoomToggleChip("کسب‌وکار", selected = room == AppRoom.BUSINESS, modifier = Modifier.weight(1f)) {
@@ -296,6 +327,7 @@ private fun LifeOrbitScreen(
                         val (next, _) = AppRoomOps.switchTo(roomState, AppRoom.BUSINESS)
                         roomState = next
                         LocalRoomStateStore.save(context, next)
+                        onRoomChanged(next)
                         notice = "شما به بخش کسب‌وکار هوشمند وارد شدید"
                     }
                 }
@@ -307,13 +339,14 @@ private fun LifeOrbitScreen(
                 )
             }
 
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box((if (embeddedHome) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth())) {
                 when (page) {
                     OrbitPage.HOME -> OrbitHome(
                         context = context, room = room,
                         initialDomain = initialDomain,
                         initialSubcategory = initialSubcategory,
                         onOpenRoute = onOpenRoute, onVoice = onVoice,
+                        embeddedHome = embeddedHome,
                         onOpenModules = { page = OrbitPage.MODULES }
                     )
                     OrbitPage.MODULES -> OrbitModules(
@@ -327,7 +360,8 @@ private fun LifeOrbitScreen(
             }
 
             // Bottom bar exactly as on rosa's phone: خانه، دستیار، برنامه، تقویم، ماژول‌ها.
-            Row(
+            // Embedded on home, the current six-icon bottom navigation stays instead.
+            if (!embeddedHome) Row(
                 Modifier.fillMaxWidth()
                     .background(AuroraPalette.Panel.copy(alpha = 0.86f))
                     .border(1.dp, AuroraPalette.Rim)
@@ -460,7 +494,8 @@ private fun OrbitHome(
     initialSubcategory: LifeOrbitCatalog.Subcategory? = null,
     onOpenRoute: (LifeRoute, AppRoom) -> Unit,
     onVoice: () -> Unit,
-    onOpenModules: () -> Unit
+    onOpenModules: () -> Unit,
+    embeddedHome: Boolean = false
 ) {
     var orbit by remember { mutableStateOf(true) }
     var openDomain by remember { mutableStateOf(initialDomain) }
@@ -480,6 +515,8 @@ private fun OrbitHome(
         orbit -> 1f
         else -> 0f
     }
+
+    val domains = LifeOrbitCatalog.domainsFor(room)
 
     // Slow continuous rotation: one revolution in 63 seconds, as designed.
     LaunchedEffect(orbit, shifting, rotationPaused, highlightDomain, openDomain) {
@@ -521,7 +558,7 @@ private fun OrbitHome(
                 highlightDomain = domain.id
                 voiceStatus = "شنیدم: «$heard» — منظومه می‌چرخد تا ${domain.titleFa} جلو بیاید"
                 scope.launch {
-                    val index = LifeOrbitCatalog.domains.indexOf(domain)
+                    val index = domains.indexOf(domain).coerceAtLeast(0)
                     rotation.animateTo(
                         orbitRotationToFront(index, rotation.value), tween(900)
                     )
@@ -587,8 +624,9 @@ private fun OrbitHome(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        (if (embeddedHome) Modifier.fillMaxWidth()
+        else Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
+            .padding(horizontal = if (embeddedHome) 0.dp else 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         val domain = openDomain
@@ -615,7 +653,7 @@ private fun OrbitHome(
                     color = AuroraPalette.Text
                 )
                 Text(
-                    "۱۰ حوزه، یک خانه",
+                    if (room == AppRoom.BUSINESS) "فقط حوزه‌های کسب‌وکار" else "۱۰ حوزه، یک خانه",
                     color = AuroraPalette.Muted
                 )
                 // Attractive orbit/tiles switch in the same installed
@@ -694,6 +732,7 @@ private fun OrbitHome(
                 }
                 if (!orbit) {
                     TilesView(
+                        domains = domains,
                         highlightDomain = highlightDomain,
                         onSelect = { openFromOrbit = false; openDomain = it },
                         onVoice = inPageVoice,
@@ -701,6 +740,7 @@ private fun OrbitHome(
                     )
                 } else {
                     OrbitView(
+                        domains = domains,
                         rotationDegrees = rotation.value,
                         highlightDomain = highlightDomain,
                         listening = listening,
@@ -765,6 +805,7 @@ private fun OrbitHome(
 
 @Composable
 private fun OrbitView(
+    domains: List<LifeDomain> = LifeOrbitCatalog.domains,
     rotationDegrees: Float,
     highlightDomain: String?,
     listening: Boolean,
@@ -808,8 +849,8 @@ private fun OrbitView(
                     )
             )
         }
-        LifeOrbitCatalog.domains.forEachIndexed { index, domain ->
-            val angle = Math.toRadians(orbitAngleDegrees(index, rotationDegrees))
+        domains.forEachIndexed { index, domain ->
+            val angle = Math.toRadians(orbitAngleDegrees(index, rotationDegrees, domains.size))
             val x = (cos(angle) * 138).dp
             val y = (sin(angle) * 138).dp
             val highlighted = domain.id == highlightDomain
@@ -862,6 +903,7 @@ private fun OrbitView(
 
 @Composable
 private fun TilesView(
+    domains: List<LifeDomain> = LifeOrbitCatalog.domains,
     highlightDomain: String?,
     onSelect: (LifeDomain) -> Unit,
     onVoice: () -> Unit,
@@ -885,7 +927,7 @@ private fun TilesView(
                 color = AuroraPalette.Muted, textAlign = TextAlign.Center
             )
         }
-        LifeOrbitCatalog.domains.chunked(2).forEach { rowItems ->
+        domains.chunked(2).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowItems.forEach { domain ->
                     Column(

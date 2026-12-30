@@ -221,6 +221,14 @@ object LifeOrbitCatalog {
         Subcategory(100, "community", "داشبورد کیفیت زندگی", "ic_sub_100", SubStatus.PARTIAL, "بخشی موجود — داشبورد خانه، بدون ارزیابی کیفیت زندگی", LifeRoute.PLAN_DAY)
     )
 
+    /** Business home shows only business tiles; personal home keeps all ten. */
+    val businessDomainIds: List<String> =
+        listOf("work", "money", "innovation", "ai", "community", "daily")
+
+    fun domainsFor(room: AppRoom): List<LifeDomain> =
+        if (room == AppRoom.BUSINESS) businessDomainIds.mapNotNull { domainById(it) }
+        else domains
+
     fun subcategoriesOf(domainId: String): List<Subcategory> =
         subcategories.filter { it.domainId == domainId }
 
@@ -368,8 +376,8 @@ const val ORBIT_ROTATION_MS = 63_000
 const val ORBIT_SHIFT_MS = 650
 const val TILE_HEIGHT_DP = 168
 
-fun orbitAngleDegrees(index: Int, rotationDegrees: Float): Double =
-    -90.0 + index * 36.0 + rotationDegrees
+fun orbitAngleDegrees(index: Int, rotationDegrees: Float, count: Int = 10): Double =
+    -90.0 + index * (360.0 / count.coerceAtLeast(1)) + rotationDegrees
 
 /** Shortest turn bringing planet [index] to the front (top). */
 fun orbitRotationToFront(index: Int, currentRotation: Float): Float {

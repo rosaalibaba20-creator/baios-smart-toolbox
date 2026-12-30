@@ -82,6 +82,8 @@ import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.deals.GroupBuyActivity
 import ir.baios.toolbox.deals.NeedsActivity
 import ir.baios.toolbox.lifeorbit.LifeOrbitActivity
+import ir.baios.toolbox.lifeorbit.LifeOrbitScreen
+import ir.baios.toolbox.lifeorbit.openLifeRoute
 import ir.baios.toolbox.baiospage.BaiosPageActivity
 import ir.baios.toolbox.baiospage.FutureCapabilitiesActivity
 import ir.baios.toolbox.local.NeighborhoodActivity
@@ -274,6 +276,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenTools = { showTools = true },
                                 onRequestActivateBusiness = { showActivateDialog = true },
                                 onSwitchRoom = { target -> requestSwitchRoom(target) },
+                                onRoomChanged = { next -> roomState = next },
                                 onAddRoomEntry = { room, text ->
                                     if (roomStore.addEntry(room, text) != null) {
                                         if (room == AppRoom.LIFE) {
@@ -528,6 +531,7 @@ private fun HomeScreen(
     onOpenTools: () -> Unit,
     onRequestActivateBusiness: () -> Unit,
     onSwitchRoom: (AppRoom) -> Unit,
+    onRoomChanged: (RoomState) -> Unit = {},
     onAddRoomEntry: (AppRoom, String) -> Unit,
     onClearRoomEntries: (AppRoom) -> Unit,
     onOpenReminders: (AppRoom) -> Unit,
@@ -543,75 +547,35 @@ private fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // «نوا» glass header: centered title, with the installed app
-        // version in small text under it (rosa, 2026-12-26) so every
-        // update is identifiable at a glance.
+        // Home is the approved orbit/tiles layout itself (rosa, 2026-12-30):
+        // شخصی/کسب‌وکار toggle on top, منظومه/کاشی‌ها below, graphics,
+        // colours and icons exactly as approved. The old «دنیای زندگی من»
+        // entry card and the banners are gone; every capability below and
+        // in the orbit stays reachable, and the six-icon bottom navigation
+        // (with «قابلیت‌های آتی») is unchanged.
         val homeContext = LocalContext.current
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .navaGlass(24)
-                .padding(horizontal = 16.dp, vertical = 18.dp)
-                .testTag("home-green-header"),
-            contentAlignment = Alignment.Center
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            AuroraMenuTrigger(onOpenAurora, Modifier.align(Alignment.CenterEnd))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 51.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    ROOM_LIFE_HEADER_TITLE,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Nava.OnSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    AppVersion.label(homeContext),
-                    fontSize = 11.sp,
-                    color = Nava.OnSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home-app-version")
-                )
-            }
-        }
-
-        // Room switcher stays hidden until the business room is activated inside the app.
-        if (roomState.businessActivated) {
-            RoomSwitcher(
-                activeRoom = roomState.activeRoom,
-                businessActive = roomState.activeRoom == AppRoom.BUSINESS,
-                onSelect = onSwitchRoom
+            Text(
+                AppVersion.label(homeContext),
+                fontSize = 11.sp,
+                color = Nava.OnSurfaceVariant,
+                modifier = Modifier.testTag("home-app-version")
             )
+            AuroraMenuTrigger(onOpenAurora)
         }
-
-        // «دنیای زندگی من» restored: منظومه، دستیار صوتی، ماژول‌ها،
-        // گزارش شبانه، تقویم و اوقات شرعی — nothing else removed.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .navaGlass(28, alpha = 0.72f)
-                .semantics { contentDescription = "دنیای زندگی من"; role = Role.Button }
-                .clickable { open(LifeOrbitActivity::class.java) }
-                .padding(20.dp)
-                .testTag("home-life-orbit")
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    "🪐 دنیای زندگی من", fontSize = 21.sp, fontWeight = FontWeight.Bold,
-                    color = Nava.Primary
-                )
-                Text(
-                    "منظومه زندگی با دستیار صوتی در قلب آن؛ ۱۰ حوزه، ماژول‌ها، گزارش شبانه، تقویم و اوقات شرعی همدان",
-                    fontSize = 13.sp, color = Nava.OnSurface,
-                    lineHeight = 22.sp
-                )
-            }
-        }
+        LifeOrbitScreen(
+            context = homeContext,
+            startPage = ir.baios.toolbox.lifeorbit.OrbitPage.HOME,
+            onOpenRoute = { route, room -> openLifeRoute(homeContext, route, room) },
+            onHome = {},
+            onVoice = { open(VoiceActivity::class.java) },
+            embeddedHome = true,
+            onRoomChanged = onRoomChanged
+        )
 
         if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
             BusinessRoomContent(
@@ -625,7 +589,6 @@ private fun HomeScreen(
                 open = open
             )
         } else {
-            BannerCarousel()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickTool("🔦", "چراغ‌قوه", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
                 QuickTool("🕰️", "ساعت", Modifier.weight(1f)) { open(VoiceActivity::class.java) }
