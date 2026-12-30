@@ -30,6 +30,19 @@ class FutureCapabilitiesTest {
         assertEquals(capabilityPassports().size, future.size + finalized.size)
     }
 
+    @Test fun personalAndBusinessSeparationCoversEveryCapabilityOnce() {
+        val passports = capabilityPassports()
+        val personal = passports.filter { it.audience == CapabilityAudience.PERSONAL }
+        val business = passports.filter { it.audience == CapabilityAudience.BUSINESS }
+        assertEquals(passports.size, personal.size + business.size)
+        assertTrue(personal.map { it.item.id }.intersect(business.map { it.item.id }.toSet()).isEmpty())
+        assertEquals(12, business.size)
+        assertTrue(business.all { it.audienceFa == "کسب‌وکار" })
+        assertTrue(personal.all { it.audienceFa == "شخصی" })
+        assertTrue(business.any { it.item.id == "smart-storefront" })
+        assertTrue(personal.any { it.item.id == "business-search" })
+    }
+
     @Test fun fiveConnectionChainsExist() {
         assertEquals(5, capabilityChainsFa.size)
         assertTrue(capabilityChainsFa.all { it.contains("←") })

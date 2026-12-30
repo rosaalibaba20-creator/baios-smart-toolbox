@@ -141,6 +141,21 @@ val capabilityGroupsFa = listOf(
     "محله من", "منظومه و ماژول‌ها", "صدا و دستیار", "حساب، اعتماد و تنظیمات"
 )
 
+/** تفکیک اصلی قابلیت‌های آتی به دستور رزا: هر قابلیت دقیقاً در یکی از دو گروه است. */
+enum class CapabilityAudience(val titleFa: String, val descriptionFa: String) {
+    PERSONAL("شخصی", "برای زندگی هوشمند و کاربر شخصی"),
+    BUSINESS("کسب‌وکار", "برای کسب‌وکار هوشمند، مغازه و باشگاه مشتریان")
+}
+
+private val businessCapabilityIds = setOf(
+    "shop-mode", "deposit", "returning", "checklist-club", "club",
+    "order-queue", "partner-shops", "capacity-ticket", "open-slots",
+    "shop-visibility", "admin-business", "smart-storefront"
+)
+
+fun BaiosItem.audience(): CapabilityAudience =
+    if (id in businessCapabilityIds) CapabilityAudience.BUSINESS else CapabilityAudience.PERSONAL
+
 private val memoryIds = setOf("tree", "garden", "second-memory", "inbox")
 private val financeIds = setOf("finance", "deadline", "wallet", "shopping-goal")
 
@@ -158,6 +173,7 @@ fun capabilityGroupFa(categoryTitle: String, item: BaiosItem): String = when {
 data class CapabilityPassport(
     val item: BaiosItem,
     val groupFa: String,
+    val audience: CapabilityAudience,
     val audienceFa: String,
     val layer: CapabilityLayer,
     val nextStepFa: String,
@@ -171,13 +187,8 @@ fun capabilityPassports(): List<CapabilityPassport> =
             CapabilityPassport(
                 item = item,
                 groupFa = group,
-                audienceFa = when (group) {
-                    "مغازه و باشگاه" -> "کسب‌وکار هوشمند"
-                    "محله من" -> "زندگی هوشمند و محله"
-                    "صدا و دستیار" -> "همه کاربران"
-                    "حساب، اعتماد و تنظیمات" -> "همه کاربران"
-                    else -> "زندگی هوشمند"
-                },
+                audience = item.audience(),
+                audienceFa = item.audience().titleFa,
                 layer = item.layer(),
                 nextStepFa = when (item.layer()) {
                     CapabilityLayer.READY -> "تست گوشی و تصویب رزا برای انتقال به صفحه بایوس"

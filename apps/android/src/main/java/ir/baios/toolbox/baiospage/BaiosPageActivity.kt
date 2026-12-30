@@ -235,6 +235,11 @@ private fun CapabilityCard(passport: CapabilityPassport, onAction: (String) -> U
         }
         Text(item.routeFa, fontSize = 12.sp, color = Nava.OnSurfaceVariant)
         Text(
+            "گروه اصلی: ${passport.audience.titleFa}",
+            fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            color = if (passport.audience == CapabilityAudience.BUSINESS) Nava.Primary else Nava.PrimaryContainer
+        )
+        Text(
             "شناسنامه: گروه ${passport.groupFa} • مخاطب ${passport.audienceFa} • لایه ${passport.layer.titleFa}",
             fontSize = 12.sp, color = Nava.OnSurfaceVariant
         )
@@ -323,12 +328,15 @@ private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: 
 private fun FutureCapabilitiesScreen(onBack: () -> Unit, onAction: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var selectedLayer by remember { mutableStateOf<CapabilityLayer?>(null) }
+    var selectedAudience by remember { mutableStateOf<CapabilityAudience?>(null) }
     val all = futureCapabilityPassports()
     val visible = all.filter { passport ->
-        (selectedLayer == null || passport.layer == selectedLayer) &&
+        (selectedAudience == null || passport.audience == selectedAudience) &&
+            (selectedLayer == null || passport.layer == selectedLayer) &&
             (query.isBlank() ||
                 passport.item.title.contains(query.trim()) ||
                 passport.groupFa.contains(query.trim()) ||
+                passport.audience.titleFa.contains(query.trim()) ||
                 passport.item.routeFa.contains(query.trim()))
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -359,6 +367,48 @@ private fun FutureCapabilitiesScreen(onBack: () -> Unit, onAction: (String) -> U
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            Column(
+                Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "گروه اصلی", fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, color = Nava.Primary
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    TextButton(
+                        onClick = { selectedAudience = null },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            "همه (${all.size})",
+                            color = if (selectedAudience == null) Nava.PrimaryContainer else Nava.Primary,
+                            fontSize = 13.sp
+                        )
+                    }
+                    CapabilityAudience.entries.forEach { audience ->
+                        TextButton(
+                            onClick = { selectedAudience = audience },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                "${audience.titleFa} (${all.count { it.audience == audience }})",
+                                color = if (selectedAudience == audience) Nava.PrimaryContainer else Nava.Primary,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+                CapabilityAudience.entries.forEach { audience ->
+                    Text(
+                        "${audience.titleFa}: ${audience.descriptionFa}",
+                        fontSize = 12.sp, color = Nava.OnSurfaceVariant
+                    )
+                }
+            }
             Column(
                 Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -413,18 +463,27 @@ private fun FutureCapabilitiesScreen(onBack: () -> Unit, onAction: (String) -> U
                     fontSize = 14.sp, color = Nava.OnSurfaceVariant
                 )
             }
-            capabilityGroupsFa.forEach { group ->
-                val items = visible.filter { it.groupFa == group }
-                if (items.isNotEmpty()) {
-                    Column(
-                        Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "$group (${items.size})", fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold, color = Nava.Primary
-                        )
-                        items.forEach { CapabilityCard(it, onAction) }
+            CapabilityAudience.entries.forEach { audience ->
+                val audienceItems = visible.filter { it.audience == audience }
+                if (audienceItems.isNotEmpty()) {
+                    Text(
+                        "قابلیت‌های ${audience.titleFa} (${audienceItems.size})",
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface
+                    )
+                    capabilityGroupsFa.forEach { group ->
+                        val items = audienceItems.filter { it.groupFa == group }
+                        if (items.isNotEmpty()) {
+                            Column(
+                                Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "$group (${items.size})", fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold, color = Nava.Primary
+                                )
+                                items.forEach { CapabilityCard(it, onAction) }
+                            }
+                        }
                     }
                 }
             }
