@@ -5,9 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.speech.RecognitionService
+import android.speech.SpeechRecognizer
 import ir.baios.toolbox.tinyasr.TinyAsrStore
 
-/** One selectable speech-to-text engine beside the microphone.
+/** One selectable speech-to-text engine in Settings.
  * [id] is stable for persistence: "default", "tinyasr", or a flattened
  * Android RecognitionService component for another installed model. */
 data class SpeechEngineOption(
@@ -23,13 +24,55 @@ object SpeechEngineSelection {
     const val TINYASR_ID = "tinyasr"
     private const val PREF_KEY = "speech_engine_id"
 
-    /** Pure resolution used by unit tests and the activity. A saved
-     * engine that was uninstalled falls back to the phone default;
-     * with no saved choice, a ready TinyASR keeps its old behaviour. */
+    /** Pure resolution used by unit tests. [availableIds] contains only
+     * ready engines. A saved engine that was uninstalled or disconnected
+     * falls back to the next ready engine; with no saved choice, a ready
+     * TinyASR keeps its old behaviour. */
     fun resolve(savedId: String?, availableIds: List<String>, tinyReady: Boolean): String = when {
         savedId != null && savedId in availableIds -> savedId
         savedId == null && tinyReady && TINYASR_ID in availableIds -> TINYASR_ID
-        else -> DEFAULT_ID
+        DEFAULT_ID in availableIds -> DEFAULT_ID
+        else -> availableIds.firstOrNull() ?: DEFAULT_ID
+    }
+
+    /** Automatic fallback order for every microphone in the app. The
+     * Settings choice is first when ready; if it is unavailable or fails,
+     * the next ready model is used without asking the user again. */
+    fun fallbackOrder(
+        selectedId: String,
+        options: List<SpeechEngineOption>,
+        failedIds: Set<String> = emptySet(),
+    ): List<SpeechEngineOption> {
+        val ready = options.filter { it.ready && it.id !in failedIds }
+        val selected = ready.firstOrNull { it.id == selectedId }
+        val rest = ready.filter { it.id != selectedId }
+        val orderedRest = when (selectedId) {
+            DEFAULT_ID -> rest.sortedBy { if (it.id == TINYASR_ID) 0 else 1 }
+            TINYASR_ID -> rest.sortedBy { if (it.id == DEFAULT_ID) 0 else 1 }
+            else -> rest.sortedBy {
+                when (it.id) {
+                    DEFAULT_ID -> 0
+                    TINYASR_ID -> 1
+                    else -> 2
+                }
+            }
+        }
+        return listOfNotNull(selected) + orderedRest
+    }
+
+    fun fallbackOrder(
+        context: Context,
+        options: List<SpeechEngineOption> = options(context),
+        failedIds: Set<String> = emptySet(),
+    ): List<SpeechEngineOption> {
+        val selectedId = resolve(
+            savedId(context),
+            options.filter { it.ready }.map { it.id },
+            TinyAsrStore(context).isInstalled(),
+        )
+        // If the saved model is not ready, start from that saved id so
+        // fallbackOrder still prefers the intended next model.
+        return fallbackOrder(savedId(context) ?: selectedId, options, failedIds)
     }
 
     fun options(context: Context): List<SpeechEngineOption> {
@@ -38,7 +81,12 @@ object SpeechEngineSelection {
             SpeechEngineOption(
                 id = DEFAULT_ID,
                 labelFa = "گوگل / پیش‌فرض گوشی",
-                detailFa = "تشخیص گفتار پیش‌فرض همین گوشی",
+                detailFa = if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                    "تشخیص گفتار پیش‌فرض همین گوشی"
+                } else {
+                    "فعلاً روی این گوشی در دسترس نیست"
+                },
+                ready = SpeechRecognizer.isRecognitionAvailable(context),
             ),
             SpeechEngineOption(
                 id = TINYASR_ID,
@@ -76,12 +124,11 @@ object SpeechEngineSelection {
     fun save(context: Context, id: String) {
         context.getSharedPreferences("baios-voice", Context.MODE_PRIVATE)
             .edit().putString(PREF_KEY, id).apply()
-        if (id == TINYASR_ID) TinyAsrStore(context).enabled = true
+        TinyAsrStore(context).enabled = id == TINYASR_ID
     }
 
-    fun selected(context: Context, options: List<SpeechEngineOption>): SpeechEngineOption {
-        val tinyReady = TinyAsrStore(context).isReady()
-        val id = resolve(savedId(context), options.map { it.id }, tinyReady)
-        return options.firstOrNull { it.id == id } ?: options.first()
-    }
+    fun selected(context: Context, options: List<SpeechEngineOption>): SpeechEngineOption =
+        fallbackOrder(context, options).firstOrNull()
+            ?: options.firstOrNull { it.id == savedId(context) }
+            ?: options.first()
 }

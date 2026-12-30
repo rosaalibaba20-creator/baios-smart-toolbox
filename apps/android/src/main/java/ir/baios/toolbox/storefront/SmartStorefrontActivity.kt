@@ -8,9 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,8 +68,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import ir.baios.toolbox.nava.GlassScreen
-import ir.baios.toolbox.tinyasr.TinyAsrRecognizer
-import ir.baios.toolbox.tinyasr.TinyAsrStore
+import ir.baios.toolbox.voice.SpeechCapture
+import ir.baios.toolbox.voice.SpeechEngineSelection
 import ir.baios.toolbox.ui.AuroraPalette
 import java.io.File
 import java.io.FileOutputStream
@@ -202,111 +199,48 @@ private fun SmartStorefrontScreen(
         var photoAnalysis by remember { mutableStateOf<PhotoAnalysisResult?>(null) }
         var processingMessage by remember { mutableStateOf<String?>(null) }
 
-        // Voice engine state (TinyASR first, Android SpeechRecognizer fallback)
+        // Voice uses the single Settings speech-model choice and falls
+        // back automatically to the next ready model (rosa, 2026-12-30).
         var listening by remember { mutableStateOf(false) }
         var voiceEngineLabel by remember {
-            val ready = TinyAsrStore(context).isReady()
-            mutableStateOf(if (ready) "موتور گفتار: TinyASR محلی" else "موتور گفتار: تشخیص صدای گوشی (جایگزین TinyASR)")
+            val options = SpeechEngineSelection.options(context)
+            val selected = SpeechEngineSelection.selected(context, options)
+            mutableStateOf("موتور گفتار: ${selected.labelFa} (از تنظیمات)")
         }
-        var tinyAsrRef by remember { mutableStateOf<TinyAsrRecognizer?>(null) }
-        var androidSrRef by remember { mutableStateOf<SpeechRecognizer?>(null) }
-
-        // Review state
-        var activeProduct by remember { mutableStateOf<StorefrontProduct?>(null) }
-        var feedback by remember { mutableStateOf<String?>(null) }
-
-        // Manage / Preview filters
-        var manageQuery by remember { mutableStateOf("") }
-        var manageStatusFilter by remember { mutableStateOf<StorefrontStatus?>(null) }
-        var previewQuery by remember { mutableStateOf("") }
-
+        val speechCapture = remember {
+            SpeechCapture(
+                context = context,
+                onResult = { heard ->
+                    listening = false
+                    if (heard.isNotBlank()) {
+                        if (entryMode == StorefrontEntryMode.MULTI) {
+                            multiInput = if (multiInput.isBlank()) heard else "$multiInput\n$heard"
+                        } else {
+                            speechInput = if (speechInput.isBlank()) heard else "$speechInput $heard"
+                        }
+                        feedback = "متن گفتار دریافت شد."
+                    }
+                },
+                onStatus = { status ->
+                    voiceEngineLabel = status
+                    listening = true
+                },
+                onError = { message ->
+                    listening = false
+                    feedback = message
+                },
+            )
+        }
         val stopListening: () -> Unit = {
             listening = false
-            tinyAsrRef?.stop()
-            androidSrRef?.stopListening()
+            speechCapture.stop()
         }
-
         DisposableEffect(Unit) {
-            onDispose {
-                tinyAsrRef?.destroy()
-                androidSrRef?.destroy()
-            }
+            onDispose { speechCapture.destroy() }
         }
-
-        val startAndroidFallback: () -> Unit = {
-            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-                listening = false
-                feedback = "تشخیص صدای گوشی در دسترس نیست؛ می‌توانید متن محصول را مستقیم بنویسید."
-            } else {
-                androidSrRef?.destroy()
-                val sr = SpeechRecognizer.createSpeechRecognizer(context)
-                androidSrRef = sr
-                voiceEngineLabel = "موتور گفتار: تشخیص صدای گوشی (جایگزین TinyASR)"
-                sr.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) { listening = true }
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-                    override fun onEndOfSpeech() { listening = false }
-                    override fun onError(error: Int) {
-                        listening = false
-                        feedback = "گفتار دریافت نشد؛ دوباره امتحان کنید یا متن را دستی بنویسید."
-                    }
-                    override fun onResults(results: Bundle?) {
-                        listening = false
-                        val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull()?.trim().orEmpty()
-                        if (heard.isNotEmpty()) {
-                            if (entryMode == StorefrontEntryMode.MULTI) {
-                                multiInput = if (multiInput.isBlank()) heard else "$multiInput\n$heard"
-                            } else {
-                                speechInput = if (speechInput.isBlank()) heard else "$speechInput $heard"
-                            }
-                            feedback = "متن گفتار محلی دریافت شد."
-                        }
-                    }
-                    override fun onPartialResults(partialResults: Bundle?) {}
-                    override fun onEvent(eventType: Int, params: Bundle?) {}
-                })
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                }
-                sr.startListening(intent)
-            }
-        }
-
         val startVoiceCapture: () -> Unit = {
-            val tinyStore = TinyAsrStore(context)
-            if (tinyStore.isReady()) {
-                voiceEngineLabel = "موتور گفتار: TinyASR محلی"
-                listening = true
-                tinyAsrRef?.destroy()
-                val rec = TinyAsrRecognizer(
-                    context = context,
-                    store = tinyStore,
-                    onPartial = { },
-                    onFinal = { text ->
-                        listening = false
-                        if (text.isNotBlank()) {
-                            if (entryMode == StorefrontEntryMode.MULTI) {
-                                multiInput = if (multiInput.isBlank()) text else "$multiInput\n$text"
-                            } else {
-                                speechInput = if (speechInput.isBlank()) text else "$speechInput $text"
-                            }
-                            feedback = "متن با TinyASR محلی روی گوشی تبدیل شد."
-                        }
-                    },
-                    onError = {
-                        listening = false
-                        startAndroidFallback()
-                    }
-                )
-                tinyAsrRef = rec
-                rec.start()
-            } else {
-                startAndroidFallback()
-            }
+            listening = true
+            speechCapture.start("نام و مشخصات محصول را بگویید")
         }
 
         val micPermLauncher = rememberLauncherForActivityResult(

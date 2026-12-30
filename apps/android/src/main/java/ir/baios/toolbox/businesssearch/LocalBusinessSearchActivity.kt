@@ -1,10 +1,8 @@
 package ir.baios.toolbox.businesssearch
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,6 +41,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,9 +60,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.voice.SpeechCapture
 import java.util.Calendar
 import java.util.Locale
 
@@ -122,32 +123,32 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     val refX = customMapPoint?.first ?: selectedNeighborhood.x
     val refY = customMapPoint?.second ?: selectedNeighborhood.y
 
-    val searchVoiceLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-                ?.trim()
-            if (!spoken.isNullOrEmpty()) {
+    val searchSpeechCapture = remember {
+        SpeechCapture(
+            context = context,
+            onResult = { spoken ->
                 query = spoken
                 recentSearches = LocalBusinessSearchStore.addRecentSearch(context, spoken)
                 feedback = "جست‌وجوی صوتی ثبت شد: «$spoken»"
-            }
-        }
+            },
+            onStatus = { feedback = it },
+            onError = { feedback = it },
+        )
     }
-
-    fun launchVoice(onUnavailable: () -> Unit, launcher: (Intent) -> Unit) {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "نام یا نوع کسب‌وکار را بگویید")
-        }
-        try {
-            launcher(intent)
-        } catch (_: ActivityNotFoundException) {
-            onUnavailable()
+    DisposableEffect(Unit) { onDispose { searchSpeechCapture.destroy() } }
+    val searchMicPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) searchSpeechCapture.start("نام یا نوع کسب‌وکار را بگویید")
+        else feedback = "برای جست‌وجوی صوتی، اجازه میکروفون لازم است؛ متن را بنویسید."
+    }
+    fun launchSearchVoice() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            searchSpeechCapture.start("نام یا نوع کسب‌وکار را بگویید")
+        } else {
+            searchMicPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
@@ -397,12 +398,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                     Text("جست‌وجو", fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
-                    onClick = {
-                        launchVoice(
-                            onUnavailable = { feedback = "تشخیص گفتار روی این دستگاه در دسترس نیست؛ متن را بنویسید." },
-                            launcher = { searchVoiceLauncher.launch(it) }
-                        )
-                    },
+                    onClick = { launchSearchVoice() },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("🎙 جست‌وجوی صوتی", color = Nava.Primary, fontSize = 12.sp)
@@ -812,19 +808,32 @@ private fun BusinessDetailView(
         )
     }
     var feedback by remember { mutableStateOf<String?>(null) }
-
-    val chatVoiceLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-                ?.trim()
-            if (!spoken.isNullOrEmpty()) {
+    val context = LocalContext.current
+    val chatSpeechCapture = remember(business.id) {
+        SpeechCapture(
+            context = context,
+            onResult = { spoken ->
                 val reply = LocalBusinessSearchOps.replyFromDigitalEmployee(business, spoken)
                 chatHistory = chatHistory + DigitalChatMessage(true, spoken) + DigitalChatMessage(false, reply)
-            }
+            },
+            onStatus = { feedback = it },
+            onError = { feedback = it },
+        )
+    }
+    DisposableEffect(chatSpeechCapture) { onDispose { chatSpeechCapture.destroy() } }
+    val chatMicPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) chatSpeechCapture.start("کالای درخواستی را بگویید")
+        else feedback = "برای گفتار، اجازه میکروفون لازم است؛ متن را بنویسید."
+    }
+    fun launchChatVoice() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            chatSpeechCapture.start("کالای درخواستی را بگویید")
+        } else {
+            chatMicPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
@@ -1021,18 +1030,7 @@ private fun BusinessDetailView(
                     Text("ارسال نمایشی", fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
-                    onClick = {
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                            putExtra(RecognizerIntent.EXTRA_PROMPT, "کالای درخواستی را بگویید")
-                        }
-                        try {
-                            chatVoiceLauncher.launch(intent)
-                        } catch (_: ActivityNotFoundException) {
-                            feedback = "تشخیص گفتار روی این دستگاه در دسترس نیست."
-                        }
-                    },
+                    onClick = { launchChatVoice() },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("🎙 گفتار", color = Nava.Primary)
