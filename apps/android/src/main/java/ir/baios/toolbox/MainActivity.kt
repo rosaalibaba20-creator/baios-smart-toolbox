@@ -239,6 +239,7 @@ class MainActivity : ComponentActivity() {
             var showBusinessNotice by remember { mutableStateOf(false) }
             var dontShowNoticeAgain by remember { mutableStateOf(false) }
             var showTools by rememberSaveable { mutableStateOf(false) }
+            var homeResetKey by rememberSaveable { mutableStateOf(0) }
             var initialToolId by rememberSaveable { mutableStateOf<String?>(null) }
             LaunchedEffect(externalOpenTools.value, externalInitialToolId.value) {
                 if (externalOpenTools.value) {
@@ -279,6 +280,7 @@ class MainActivity : ComponentActivity() {
                             ToolboxRoute(initialToolId = initialToolId)
                         } else {
                             HomeScreen(
+                                homeResetKey = homeResetKey,
                                 roomState = roomState,
                                 onOpenAurora = { auroraMenuOpen = true },
                                 lifeEntries = lifeEntries,
@@ -333,7 +335,7 @@ class MainActivity : ComponentActivity() {
                     BottomNav(
                         showTools = showTools,
                         businessActive = businessActive,
-                        onHome = { showTools = false },
+                        onHome = { showTools = false; homeResetKey++ },
                         onAssistant = {
                             startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                         },
@@ -436,7 +438,7 @@ class MainActivity : ComponentActivity() {
                     onSelect = { id ->
                         auroraMenuOpen = false
                         when (id) {
-                            "home" -> showTools = false
+                            "home" -> { showTools = false; homeResetKey++ }
                             "tools" -> showTools = true
                             "voice" -> startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                             "neighborhood" -> startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
@@ -538,6 +540,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun HomeScreen(
+    homeResetKey: Int = 0,
     roomState: RoomState,
     onOpenAurora: () -> Unit,
     lifeEntries: List<RoomEntry>,
@@ -558,7 +561,7 @@ private fun HomeScreen(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(key = homeResetKey))
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -610,6 +613,7 @@ private fun HomeScreen(
             )
             AuroraMenuTrigger(onOpenAurora)
         }
+        androidx.compose.runtime.key(homeResetKey) {
         LifeOrbitScreen(
             context = homeContext,
             startPage = ir.baios.toolbox.lifeorbit.OrbitPage.HOME,
@@ -617,8 +621,10 @@ private fun HomeScreen(
             onHome = {},
             onVoice = { open(VoiceActivity::class.java) },
             embeddedHome = true,
-            onRoomChanged = onRoomChanged
+            onRoomChanged = onRoomChanged,
+            onRequestActivateBusiness = onRequestActivateBusiness
         )
+        }
 
         HomeQuickSearchSection(
             tools = remember { toolboxCatalogDescriptors() },

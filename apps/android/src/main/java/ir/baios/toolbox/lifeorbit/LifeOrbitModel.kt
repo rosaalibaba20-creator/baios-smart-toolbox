@@ -221,13 +221,15 @@ object LifeOrbitCatalog {
         Subcategory(100, "community", "داشبورد کیفیت زندگی", "ic_sub_100", SubStatus.PARTIAL, "بخشی موجود — داشبورد خانه، بدون ارزیابی کیفیت زندگی", LifeRoute.PLAN_DAY)
     )
 
-    /** Business home shows only business tiles; personal home keeps all ten. */
+    /** Personal and business home items are separate, with no overlap. */
+    val personalDomainIds: List<String> =
+        listOf("daily", "health", "family", "learning", "home", "community")
     val businessDomainIds: List<String> =
-        listOf("work", "money", "innovation", "ai", "community", "daily")
+        listOf("work", "money", "innovation", "ai")
 
     fun domainsFor(room: AppRoom): List<LifeDomain> =
-        if (room == AppRoom.BUSINESS) businessDomainIds.mapNotNull { domainById(it) }
-        else domains
+        (if (room == AppRoom.BUSINESS) businessDomainIds else personalDomainIds)
+            .mapNotNull { domainById(it) }
 
     fun subcategoriesOf(domainId: String): List<Subcategory> =
         subcategories.filter { it.domainId == domainId }
