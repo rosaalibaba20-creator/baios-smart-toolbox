@@ -24,9 +24,19 @@ import org.junit.runner.RunWith
 class CatalogNavigationTest {
     @get:Rule val compose=createAndroidComposeRule<MainActivity>()
 
+    private fun freezeOrbitForTest() {
+        compose.activity.intent.putExtra(
+            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_FREEZE_ORBIT_ANIMATION, true
+        )
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
+
     @Test fun persianSearchAndOpenStopwatch(){
-        // The approved home screen comes first; the red toolbox icon opens the catalog.
-        compose.onNodeWithTag("home-banners").assertIsDisplayed()
+        freezeOrbitForTest()
+        // Approved orbit/tiles home comes first (banners removed 2026-12-30);
+        // the toolbox icon opens the catalog.
+        compose.onNodeWithTag("home-app-version").assertIsDisplayed()
         compose.onNodeWithTag("nav-toolbox").performClick()
         compose.onNodeWithText("جعبه‌ابزار بایوس").assertIsDisplayed()
         saveScreenshot("home.png")

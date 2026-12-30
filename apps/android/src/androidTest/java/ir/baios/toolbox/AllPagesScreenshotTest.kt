@@ -120,7 +120,16 @@ class AllPagesScreenshotTest {
 class MainScreensScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    private fun freezeOrbitForTest() {
+        compose.activity.intent.putExtra(
+            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_FREEZE_ORBIT_ANIMATION, true
+        )
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
+
     @Test fun homeMenuAndBusiness() {
+        freezeOrbitForTest()
         compose.waitForIdle(); Thread.sleep(1000)
         capturePageShot("home-life-top")
         swipeCompose(); capturePageShot("home-life-middle")
@@ -169,6 +178,7 @@ class MainScreensScreenshotTest {
     }
 
     @Test fun toolboxCatalogAndCategory() {
+        freezeOrbitForTest()
         compose.waitForIdle(); Thread.sleep(800)
         compose.onNodeWithTag("nav-toolbox").performClick()
         compose.waitForIdle(); Thread.sleep(800)
@@ -192,6 +202,7 @@ class MainScreensScreenshotTest {
     @Test fun toolQr() = openTool("ساخت کد QR", "tool-qr")
 
     private fun openTool(query: String, name: String) {
+        freezeOrbitForTest()
         compose.waitForIdle(); Thread.sleep(800)
         compose.onNodeWithTag("nav-toolbox").performClick()
         compose.waitForIdle()

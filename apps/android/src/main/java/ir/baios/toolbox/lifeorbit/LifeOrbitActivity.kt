@@ -255,6 +255,11 @@ class LifeOrbitActivity : ComponentActivity() {
         const val EXTRA_SUBCATEGORY_ID = "ir.baios.toolbox.extra.LIFE_ORBIT_SUBCATEGORY_ID"
         const val PAGE_CALENDAR = "calendar"
         const val PAGE_MODULES = "modules"
+        // Test-only: screenshot/UI tests freeze the continuous orbit rotation
+        // so Compose can reach idle. Never set by the app itself; user
+        // graphics, colours, icons and rotation are unchanged.
+        const val EXTRA_FREEZE_ORBIT_ANIMATION =
+            "ir.baios.toolbox.extra.FREEZE_ORBIT_ANIMATION"
     }
 }
 
@@ -270,6 +275,8 @@ internal fun LifeOrbitScreen(
     embeddedHome: Boolean = false,
     onRoomChanged: (RoomState) -> Unit = {}
 ) {
+    val freezeOrbitAnimation = (context as? android.app.Activity)?.intent
+        ?.getBooleanExtra(LifeOrbitActivity.EXTRA_FREEZE_ORBIT_ANIMATION, false) == true
     var page by remember { mutableStateOf(startPage) }
     var roomState by remember { mutableStateOf(LocalRoomStateStore.load(context)) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -347,6 +354,7 @@ internal fun LifeOrbitScreen(
                         initialSubcategory = initialSubcategory,
                         onOpenRoute = onOpenRoute, onVoice = onVoice,
                         embeddedHome = embeddedHome,
+                        freezeOrbitAnimation = freezeOrbitAnimation,
                         onOpenModules = { page = OrbitPage.MODULES }
                     )
                     OrbitPage.MODULES -> OrbitModules(
@@ -495,7 +503,8 @@ private fun OrbitHome(
     onOpenRoute: (LifeRoute, AppRoom) -> Unit,
     onVoice: () -> Unit,
     onOpenModules: () -> Unit,
-    embeddedHome: Boolean = false
+    embeddedHome: Boolean = false,
+    freezeOrbitAnimation: Boolean = false
 ) {
     var orbit by remember { mutableStateOf(true) }
     var openDomain by remember { mutableStateOf(initialDomain) }
@@ -519,8 +528,9 @@ private fun OrbitHome(
     val domains = LifeOrbitCatalog.domainsFor(room)
 
     // Slow continuous rotation: one revolution in 63 seconds, as designed.
-    LaunchedEffect(orbit, shifting, rotationPaused, highlightDomain, openDomain) {
-        if (orbit && !shifting && !rotationPaused && highlightDomain == null && openDomain == null) {
+    LaunchedEffect(orbit, shifting, rotationPaused, highlightDomain, openDomain, freezeOrbitAnimation) {
+        if (orbit && !shifting && !rotationPaused && !freezeOrbitAnimation &&
+            highlightDomain == null && openDomain == null) {
             while (true) {
                 rotation.animateTo(
                     rotation.value + 360f,

@@ -16,7 +16,16 @@ import org.junit.Test
 class AuroraGlassMenuTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    private fun freezeOrbitForTest() {
+        compose.activity.intent.putExtra(
+            ir.baios.toolbox.lifeorbit.LifeOrbitActivity.EXTRA_FREEZE_ORBIT_ANIMATION, true
+        )
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
+
     @Test fun menuSearchAndCloseRestoresHome() {
+        freezeOrbitForTest()
         compose.onNodeWithTag("aurora-menu-open").performClick()
         compose.onNodeWithTag("aurora-menu-panel").assertExists()
         compose.onNodeWithTag("aurora-search").performTextInput("كيف")
@@ -28,6 +37,7 @@ class AuroraGlassMenuTest {
     }
 
     @Test fun nightSwitchPersistsAcrossActivityRecreation() {
+        freezeOrbitForTest()
         val context = compose.activity.applicationContext
         val initial = AuroraAppearance.isNight(context)
         try {
