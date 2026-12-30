@@ -91,10 +91,15 @@ import ir.baios.toolbox.shortcuts.HomeShortcut
 import ir.baios.toolbox.shortcuts.HomeShortcutsDialog
 import ir.baios.toolbox.shortcuts.HomeShortcutsModel
 import ir.baios.toolbox.shortcuts.HomeShortcutsSection
+import ir.baios.toolbox.baiospage.baiosCatalog
 import ir.baios.toolbox.local.NeighborhoodActivity
 import ir.baios.toolbox.local.WalletActivity
 import ir.baios.toolbox.modules.ModulesActivity
 import ir.baios.toolbox.nava.Nava
+import ir.baios.toolbox.quicksearch.HomeQuickSearchSection
+import ir.baios.toolbox.quicksearch.QuickSearchResult
+import ir.baios.toolbox.quicksearch.QuickSearchTargetType
+import ir.baios.toolbox.ui.toolboxCatalogDescriptors
 import ir.baios.toolbox.ui.AuroraAppearance
 import ir.baios.toolbox.ui.AuroraArt
 import ir.baios.toolbox.ui.AuroraIllustration
@@ -234,6 +239,7 @@ class MainActivity : ComponentActivity() {
             var showBusinessNotice by remember { mutableStateOf(false) }
             var dontShowNoticeAgain by remember { mutableStateOf(false) }
             var showTools by rememberSaveable { mutableStateOf(false) }
+            var homeResetKey by rememberSaveable { mutableStateOf(0) }
             var initialToolId by rememberSaveable { mutableStateOf<String?>(null) }
             LaunchedEffect(externalOpenTools.value, externalInitialToolId.value) {
                 if (externalOpenTools.value) {
@@ -274,11 +280,16 @@ class MainActivity : ComponentActivity() {
                             ToolboxRoute(initialToolId = initialToolId)
                         } else {
                             HomeScreen(
+                                homeResetKey = homeResetKey,
                                 roomState = roomState,
                                 onOpenAurora = { auroraMenuOpen = true },
                                 lifeEntries = lifeEntries,
                                 businessEntries = businessEntries,
                                 onOpenTools = { showTools = true },
+                                onOpenTool = { toolId ->
+                                    initialToolId = toolId
+                                    showTools = true
+                                },
                                 onRequestActivateBusiness = { showActivateDialog = true },
                                 onSwitchRoom = { target -> requestSwitchRoom(target) },
                                 onRoomChanged = { next -> roomState = next },
@@ -324,7 +335,7 @@ class MainActivity : ComponentActivity() {
                     BottomNav(
                         showTools = showTools,
                         businessActive = businessActive,
-                        onHome = { showTools = false },
+                        onHome = { showTools = false; homeResetKey++ },
                         onAssistant = {
                             startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                         },
@@ -427,7 +438,7 @@ class MainActivity : ComponentActivity() {
                     onSelect = { id ->
                         auroraMenuOpen = false
                         when (id) {
-                            "home" -> showTools = false
+                            "home" -> { showTools = false; homeResetKey++ }
                             "tools" -> showTools = true
                             "voice" -> startActivity(Intent(this@MainActivity, VoiceActivity::class.java))
                             "neighborhood" -> startActivity(Intent(this@MainActivity, NeighborhoodActivity::class.java))
@@ -529,11 +540,13 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun HomeScreen(
+    homeResetKey: Int = 0,
     roomState: RoomState,
     onOpenAurora: () -> Unit,
     lifeEntries: List<RoomEntry>,
     businessEntries: List<RoomEntry>,
     onOpenTools: () -> Unit,
+    onOpenTool: (String) -> Unit = {},
     onRequestActivateBusiness: () -> Unit,
     onSwitchRoom: (AppRoom) -> Unit,
     onRoomChanged: (RoomState) -> Unit = {},
@@ -548,7 +561,7 @@ private fun HomeScreen(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(key = homeResetKey))
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -600,6 +613,7 @@ private fun HomeScreen(
             )
             AuroraMenuTrigger(onOpenAurora)
         }
+        androidx.compose.runtime.key(homeResetKey) {
         LifeOrbitScreen(
             context = homeContext,
             startPage = ir.baios.toolbox.lifeorbit.OrbitPage.HOME,
@@ -607,7 +621,41 @@ private fun HomeScreen(
             onHome = {},
             onVoice = { open(VoiceActivity::class.java) },
             embeddedHome = true,
-            onRoomChanged = onRoomChanged
+            onRoomChanged = onRoomChanged,
+            onRequestActivateBusiness = onRequestActivateBusiness
+        )
+        }
+
+        HomeQuickSearchSection(
+            tools = remember { toolboxCatalogDescriptors() },
+            baiosCategories = remember { baiosCatalog() },
+            onOpenResult = { result ->
+                when (result.type) {
+                    QuickSearchTargetType.TOOL -> {
+                        onOpenTool(result.actionOrToolId)
+                    }
+                    QuickSearchTargetType.CAPABILITY,
+                    QuickSearchTargetType.SECTION -> {
+                        val action = result.actionOrToolId
+                        val cls = baiosActionClass(action)
+                        if (cls != null) {
+                            val intent = Intent(homeContext, cls)
+                            val room = if (roomState.businessActivated && roomState.activeRoom == AppRoom.BUSINESS) {
+                                AppRoom.BUSINESS
+                            } else {
+                                AppRoom.LIFE
+                            }
+                            when (action) {
+                                "second_memory" -> intent.putExtra(SecondMemoryActivity.EXTRA_ROOM_ID, room.id)
+                                "smart_reminder" -> intent.putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, room.id)
+                                "jalali_calendar" -> intent.putExtra(RoomCalendarActivity.EXTRA_ROOM_ID, room.id)
+                                "global_search" -> intent.putExtra(GlobalSearchActivity.EXTRA_ROOM_ID, room.id)
+                            }
+                            homeContext.startActivity(intent)
+                        }
+                    }
+                }
+            }
         )
 
         if (roomState.activeRoom == AppRoom.BUSINESS && roomState.businessActivated) {
