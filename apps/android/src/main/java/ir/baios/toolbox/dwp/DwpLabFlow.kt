@@ -203,7 +203,10 @@ class DwpLabFlow(
     fun runFullFlow(scenario: DwpLabScenario = DwpLabScenario()): DwpLabOutcome {
         active = null
         return try {
-            journal.load()?.let { return pendingOutcome(it) }
+            val loaded = runCatching { journal.load() }
+            if (loaded.isFailure) return DwpLabOutcome(false,
+                "ثبت بازیابی خوانده نشد؛ اجرای تازه مسدود است.", needsRecovery = true)
+            loaded.getOrNull()?.let { return pendingOutcome(it) }
             val form = scenario.form()
             val health = call(null, "GET", DwpApiV1.HEALTH, null).data
             if (health.optString("mode") != "local_sandbox" ||
@@ -216,7 +219,8 @@ class DwpLabFlow(
                 .put("business_scope", "business").put("max_results", 3)).data
             val match = discovery.optJSONArray("matches")?.optJSONObject(0)
                 ?: throw IllegalStateException("الهام در بانک آزمایشگاهی پیدا نشد.")
-            val employeeId = match.optString("employee_id")
+            val employeeId = (match.opt("employee_id") as? String)?.takeIf { it.isNotBlank() }
+                ?: error("شناسه متخصص معتبر نیست.")
             val skillId = match.optString("skill_id", "calculate_unit_cost_v1")
 
             val initial = DwpLabCheckpoint(baseUrl = transport.baseUrl)
@@ -231,7 +235,7 @@ class DwpLabFlow(
                 .put("allowed_data", JSONArray().put("synthetic_cost_input"))
                 .put("duration_seconds", 600).put("cost_limit", "0")
                 .put("execution_limit", 1).put("idempotency_key", key())).data
-            val hireId = hire.optString("hire_id").takeIf { it.isNotBlank() }
+            val hireId = (hire.opt("hire_id") as? String)?.takeIf { it.isNotBlank() }
                 ?: error("شناسه همکاری در پاسخ موجود نیست.")
             checkpoint(checkNotNull(active).copy(hireId = hireId))
             for ((action, actor) in listOf(
@@ -248,7 +252,7 @@ class DwpLabFlow(
             }
             val permission = call(DwpLabActors.OWNER, "GET",
                 DwpApiV1.hirePermission(hireId), null).data
-            if (permission.optBoolean("revoked", true))
+            if (permission.opt("revoked") != false)
                 throw IllegalStateException("مجوز همکاری فعال نیست؛ مأموریت ساخته نشد.")
 
             val correlationId = key()
@@ -262,7 +266,7 @@ class DwpLabFlow(
                 .put("ttl_seconds", 180).put("budget_limit", "0")
                 .put("permission_scope", JSONArray().put("synthetic_cost_input"))
                 .put("input", dwpCostInputJson(form))).data
-            val missionId = mission.optString("mission_id").takeIf { it.isNotBlank() }
+            val missionId = (mission.opt("mission_id") as? String)?.takeIf { it.isNotBlank() }
                 ?: error("شناسه مأموریت در پاسخ موجود نیست.")
             checkpoint(checkNotNull(active).copy(missionId = missionId))
             for ((action, actor) in listOf(
@@ -279,9 +283,9 @@ class DwpLabFlow(
                 .put("idempotency_key", key())
             mission = call(DwpLabActors.WORKER, "POST",
                 DwpApiV1.missionExecute(missionId), executeBody).data
-            val missionReceipt = mission.optString("execution_receipt").takeIf { it.isNotBlank() }
+            val missionReceipt = (mission.opt("execution_receipt") as? String)?.takeIf { it.isNotBlank() }
                 ?: error("رسید اجرا موجود نیست.")
-            val resultId = mission.optString("result_reference").takeIf { it.isNotBlank() }
+            val resultId = (mission.opt("result_reference") as? String)?.takeIf { it.isNotBlank() }
                 ?: error("شناسه نتیجه موجود نیست.")
             checkpoint(checkNotNull(active).copy(resultId = resultId, receipt = missionReceipt))
             // Normal execution sends execute once. No automatic mutation replay.
@@ -356,8 +360,8 @@ class DwpLabFlow(
         val missionId = saved.missionId ?: return pendingOutcome(saved, "شناسه مأموریت نامشخص است؛ بررسی سمت دات لازم است.")
         return try {
             val mission = call(DwpLabActors.OWNER, "GET", DwpApiV1.mission(missionId), null).data
-            val receipt = mission.optString("execution_receipt")
-            val resultId = mission.optString("result_reference")
+            val receipt = (mission.opt("execution_receipt") as? String).orEmpty()
+            val resultId = (mission.opt("result_reference") as? String).orEmpty()
             if (receipt.isBlank() || resultId.isBlank() ||
                 (saved.receipt != null && saved.receipt != receipt) ||
                 (saved.resultId != null && saved.resultId != resultId))

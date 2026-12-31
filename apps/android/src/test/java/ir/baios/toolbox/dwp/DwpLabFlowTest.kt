@@ -60,11 +60,6 @@ class DwpLabFlowTest {
 
     @Test fun disconnectedLabFailsHonestlyWithoutMockFallback() {
         val flow = DwpLabFlow(DwpLabTransport(DwpLabConfig("http://127.0.0.1:9")))
-        val form = DwpCostForm(
-            productNameFa = "شیرینی نمونه", outputQuantity = 10.0,
-            ingredients = listOf(DwpIngredientRow("آرد نمونه", 2.0, "کیلوگرم", 50_000)),
-            salePricePerUnitToman = 100_000
-        )
         val outcome = flow.runFullFlow(DwpLabScenario())
         assertFalse(outcome.ok)
         assertTrue(outcome.messageFa.contains("به Mock برگشته نشد"))

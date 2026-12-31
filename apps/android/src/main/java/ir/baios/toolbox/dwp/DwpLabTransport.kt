@@ -94,7 +94,10 @@ class DwpLabTransport(
                 if (bodyJson != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    outputStream.use { it.write(bodyJson.toByteArray(Charsets.UTF_8)) }
+                    val payload = bodyJson.toByteArray(Charsets.UTF_8)
+                    // Streaming prevents transparent replay for authentication/redirect handling.
+                    setFixedLengthStreamingMode(payload.size)
+                    outputStream.use { it.write(payload) }
                 }
             }
             val code = opened.responseCode

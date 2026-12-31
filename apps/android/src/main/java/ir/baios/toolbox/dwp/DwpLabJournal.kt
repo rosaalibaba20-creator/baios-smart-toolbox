@@ -60,7 +60,7 @@ class PrefsDwpLabJournal(context: Context) : DwpLabJournal {
     private val prefs = context.applicationContext.getSharedPreferences("dwp_lab_journal", Context.MODE_PRIVATE)
     private companion object { val lock = Any(); const val KEY = "pending_v1" }
     override fun load(): DwpLabCheckpoint? = synchronized(lock) {
-        prefs.getString(KEY, null)?.let(DwpLabCheckpoint::decode)
+        prefs.getString(KEY, null)?.let { DwpLabCheckpoint.decode(it) }
     }
     override fun begin(checkpoint: DwpLabCheckpoint): Boolean = synchronized(lock) {
         if (load() != null) false else { save(checkpoint); true }
