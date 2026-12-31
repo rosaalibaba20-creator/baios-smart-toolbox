@@ -14,21 +14,24 @@ class TinyAsrModelTest {
         assertTrue(TinyAsrModel.MODEL_DOWNLOAD_URL.contains("TelegramMessenger/TinyASR"))
         assertTrue(TinyAsrModel.MODEL_DOWNLOAD_URL.endsWith("models/fa.tzf.gz?download=true"))
         assertTrue(TinyAsrModel.VAD_DOWNLOAD_URL.endsWith("models/silero_vad.onnx.gz?download=true"))
-        assertTrue(TinyAsrModel.validModelSize(35_815_700))
-        assertTrue(TinyAsrModel.validVadSize(2_327_524))
+        assertTrue(TinyAsrModel.validModelSize(TinyAsrModel.MODEL_BYTES))
+        assertTrue(TinyAsrModel.validVadSize(TinyAsrModel.VAD_BYTES))
         assertFalse(TinyAsrModel.validModelSize(1_000))
-        assertFalse(TinyAsrModel.validVadSize(35_815_700))
+        assertFalse(TinyAsrModel.validVadSize(TinyAsrModel.MODEL_BYTES))
+        assertTrue(TinyAsrModel.validModelHash(TinyAsrModel.MODEL_SHA256))
+        assertTrue(TinyAsrModel.validVadHash(TinyAsrModel.VAD_SHA256))
+        assertFalse(TinyAsrModel.validModelHash(TinyAsrModel.VAD_SHA256))
     }
 
     @Test
     fun statusIsHonestAboutFallback() {
         assertTrue(TinyAsrModel.statusFa(0, 0, false).contains("تشخیص صدای فعلی گوشی"))
         assertTrue(
-            TinyAsrModel.statusFa(35_815_700, 2_327_524, true)
+            TinyAsrModel.statusFa(TinyAsrModel.MODEL_BYTES, TinyAsrModel.VAD_BYTES, true)
                 .contains("فقط روی همین گوشی")
         )
         assertTrue(
-            TinyAsrModel.statusFa(35_815_700, 2_327_524, false)
+            TinyAsrModel.statusFa(TinyAsrModel.MODEL_BYTES, TinyAsrModel.VAD_BYTES, false)
                 .contains("خاموش")
         )
     }
