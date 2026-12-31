@@ -47,4 +47,17 @@ class FutureCapabilitiesTest {
         assertEquals(5, capabilityChainsFa.size)
         assertTrue(capabilityChainsFa.all { it.contains("←") })
     }
+
+    @Test fun updatedPassportsDoNotRepeatStaleClaims() {
+        val items = baiosCatalog().flatMap { it.items }.associateBy { it.id }
+        val calendar = items.getValue("jalali-calendar")
+        assertEquals(BaiosStatus.PARTIAL, calendar.status)
+        assertTrue(calendar.routeFa.contains("قرمز و پررنگ"))
+        assertTrue(!calendar.routeFa.contains("در اصلاح جداگانه برمی‌گردد"))
+        val employees = items.getValue("digital-employees")
+        assertEquals(BaiosStatus.PARTIAL, employees.status)
+        assertTrue(employees.routeFa.contains("Backend B2"))
+        assertTrue(employees.routeFa.contains("تطبیق رسید"))
+        assertTrue(!employees.routeFa.contains("استخدام و اجرای واقعی فعال نیست"))
+    }
 }
