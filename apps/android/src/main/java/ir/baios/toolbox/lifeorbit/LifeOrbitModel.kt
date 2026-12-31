@@ -27,8 +27,11 @@ import kotlin.math.tan
  */
 enum class LifeRoute {
     VOICE, REMINDERS, CALENDAR, PROGRAM, SECOND_MEMORY, PLAN_DAY, MY_WEEK,
-    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS, GARDEN, SUBSCRIPTIONS
+    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS, GARDEN, SUBSCRIPTIONS, SETTINGS
 }
+
+/** چرخ‌دنده بالای خانه همیشه تنظیمات است؛ انتخاب مدل صدا آنجاست. */
+val homeGearRoute: LifeRoute = LifeRoute.SETTINGS
 
 data class LifeDomain(
     val id: String,
@@ -115,6 +118,7 @@ object LifeOrbitCatalog {
         LifeRoute.REVIEWS -> "امتیاز و نظر مغازه"
         LifeRoute.GARDEN -> "باغ روابط انسانی (حوزه خانواده)"
         LifeRoute.SUBSCRIPTIONS -> "مدیر اشتراک‌ها"
+        LifeRoute.SETTINGS -> "تنظیمات و حالت شب"
         null -> "هنوز ساخته نشده (به‌زودی)"
     }
 

@@ -170,6 +170,7 @@ internal fun openLifeRoute(context: android.content.Context, route: LifeRoute, r
         LifeRoute.REVIEWS -> Intent(context, ShopReviewsActivity::class.java)
         LifeRoute.GARDEN -> Intent(context, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java)
         LifeRoute.SUBSCRIPTIONS -> Intent(context, ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java)
+        LifeRoute.SETTINGS -> Intent(context, ir.baios.toolbox.settings.AppSettingsActivity::class.java)
     }
     context.startActivity(intent)
 }
@@ -200,6 +201,7 @@ class LifeOrbitActivity : ComponentActivity() {
             LifeRoute.REVIEWS -> Intent(this, ShopReviewsActivity::class.java)
             LifeRoute.GARDEN -> Intent(this, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java)
             LifeRoute.SUBSCRIPTIONS -> Intent(this, ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java)
+            LifeRoute.SETTINGS -> Intent(this, ir.baios.toolbox.settings.AppSettingsActivity::class.java)
         }
         startActivity(intent)
     }
@@ -325,7 +327,7 @@ internal fun LifeOrbitScreen(
                 Box(
                     Modifier.size(48.dp).navaGlass(cornerDp = 999, alpha = 0.62f)
                         .semantics { contentDescription = "تنظیمات"; role = Role.Button }
-                        .clickable { onOpenRoute(LifeRoute.MODULES, room) },
+                        .clickable { onOpenRoute(homeGearRoute, room) },
                     contentAlignment = Alignment.Center
                 ) { Text("⚙️", fontSize = 22.sp) }
             }

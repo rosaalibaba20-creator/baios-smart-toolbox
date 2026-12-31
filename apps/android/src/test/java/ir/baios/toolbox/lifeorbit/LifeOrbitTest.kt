@@ -12,6 +12,12 @@ import org.junit.Test
 class LifeOrbitTest {
 
     @Test
+    fun homeGearOpensSettingsWhereSpeechModelLives() {
+        assertEquals(LifeRoute.SETTINGS, homeGearRoute)
+        assertEquals("تنظیمات و حالت شب", LifeOrbitCatalog.routeLabelFa(homeGearRoute))
+    }
+
+    @Test
     fun tenDomainsAndModulesRestored() {
         assertEquals(10, LifeOrbitCatalog.domains.size)
         assertEquals(
