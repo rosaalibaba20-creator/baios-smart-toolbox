@@ -169,6 +169,7 @@ internal fun openLifeRoute(context: android.content.Context, route: LifeRoute, r
         LifeRoute.SLOTS -> Intent(context, OpenSlotsTodayActivity::class.java)
         LifeRoute.REVIEWS -> Intent(context, ShopReviewsActivity::class.java)
         LifeRoute.GARDEN -> Intent(context, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java)
+        LifeRoute.SUBSCRIPTIONS -> Intent(context, ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java)
     }
     context.startActivity(intent)
 }
@@ -198,6 +199,7 @@ class LifeOrbitActivity : ComponentActivity() {
             LifeRoute.SLOTS -> Intent(this, OpenSlotsTodayActivity::class.java)
             LifeRoute.REVIEWS -> Intent(this, ShopReviewsActivity::class.java)
             LifeRoute.GARDEN -> Intent(this, ir.baios.toolbox.garden.RelationshipGardenActivity::class.java)
+            LifeRoute.SUBSCRIPTIONS -> Intent(this, ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java)
         }
         startActivity(intent)
     }
