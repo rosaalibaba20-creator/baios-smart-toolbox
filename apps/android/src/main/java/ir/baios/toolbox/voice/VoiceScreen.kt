@@ -18,6 +18,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -185,40 +189,94 @@ internal fun VoiceActivity.VoiceScreen() {
                     fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface,
                     textAlign = TextAlign.Center, lineHeight = 40.sp
                 )
+                // Approved mic states (rosa, 2026-12-31): same 124dp
+                // footprint and page layout as before. Green with wave
+                // motion means ready to record / you can speak; red
+                // with a slash means the microphone is off.
+                val micReady = MicState.ready(listening, sessionActive)
                 Box(
                     Modifier
                         .navaInset(99)
                         .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .size(124.dp)
-                            .shadow(16.dp, CircleShape)
-                            .clip(CircleShape)
-                            .background(Brush.radialGradient(listOf(Color(0xFF50225F), Color(0xFF17102F))))
-                            .semantics {
-                                contentDescription =
-                                    if (sessionActive) "توقف جلسه گفت‌وگو" else "فرمان صوتی"
-                                role = Role.Button
-                                selected = sessionActive
+                    Box(Modifier.size(124.dp), contentAlignment = Alignment.Center) {
+                        if (micReady) {
+                            val wave = rememberInfiniteTransition(label = "mic-wave")
+                            listOf(0f, 0.33f, 0.66f).forEach { phase ->
+                                val progress by wave.animateFloat(
+                                    initialValue = phase,
+                                    targetValue = phase + 1f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(1800),
+                                        repeatMode = RepeatMode.Restart
+                                    ),
+                                    label = "mic-wave-ring"
+                                )
+                                val ringProgress = progress % 1f
+                                Box(
+                                    Modifier
+                                        .size(124.dp)
+                                        .graphicsLayer {
+                                            val scale = 0.94f + ringProgress * 0.22f
+                                            scaleX = scale
+                                            scaleY = scale
+                                            alpha = (1f - ringProgress) * 0.75f
+                                        }
+                                        .border(3.dp, Color(0xFF2EE68C), CircleShape)
+                                )
                             }
-                            .clickable { toggleSession() }
-                            .testTag("voice-orb"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        AuroraIllustration(AuroraArt.MIC, Modifier.size(if (listening || sessionActive) 64.dp else 86.dp))
-                        if (listening || sessionActive) EqBars(active = true)
-                        Text(
-                            when {
-                                listening -> "در حال گوش دادن"
-                                sessionActive -> "جلسه روشن است"
-                                else -> "ضربه بزنید"
-                            },
-                            fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                            color = Nava.OnSurface
-                        )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .size(124.dp)
+                                .shadow(16.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        if (micReady)
+                                            listOf(Color(0xFF7DFFB8), Color(0xFF16C96E), Color(0xFF079653))
+                                        else
+                                            listOf(Color(0xFFFF9A9A), Color(0xFFE53935), Color(0xFFB71C1C))
+                                    )
+                                )
+                                .semantics {
+                                    contentDescription =
+                                        if (micReady) "میکروفون آماده ضبط است؛ می‌توانی صحبت کنی"
+                                        else "میکروفون قطع است؛ برای شروع ضربه بزنید"
+                                    role = Role.Button
+                                    selected = sessionActive
+                                }
+                                .clickable { toggleSession() }
+                                .testTag("voice-orb"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                AuroraIllustration(AuroraArt.MIC, Modifier.size(if (micReady) 64.dp else 86.dp))
+                                if (!micReady) {
+                                    Canvas(Modifier.size(86.dp)) {
+                                        drawLine(
+                                            color = Color.White,
+                                            start = Offset(size.width * 0.16f, size.height * 0.12f),
+                                            end = Offset(size.width * 0.84f, size.height * 0.88f),
+                                            strokeWidth = 7f,
+                                            cap = StrokeCap.Round
+                                        )
+                                    }
+                                }
+                            }
+                            if (micReady) EqBars(active = true)
+                            Text(
+                                when {
+                                    listening -> "می‌توانی صحبت کنی"
+                                    sessionActive -> "جلسه روشن است"
+                                    else -> "میکروفون قطع است"
+                                },
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
                 Text(
@@ -234,11 +292,8 @@ internal fun VoiceActivity.VoiceScreen() {
                         modifier = Modifier
                             .size(14.dp)
                             .background(
-                                when {
-                                    listening -> Color(0xFFFF8A80)
-                                    sessionActive -> Nava.PrimaryContainer
-                                    else -> Color(0xFF8E937B)
-                                },
+                                if (listening || sessionActive) Color(0xFF2EE68C)
+                                else Color(0xFFE53935),
                                 CircleShape
                             )
                     )
@@ -249,7 +304,7 @@ internal fun VoiceActivity.VoiceScreen() {
                             else -> "میکروفون بسته است"
                         },
                         fontSize = 14.sp,
-                        color = if (listening) Color(0xFFFFB4AB) else Nava.OnSurface
+                        color = if (listening || sessionActive) Color(0xFF5DF2A3) else Color(0xFFFF8A80)
                     )
                 }
 
@@ -518,12 +573,17 @@ internal fun VoiceActivity.VoiceScreen() {
                             .shadow(10.dp, CircleShape)
                             .clip(CircleShape)
                             .background(
-                                Brush.linearGradient(
-                                    listOf(Nava.Primary, Nava.PrimaryContainer)
+                                Brush.radialGradient(
+                                    if (listening || sessionActive)
+                                        listOf(Color(0xFF7DFFB8), Color(0xFF16C96E), Color(0xFF079653))
+                                    else
+                                        listOf(Color(0xFFFF9A9A), Color(0xFFE53935), Color(0xFFB71C1C))
                                 )
                             )
                             .semantics {
-                                contentDescription = "ارسال یا ضبط صدا"
+                                contentDescription =
+                                    if (listening || sessionActive) "میکروفون آماده ضبط است"
+                                    else "میکروفون قطع است؛ ارسال یا شروع ضبط"
                                 role = Role.Button
                             }
                             .clickable {
