@@ -159,6 +159,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "subscriptions" -> ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java
     "sales_lab" -> ir.baios.toolbox.saleslab.SalesLabActivity::class.java
     "reward_architect" -> ir.baios.toolbox.reward.RewardArchitectActivity::class.java
+    "campaign_network" -> ir.baios.toolbox.campaignnetwork.CampaignNetworkActivity::class.java
     else -> null
 }
 
