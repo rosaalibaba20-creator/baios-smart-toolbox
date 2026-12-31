@@ -111,6 +111,7 @@
         <activity android:name=".tinyasr.TinyAsrActivity" android:exported="false"/>
         <activity android:name=".storefront.SmartStorefrontActivity" android:exported="false"/>
         <activity android:name=".subscriptions.SubscriptionManagerActivity" android:exported="false"/>
+        <activity android:name=".saleslab.SalesLabActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

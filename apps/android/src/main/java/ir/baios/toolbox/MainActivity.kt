@@ -967,6 +967,9 @@ private fun BusinessRoomContent(
                 BusinessQuickTile(
                     "🛍", "ویترین‌ساز هوشمند", alert = false, modifier = Modifier.weight(1f)
                 ) { open(ir.baios.toolbox.storefront.SmartStorefrontActivity::class.java) }
+                BusinessQuickTile(
+                    "🧪", "آزمایشگاه فروش هفت‌روزه", alert = false, modifier = Modifier.weight(1f)
+                ) { open(ir.baios.toolbox.saleslab.SalesLabActivity::class.java) }
             }
         }
 
