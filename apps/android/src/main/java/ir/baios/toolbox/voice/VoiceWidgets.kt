@@ -152,3 +152,10 @@ internal fun EqBars(active: Boolean) {
             }
         }
     }
+
+/** Approved assistant microphone states: green waves when ready to
+ *  record, red slash when off. Size/layout stay with the caller. */
+internal object MicState {
+    fun ready(listening: Boolean, sessionActive: Boolean): Boolean =
+        listening || sessionActive
+}
