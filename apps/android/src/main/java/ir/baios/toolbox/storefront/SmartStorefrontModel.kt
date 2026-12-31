@@ -18,6 +18,8 @@ enum class StorefrontStatus(val titleFa: String) {
     NEEDS_REVIEW("نیازمند بررسی"),
     APPROVED("تأییدشده"),
     PUBLISHED("منتشرشده"),
+    INCOMPLETE("ناقص"),
+    OUT_OF_STOCK("ناموجود"),
     ARCHIVED("بایگانی")
 }
 
@@ -65,17 +67,51 @@ data class StorefrontProduct(
     val status: StorefrontStatus = StorefrontStatus.DRAFT,
     val sellerApproved: Boolean = false,
     val updatedAtMillis: Long = System.currentTimeMillis(),
-    val isDemo: Boolean = true
+    val isDemo: Boolean = true,
+    val priceConfirmedAtMillis: Long? = null
 ) {
     val isOutOfStock: Boolean get() = stock != null && stock == 0
     val hasUnresolvedConflicts: Boolean get() = conflicts.any { !it.resolved }
     val needsCompletion: Boolean
         get() = status == StorefrontStatus.NEEDS_REVIEW ||
+            status == StorefrontStatus.INCOMPLETE ||
             uncertainFields.isNotEmpty() ||
             hasUnresolvedConflicts ||
             priceToman == null ||
             stock == null
+
+    /** وضعیت نمایشی یکپارچه مأموریت Q28-V2: پیش‌نویس، ناقص، تأییدشده، ناموجود، بایگانی. */
+    val effectiveStatus: StorefrontStatus
+        get() = when {
+            status == StorefrontStatus.ARCHIVED -> StorefrontStatus.ARCHIVED
+            isOutOfStock && sellerApproved -> StorefrontStatus.OUT_OF_STOCK
+            needsCompletion && !sellerApproved -> StorefrontStatus.INCOMPLETE
+            else -> status
+        }
+
+    /** فقط محصول تأییدشده فروشنده در نمای مشتری دیده می‌شود. */
+    val isCustomerVisible: Boolean
+        get() = sellerApproved && status in setOf(
+            StorefrontStatus.APPROVED, StorefrontStatus.PUBLISHED, StorefrontStatus.OUT_OF_STOCK
+        ) && name.isNotBlank() && (priceToman ?: 0L) > 0L && !hasUnresolvedConflicts
 }
+
+/** نمای امن مشتری: بدون داده داخلی، بهای خرید، گفتار خام و منبع فیلدها. */
+data class CustomerStorefrontItem(
+    val id: String, val name: String, val brand: String, val category: String,
+    val color: String, val size: String, val priceToman: Long,
+    val stockLabelFa: String, val description: String, val photoPath: String?,
+    val priceConfirmedAtMillis: Long?
+)
+
+fun StorefrontProduct.toCustomerItem(): CustomerStorefrontItem? =
+    if (!isCustomerVisible) null else CustomerStorefrontItem(
+        id = id, name = name, brand = brand, category = category, color = color,
+        size = size, priceToman = priceToman ?: return null,
+        stockLabelFa = if (isOutOfStock) "ناموجود" else "موجود",
+        description = description, photoPath = photoPath,
+        priceConfirmedAtMillis = priceConfirmedAtMillis
+    )
 
 data class StorefrontSummary(
     val total: Int,
@@ -748,10 +784,12 @@ object SmartStorefrontOps {
                 messageFa = "تناقض عکس و گفتار هنوز تعیین‌تکلیف نشده است."
             )
         }
+        val now = System.currentTimeMillis()
         val published = product.copy(
-            status = StorefrontStatus.PUBLISHED,
+            status = if (product.isOutOfStock) StorefrontStatus.OUT_OF_STOCK else StorefrontStatus.PUBLISHED,
             sellerApproved = true,
-            updatedAtMillis = System.currentTimeMillis()
+            priceConfirmedAtMillis = now,
+            updatedAtMillis = now
         )
         return PublishOutcome(
             success = true,
@@ -760,12 +798,60 @@ object SmartStorefrontOps {
         )
     }
 
-    fun approveForLater(product: StorefrontProduct): StorefrontProduct =
-        product.copy(
-            status = StorefrontStatus.APPROVED,
+    fun approveForLater(product: StorefrontProduct): StorefrontProduct {
+        val now = System.currentTimeMillis()
+        return product.copy(
+            status = if (product.isOutOfStock) StorefrontStatus.OUT_OF_STOCK else StorefrontStatus.APPROVED,
             sellerApproved = true,
-            updatedAtMillis = System.currentTimeMillis()
+            priceConfirmedAtMillis = if ((product.priceToman ?: 0L) > 0L) now else product.priceConfirmedAtMillis,
+            updatedAtMillis = now
         )
+    }
+
+    fun markOutOfStock(product: StorefrontProduct): StorefrontProduct = product.copy(
+        stock = 0,
+        status = if (product.sellerApproved) StorefrontStatus.OUT_OF_STOCK else product.status,
+        updatedAtMillis = System.currentTimeMillis()
+    )
+
+    fun restock(product: StorefrontProduct, stock: Int): StorefrontProduct = product.copy(
+        stock = max(0, stock),
+        status = if (stock > 0 && product.status == StorefrontStatus.OUT_OF_STOCK)
+            StorefrontStatus.PUBLISHED else product.status,
+        updatedAtMillis = System.currentTimeMillis()
+    )
+
+    /** عکس تکراری: همان مسیر عکس محلی در محصول دیگری. */
+    fun findSamePhoto(photoPath: String?, existing: List<StorefrontProduct>, exceptId: String? = null): StorefrontProduct? =
+        if (photoPath.isNullOrBlank()) null else existing.firstOrNull {
+            it.id != exceptId && it.photoPath == photoPath && it.status != StorefrontStatus.ARCHIVED
+        }
+
+    /** دسته‌های موجود برای فیلتر ویترین مشتری. */
+    fun categories(products: List<StorefrontProduct>): List<String> =
+        products.filter { it.isCustomerVisible }.map { it.category.trim() }
+            .filter { it.isNotEmpty() }.distinct().sorted()
+
+    /** نمای مشتری آماده اتصال آزمایشی به جست‌وجوی کسب‌وکار محلی (فقط تأییدشده‌ها). */
+    fun customerItems(
+        products: List<StorefrontProduct>, query: String = "", category: String? = null
+    ): List<CustomerStorefrontItem> = filterProducts(products, query, category = category, customerOnly = true)
+        .mapNotNull { it.toCustomerItem() }
+
+    /** ورود دسته‌ای: هر خط یک پیش‌نویس؛ تکراری احتمالی نسبت به موجودها و همان دسته علامت می‌خورد. */
+    fun batchImport(
+        raw: String, existing: List<StorefrontProduct>, idPrefix: String, startIndex: Int = 1
+    ): List<StorefrontProduct> {
+        val acc = existing.toMutableList(); val out = mutableListOf<StorefrontProduct>()
+        SmartStorefrontParser.splitMultiProductInput(raw).forEachIndexed { i, line ->
+            val draft = SmartStorefrontParser.buildDraft(
+                id = "$idPrefix-${startIndex + i}", rawSpeech = line, photoAnalysis = null,
+                photoPath = null, entryMode = StorefrontEntryMode.MULTI, existingProducts = acc
+            )
+            out += draft; acc += draft
+        }
+        return out
+    }
 
     fun archive(product: StorefrontProduct): StorefrontProduct =
         product.copy(
@@ -777,12 +863,16 @@ object SmartStorefrontOps {
         products: List<StorefrontProduct>,
         query: String,
         statusFilter: StorefrontStatus? = null,
-        publishedOnly: Boolean = false
+        publishedOnly: Boolean = false,
+        category: String? = null,
+        customerOnly: Boolean = false
     ): List<StorefrontProduct> {
         val needle = SmartStorefrontParser.normalize(query)
         return products.filter { p ->
+            if (customerOnly && !p.isCustomerVisible) return@filter false
             if (publishedOnly && p.status != StorefrontStatus.PUBLISHED) return@filter false
-            if (statusFilter != null && p.status != statusFilter) return@filter false
+            if (statusFilter != null && p.effectiveStatus != statusFilter) return@filter false
+            if (!category.isNullOrBlank() && p.category != category) return@filter false
             if (needle.isEmpty()) return@filter true
             val haystack = SmartStorefrontParser.normalize(
                 "${p.name} ${p.brand} ${p.category} ${p.color} ${p.size} ${p.description} ${p.tags.joinToString(" ")}"
@@ -833,7 +923,8 @@ object SmartStorefrontOps {
                 p.status.name,
                 if (p.sellerApproved) "1" else "0",
                 p.updatedAtMillis.toString(),
-                if (p.isDemo) "1" else "0"
+                if (p.isDemo) "1" else "0",
+                p.priceConfirmedAtMillis?.toString().orEmpty()
             ).joinToString("|")
         }
     }
@@ -891,7 +982,8 @@ object SmartStorefrontOps {
                     status = runCatching { StorefrontStatus.valueOf(f[18]) }.getOrDefault(StorefrontStatus.DRAFT),
                     sellerApproved = f[19] == "1",
                     updatedAtMillis = f[20].toLongOrNull() ?: 0L,
-                    isDemo = f[21] == "1"
+                    isDemo = f[21] == "1",
+                    priceConfirmedAtMillis = f.getOrNull(22)?.toLongOrNull()
                 )
             }.getOrNull()
         }.toList()
@@ -911,6 +1003,10 @@ object LocalStorefrontStore {
 
     fun loadPublished(context: Context): List<StorefrontProduct> =
         loadAll(context).filter { it.status == StorefrontStatus.PUBLISHED }
+
+    /** اتصال آزمایشی محلی به جست‌وجوی کسب‌وکار: فقط نمای امن محصولات تأییدشده. */
+    fun loadCustomerItems(context: Context): List<CustomerStorefrontItem> =
+        SmartStorefrontOps.customerItems(loadAll(context))
 
     fun saveAll(context: Context, products: List<StorefrontProduct>) {
         prefs(context).edit()

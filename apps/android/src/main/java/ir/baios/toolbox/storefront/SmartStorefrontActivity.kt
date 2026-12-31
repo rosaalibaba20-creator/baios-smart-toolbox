@@ -513,7 +513,7 @@ private fun SmartStorefrontScreen(
                             SmartStorefrontOps.filterProducts(
                                 products = products,
                                 query = previewQuery,
-                                publishedOnly = true
+                                customerOnly = true
                             )
                         },
                         query = previewQuery,
@@ -1117,25 +1117,41 @@ private fun CustomerPreviewView(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            label = { Text("جست‌وجو در محصولات منتشرشده") },
+            label = { Text("جست‌وجو در محصولات تأییدشده") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-        if (products.isEmpty()) {
+        var categoryFilter by remember(products) { mutableStateOf<String?>(null) }
+        val cats = SmartStorefrontOps.categories(products)
+        if (cats.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(selected = categoryFilter == null, onClick = { categoryFilter = null },
+                        label = { Text("همه دسته‌ها", fontSize = 11.sp) })
+                }
+                items(cats) { c ->
+                    FilterChip(selected = categoryFilter == c,
+                        onClick = { categoryFilter = if (categoryFilter == c) null else c },
+                        label = { Text(c, fontSize = 11.sp) })
+                }
+            }
+        }
+        val shown = if (categoryFilter == null) products else products.filter { it.category == categoryFilter }
+        if (shown.isEmpty()) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SfCard),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "هنوز هیچ محصول منتشرشده‌ای در ویترین نمایشی وجود ندارد. فقط محصولاتی که با تأیید لمسی فروشنده منتشر شده‌اند اینجا نمایش داده می‌شوند.",
+                    "هنوز محصول تأییدشده‌ای در ویترین نمایشی وجود ندارد. فقط محصولاتی که فروشنده تأیید کرده است اینجا نمایش داده می‌شوند.",
                     color = SfMuted,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(14.dp)
                 )
             }
         } else {
-            products.forEach { p ->
+            shown.forEach { p ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = SfCard),
                     shape = RoundedCornerShape(16.dp),
@@ -1158,6 +1174,10 @@ private fun CustomerPreviewView(
                             p.stock?.let { add(if (it == 0) "ناموجود" else "موجودی: ${SmartStorefrontParser.toPersianDigits(it.toString())}") }
                         }.joinToString(" • ")
                         if (meta.isNotBlank()) Text(meta, color = SfMuted, fontSize = 12.sp)
+                        p.priceConfirmedAtMillis?.let { ts ->
+                            val d = java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.US).format(java.util.Date(ts))
+                            Text("آخرین تأیید قیمت: ${SmartStorefrontParser.toPersianDigits(d)}", color = SfMuted, fontSize = 11.sp)
+                        }
                         if (p.description.isNotBlank()) Text(p.description, color = SfText, fontSize = 12.sp)
                     }
                 }
