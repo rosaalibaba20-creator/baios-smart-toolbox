@@ -53,6 +53,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("admin-business", "ثبت کسب‌وکار توسط ادمین", BaiosStatus.BUILT, "محلی روی همان گوشی با تأیید انتشار و سه نمونه تستی؛ داخل «جست‌وجوی کسب‌وکار محلی» از اینجا باز می‌شود", "business_search"),
         BaiosItem("shopping-goal", "هدف خرید", BaiosStatus.BUILT, "نمایشی و محلی روی گوشی؛ از اینجا باز می‌شود", "shopping_goal"),
         BaiosItem("trust-receipts", "رسید اعتماد", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "trust_receipts"),
+        BaiosItem("sales-lab", "آزمایشگاه فروش هفت‌روزه", BaiosStatus.BUILT, "نمایشی و محلی در اتاق کسب‌وکار: هدف، وضعیت پایه، سه پیشنهاد شفاف، برنامه هفت‌روزه، ثبت دستی نتیجه با تاریخچه اصلاح و گزارش قبل و بعد؛ بدون تبلیغ، پیام، پرداخت یا کمپین واقعی؛ از اینجا، اتاق کسب‌وکار و فرمان صوتی «بایوس آزمایشگاه فروش» باز می‌شود", "sales_lab"),
         BaiosItem("smart-storefront", "ویترین‌ساز هوشمند", BaiosStatus.PARTIAL, "فاز اول نمایشی و محلی در اتاق کسب‌وکار با عکس، گفتار فارسی (TinyASR و جایگزین گوشی)، تشخیص تناقض و تأیید لمسی پیش از انتشار؛ «موجود» فقط پس از تست گوشی مدیرعامل", "smart_storefront")
     )),
     BaiosCategory("محله من", listOf(
@@ -152,7 +153,7 @@ enum class CapabilityAudience(val titleFa: String, val descriptionFa: String) {
 private val businessCapabilityIds = setOf(
     "shop-mode", "deposit", "returning", "checklist-club", "club",
     "order-queue", "partner-shops", "capacity-ticket", "open-slots",
-    "shop-visibility", "admin-business", "smart-storefront", "reward-architect"
+    "shop-visibility", "admin-business", "smart-storefront", "reward-architect", "sales-lab"
 )
 
 fun BaiosItem.audience(): CapabilityAudience =
