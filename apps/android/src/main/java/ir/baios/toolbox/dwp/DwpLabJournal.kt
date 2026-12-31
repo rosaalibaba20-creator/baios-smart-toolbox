@@ -56,8 +56,11 @@ class MemoryDwpLabJournal : DwpLabJournal {
 }
 
 /** commit() is deliberate: no mutating network request before durable local state. */
-class PrefsDwpLabJournal(context: Context) : DwpLabJournal {
-    private val prefs = context.applicationContext.getSharedPreferences("dwp_lab_journal", Context.MODE_PRIVATE)
+class PrefsDwpLabJournal(
+    context: Context,
+    storageName: String = "dwp_lab_journal"
+) : DwpLabJournal {
+    private val prefs = context.applicationContext.getSharedPreferences(storageName, Context.MODE_PRIVATE)
     private companion object { val lock = Any(); const val KEY = "pending_v1" }
     override fun load(): DwpLabCheckpoint? = synchronized(lock) {
         prefs.getString(KEY, null)?.let { DwpLabCheckpoint.decode(it) }
