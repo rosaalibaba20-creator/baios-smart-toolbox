@@ -554,6 +554,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.campaignnetwork.CampaignNetworkActivity::class.java))
                 status = "صفحه همکاری تبلیغاتی فروشگاه‌های محلی (نمایشی، بدون پیام یا پرداخت واقعی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "digital_employees_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.dwp.DigitalEmployeesActivity::class.java))
+                status = "صفحه کارمندان دیجیتال من (آزمایشگاهی، داده ساختگی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "repeat_radar_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.repeatradar.RepeatRadarActivity::class.java))

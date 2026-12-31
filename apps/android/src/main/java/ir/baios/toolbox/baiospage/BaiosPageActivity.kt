@@ -161,6 +161,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "repeat_radar" -> ir.baios.toolbox.repeatradar.RepeatRadarActivity::class.java
     "reward_architect" -> ir.baios.toolbox.reward.RewardArchitectActivity::class.java
     "campaign_network" -> ir.baios.toolbox.campaignnetwork.CampaignNetworkActivity::class.java
+    "digital_employees" -> ir.baios.toolbox.dwp.DigitalEmployeesActivity::class.java
     else -> null
 }
 
