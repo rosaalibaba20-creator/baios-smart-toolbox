@@ -24,21 +24,45 @@ class LifeOrbitTest {
     }
 
     @Test
-    fun homePersonalAndBusinessItemsAreSeparate() {
+    fun homePersonalTenBusinessSevenSharedLayerOneSeparateLayerTwo() {
         val personal = LifeOrbitCatalog.domainsFor(AppRoom.LIFE)
         val business = LifeOrbitCatalog.domainsFor(AppRoom.BUSINESS)
         assertEquals(
-            listOf("روزمره", "سلامت", "خانواده", "آموزش", "خانه", "جامعه"),
+            listOf("روزمره", "نوآوری", "مالی", "سلامت", "خانواده", "آموزش", "شغل", "خانه", "هوش مصنوعی", "جامعه"),
             personal.map { it.titleFa }
         )
         assertEquals(
-            listOf("شغل", "مالی", "نوآوری", "هوش مصنوعی"),
+            listOf("روزمره", "شغل", "مالی", "نوآوری", "آموزش", "هوش مصنوعی", "جامعه"),
             business.map { it.titleFa }
         )
-        assertTrue(personal.map { it.id }.intersect(business.map { it.id }.toSet()).isEmpty())
-        assertEquals(10, (personal + business).map { it.id }.toSet().size)
-        assertEquals(60.0, orbitAngleDegrees(1, 0f, 6) - orbitAngleDegrees(0, 0f, 6), 0.001)
-        assertEquals(90.0, orbitAngleDegrees(1, 0f, 4) - orbitAngleDegrees(0, 0f, 4), 0.001)
+        assertEquals(
+            setOf("health", "family", "home"),
+            personal.map { it.id }.toSet() - business.map { it.id }.toSet()
+        )
+        // Shared concept, separate layer two: same icon/route, business wording.
+        val personalDaily = LifeOrbitCatalog.subcategoriesFor("daily", AppRoom.LIFE)
+        val businessDaily = LifeOrbitCatalog.subcategoriesFor("daily", AppRoom.BUSINESS)
+        assertEquals(10, personalDaily.size)
+        assertEquals(10, businessDaily.size)
+        assertEquals("حافظه دوم انسان", personalDaily.first { it.id == 3 }.titleFa)
+        assertEquals("حافظه کسب‌وکار", businessDaily.first { it.id == 3 }.titleFa)
+        assertEquals(personalDaily.first { it.id == 3 }.iconName, businessDaily.first { it.id == 3 }.iconName)
+        assertEquals(personalDaily.first { it.id == 3 }.route, businessDaily.first { it.id == 3 }.route)
+        assertEquals("مدیر مالی شخصی", LifeOrbitCatalog.subcategoriesFor("money", AppRoom.LIFE).first { it.id == 21 }.titleFa)
+        assertEquals("مدیر مالی مغازه", LifeOrbitCatalog.subcategoriesFor("money", AppRoom.BUSINESS).first { it.id == 21 }.titleFa)
+        // Work layer two is filtered by room.
+        assertEquals(listOf(61, 62, 63, 64, 67, 69),
+            LifeOrbitCatalog.subcategoriesFor("work", AppRoom.LIFE).map { it.id })
+        assertEquals(listOf(65, 66, 67, 68, 69, 70),
+            LifeOrbitCatalog.subcategoriesFor("work", AppRoom.BUSINESS).map { it.id })
+        // Personal-only domains have no business layer two.
+        listOf("health", "family", "home").forEach { domainId ->
+            assertTrue(LifeOrbitCatalog.subcategoriesFor(domainId, AppRoom.BUSINESS).isEmpty())
+            assertEquals(10, LifeOrbitCatalog.subcategoriesFor(domainId, AppRoom.LIFE).size)
+        }
+        assertEquals(36.0, orbitAngleDegrees(1, 0f, 10) - orbitAngleDegrees(0, 0f, 10), 0.001)
+        assertEquals(360.0 / 7, orbitAngleDegrees(1, 0f, 7) - orbitAngleDegrees(0, 0f, 7), 0.001)
+        assertEquals(-(360f / 7), orbitRotationToFront(1, 0f, 7), 0.001f)
     }
 
     @Test
