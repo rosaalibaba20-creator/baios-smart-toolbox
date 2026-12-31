@@ -63,7 +63,10 @@ class DwpLabTransport(
      * برای تلاش دوباره پس از قطع ارتباط، همان idempotencyKey باید بیاید
      * تا اجرای تکراری ساخته نشود.
      */
-    fun requestJson(method: String, path: String, bodyJson: String?, idempotencyKey: String?): DwpLabResult {
+    fun requestJson(
+        method: String, path: String, bodyJson: String?, idempotencyKey: String?,
+        headers: Map<String, String> = emptyMap()
+    ): DwpLabResult {
         if (!config.isLabAddress) return DwpLabResult(false, null, null, "lab_blocked",
             "نشانی آزمایشگاهی محلی نیست؛ درخواست ارسال نشد.")
         val verb = method.uppercase()
@@ -77,6 +80,7 @@ class DwpLabTransport(
                 readTimeout = config.readTimeoutMs
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("X-BAIOS-Lab", "synthetic")
+                headers.forEach { (name, value) -> setRequestProperty(name, value) }
                 if (!idempotencyKey.isNullOrBlank()) setRequestProperty("Idempotency-Key", idempotencyKey)
                 if (bodyJson != null) {
                     doOutput = true

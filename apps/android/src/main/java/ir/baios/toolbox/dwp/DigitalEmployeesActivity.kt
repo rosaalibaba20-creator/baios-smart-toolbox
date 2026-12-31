@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ir.baios.toolbox.BuildConfig
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.navaGlass
 
@@ -355,10 +356,73 @@ private fun DigitalEmployeesScreen(onBack: () -> Unit) {
                     }
                 }
             }
+            // مرحله چهارم: اتصال واقعی آزمایشگاهی B2 دات — فقط Debug و محیط مجاز.
+            // Mock برای آزمون مستقل بالا حفظ شده و شکست اتصال به آن برنمی‌گردد.
+            if (BuildConfig.DEBUG) {
+                var labBaseUrl by remember {
+                    mutableStateOf(prefs.getString("lab_base_url", "http://127.0.0.1:8769")
+                        ?: "http://127.0.0.1:8769")
+                }
+                var labBusy by remember { mutableStateOf(false) }
+                var labOutcome by remember { mutableStateOf<DwpLabOutcome?>(null) }
+                Column(Modifier.fillMaxWidth().navaGlass().padding(14.dp)) {
+                    Text("اتصال آزمایشگاهی B2 دات (فقط Debug)", color = Color.White,
+                        fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "سرویس B2 روی رایانه آزمایشگاه اجرا و با adb reverse به شبیه‌ساز وصل می‌شود. " +
+                            "داده مصنوعی است و نتیجه از موتور واقعی دات می‌آید، نه Mock.",
+                        color = Color.White, fontSize = 13.sp
+                    )
+                    OutlinedTextField(labBaseUrl, { labBaseUrl = it },
+                        label = { Text("نشانی پایه آزمایشگاهی") },
+                        modifier = Modifier.fillMaxWidth())
+                    TextButton(enabled = !labBusy, onClick = {
+                        if (!form.isReadyForReview) {
+                            notice = "فرم هزینه هنوز ناقص است."
+                        } else {
+                            labBusy = true; labOutcome = null
+                            prefs.edit().putString("lab_base_url", labBaseUrl).apply()
+                            val snapshot = form; val snapshotQuery = query
+                            Thread {
+                                val outcome = DwpLabFlow(
+                                    DwpLabTransport(DwpLabConfig(labBaseUrl))
+                                ).runFullFlow(snapshotQuery, snapshot)
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    labOutcome = outcome; labBusy = false
+                                    notice = outcome.messageFa
+                                }
+                            }.start()
+                        }
+                    }) {
+                        Text(if (labBusy) "در حال اتصال به B2…" else "اجرای مأموریت الهام روی B2",
+                            color = Color.White)
+                    }
+                    labOutcome?.let { outcome ->
+                        if (outcome.ok) {
+                            Text("بهای هر واحد از موتور دات: ${outcome.unitCost} تومان",
+                                color = Color(0xFF69F0AE), fontWeight = FontWeight.Bold)
+                            Text("هزینه کل: ${outcome.totalCost} تومان", color = Color.White)
+                            Text("سود هر واحد: ${outcome.profitPerUnit} تومان", color = Color.White)
+                            outcome.marginPercent?.let {
+                                Text("حاشیه سود: $it درصد", color = Color.White)
+                            }
+                            Text("رسید مأموریت تطبیق داده شد.", color = Color.White)
+                            Text(
+                                if (outcome.hireTerminated && outcome.permissionRevoked)
+                                    "همکاری پایان یافت و مجوز لغو شد."
+                                else "وضعیت پایان همکاری را در گزارش آزمون بررسی کنید.",
+                                color = Color.White
+                            )
+                        } else {
+                            Text(outcome.messageFa, color = Color(0xFFFF8A80))
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Text(
-                "مسیر اتصال API نسخه یک دات آماده است؛ تا تحویل سرویس واقعی فقط Mock پاسخ می‌دهد " +
-                    "و صدا یا متن بدون مجوز به سرویس خارجی ارسال نمی‌شود.",
+                "صدا یا متن بدون مجوز به سرویس خارجی ارسال نمی‌شود؛ " +
+                    "اتصال آزمایشگاهی فقط در نسخه Debug و محیط مجاز فعال است.",
                 color = Color.White
             )
         }
