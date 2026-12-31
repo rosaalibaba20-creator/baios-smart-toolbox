@@ -99,6 +99,7 @@ import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.quicksearch.HomeQuickSearchSection
 import ir.baios.toolbox.quicksearch.QuickSearchResult
 import ir.baios.toolbox.quicksearch.QuickSearchTargetType
+import ir.baios.toolbox.todayoffer.NeighborhoodTodayOfferCard
 import ir.baios.toolbox.ui.toolboxCatalogDescriptors
 import ir.baios.toolbox.ui.AuroraAppearance
 import ir.baios.toolbox.ui.AuroraArt
@@ -657,6 +658,15 @@ private fun HomeScreen(
                         }
                     }
                 }
+            }
+        )
+
+        // بخش «پیشنهاد امروز محله»: تفکیک پیشنهادهای نمونه محله بر اساس شخصی یا کسب‌وکار
+        NeighborhoodTodayOfferCard(
+            currentRoom = if (roomState.businessActivated && roomState.activeRoom == AppRoom.BUSINESS) {
+                AppRoom.BUSINESS
+            } else {
+                AppRoom.LIFE
             }
         )
 
