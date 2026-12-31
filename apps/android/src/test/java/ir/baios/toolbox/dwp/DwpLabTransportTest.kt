@@ -49,6 +49,23 @@ class DwpLabTransportTest {
         assertNull(result.statusCode)
     }
 
+    @Test fun redirectDestinationMustStayOnConfiguredLabHostAndContractPath() {
+        val config = DwpLabConfig("http://127.0.0.1:8769")
+        assertTrue(DwpLabTransport.isRedirectDestinationAllowed(
+            config, "http://127.0.0.1:8769/dwp/v1/health"))
+        assertTrue(DwpLabTransport.isRedirectDestinationAllowed(config, "/dwp/v1/health"))
+        assertFalse(DwpLabTransport.isRedirectDestinationAllowed(
+            config, "https://example.com/dwp/v1/health"))
+        assertFalse(DwpLabTransport.isRedirectDestinationAllowed(
+            config, "http://127.0.0.1:9999/dwp/v1/health"))
+        assertFalse(DwpLabTransport.isRedirectDestinationAllowed(
+            config, "http://192.168.1.20:8769/dwp/v1/health"))
+        assertFalse(DwpLabTransport.isRedirectDestinationAllowed(
+            config, "http://127.0.0.1:8769/other"))
+        assertFalse(DwpLabTransport.isRedirectDestinationAllowed(config, null))
+        assertFalse(DwpLabTransport.isRedirectDestinationAllowed(config, ""))
+    }
+
     @Test fun executeSentOnlyOnceAndCancelRules() {
         val guard = DwpLabMissionGuard("m1", "key-1")
         val sent = guard.markExecuteSent()

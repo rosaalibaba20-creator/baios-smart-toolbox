@@ -37,6 +37,10 @@ data class DwpLabOutcome(
     val marginPercent: String? = null,
     val hireTerminated: Boolean = false,
     val permissionRevoked: Boolean = false,
+    /** چرخه کامل فقط با نتیجه معتبر، رسید منطبق، خاتمه استخدام و ابطال دسترسی. */
+    val completeCycle: Boolean = false,
+    /** نتیجه معتبر ولی خاتمه ناقص: وضعیت ناقص و نیازمند بازیابی. */
+    val needsRecovery: Boolean = false,
     /** envelope خام نتیجه برای تطبیق رسید با ابزار دات؛ فقط داده مصنوعی. */
     val resultEnvelopeJson: String? = null
 )
@@ -95,6 +99,24 @@ fun dwpCostInputJson(form: DwpCostForm): JSONObject {
         .put("material_waste_percent", dec(form.wastePercent))
         .put("sellable_units", form.outputQuantity.toInt().coerceAtLeast(1))
         .put("assumed_sale_price", form.salePricePerUnitToman.toString())
+}
+
+/** حکم چرخه کامل مرحله پنجم؛ موفقیت بدون خاتمه کامل اعلام نمی‌شود. */
+data class DwpCycleVerdict(val complete: Boolean, val needsRecovery: Boolean, val messageFa: String)
+
+fun dwpCycleVerdict(
+    resultValid: Boolean, receiptMatched: Boolean,
+    hireTerminated: Boolean, permissionRevoked: Boolean
+): DwpCycleVerdict = when {
+    resultValid && receiptMatched && hireTerminated && permissionRevoked ->
+        DwpCycleVerdict(true, false,
+            "نتیجه واقعی Backend آزمایشگاهی B2 دریافت، رسید تطبیق و همکاری کامل خاتمه یافت.")
+    resultValid && receiptMatched ->
+        DwpCycleVerdict(false, true,
+            "نتیجه معتبر و رسید منطبق است، ولی خاتمه همکاری ناقص ماند؛ " +
+                "وضعیت ناقص و نیازمند بازیابی است و چرخه کامل اعلام نمی‌شود.")
+    else -> DwpCycleVerdict(false, false,
+        "نتیجه یا رسید معتبر نیست؛ چرخه کامل اعلام نمی‌شود.")
 }
 
 class DwpLabFlow(private val transport: DwpLabTransport) {
@@ -216,9 +238,14 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
             val hireAfter = call(DwpLabActors.OWNER, "GET", DwpApiV1.hire(hireId), null).data
             val permAfter = call(DwpLabActors.OWNER, "GET",
                 DwpApiV1.hirePermission(hireId), null).data
+            val terminated = hireAfter.optString("status") == "TERMINATED"
+            val revoked = permAfter.optBoolean("revoked", false)
+            val verdict = dwpCycleVerdict(
+                resultValid = true, receiptMatched = true,
+                hireTerminated = terminated, permissionRevoked = revoked)
             DwpLabOutcome(
-                ok = true,
-                messageFa = "نتیجه واقعی Backend آزمایشگاهی B2 دریافت و رسید آن تطبیق داده شد.",
+                ok = verdict.complete,
+                messageFa = verdict.messageFa,
                 hireId = hireId, missionId = missionId, resultId = resultId,
                 correlationId = correlationId, executionReceipt = missionReceipt,
                 inputDigest = result.optString("input_digest"),
@@ -228,8 +255,10 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                 profitPerUnit = output.optString("profit_per_unit"),
                 marginPercent = output.optString("margin_percent")
                     .takeIf { output.has("margin_percent") && !output.isNull("margin_percent") },
-                hireTerminated = hireAfter.optString("status") == "TERMINATED",
-                permissionRevoked = permAfter.optBoolean("revoked", false),
+                hireTerminated = terminated,
+                permissionRevoked = revoked,
+                completeCycle = verdict.complete,
+                needsRecovery = verdict.needsRecovery,
                 resultEnvelopeJson = resultStep.raw
             )
         } catch (e: IllegalStateException) {
