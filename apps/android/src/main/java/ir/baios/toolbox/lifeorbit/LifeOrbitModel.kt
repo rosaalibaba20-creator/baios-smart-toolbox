@@ -27,7 +27,7 @@ import kotlin.math.tan
  */
 enum class LifeRoute {
     VOICE, REMINDERS, CALENDAR, PROGRAM, SECOND_MEMORY, PLAN_DAY, MY_WEEK,
-    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS, GARDEN
+    WALLET, FINANCE, NEIGHBORHOOD, MODULES, NEEDS, GROUP_BUY, SLOTS, REVIEWS, GARDEN, SUBSCRIPTIONS
 }
 
 data class LifeDomain(
@@ -114,6 +114,7 @@ object LifeOrbitCatalog {
         LifeRoute.SLOTS -> "ظرفیت خالی و رادار"
         LifeRoute.REVIEWS -> "امتیاز و نظر مغازه"
         LifeRoute.GARDEN -> "باغ روابط انسانی (حوزه خانواده)"
+        LifeRoute.SUBSCRIPTIONS -> "مدیر اشتراک‌ها"
         null -> "هنوز ساخته نشده (به‌زودی)"
     }
 
@@ -142,7 +143,7 @@ object LifeOrbitCatalog {
         Subcategory(21, "money", "مدیر مالی شخصی", "ic_sub_021", SubStatus.BUILT, "موجود — صندوق مالی محلی، جدول طلب و بدهی و گزارش «پولم کجا رفت؟»", LifeRoute.FINANCE),
         Subcategory(22, "money", "شکارچی هزینه‌های پنهان", "ic_sub_022", SubStatus.SOON, "به‌زودی", null),
         Subcategory(23, "money", "دستیار خرید هوشمند", "ic_sub_023", SubStatus.PARTIAL, "بخشی موجود — فهرست خرید، بدون مقایسه قیمت", LifeRoute.NEEDS),
-        Subcategory(24, "money", "مدیر اشتراک‌ها", "ic_sub_024", SubStatus.SOON, "به‌زودی", null),
+        Subcategory(24, "money", "مدیر اشتراک‌ها", "ic_sub_024", SubStatus.BUILT, "موجود — ثبت محلی اشتراک، جمع ماهانه و تمدید شمسی روی گوشی", LifeRoute.SUBSCRIPTIONS),
         Subcategory(25, "money", "برنامه‌ریز پس‌انداز", "ic_sub_025", SubStatus.PARTIAL, "بخشی موجود — ثبت درآمد و هزینه در صندوق مالی، بدون هدف پس‌انداز خودکار", LifeRoute.FINANCE),
         Subcategory(26, "money", "مدیر اقساط و بدهی‌ها", "ic_sub_026", SubStatus.PARTIAL, "بخشی موجود — جدول طلب و بدهی در صندوق مالی، بدون اقساط سررسیدی", LifeRoute.FINANCE),
         Subcategory(27, "money", "شبیه‌ساز تصمیمات مالی", "ic_sub_027", SubStatus.SOON, "به‌زودی", null),

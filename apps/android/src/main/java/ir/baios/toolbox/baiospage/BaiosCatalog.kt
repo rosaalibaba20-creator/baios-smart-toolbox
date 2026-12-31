@@ -42,6 +42,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با تفکیک گذشته/نزدیک/پیشِ‌رو و یادآوری لمسی؛ از اینجا باز می‌شود", "deadline"),
         BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.BUILT, "نمایشی و محلی در فضای کسب‌وکار، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "checklist_club"),
         BaiosItem("club", "باشگاه مشتریان", BaiosStatus.BUILT, "نمای مشتری در اتاق زندگی و مدیریت نمایشی عضو/امتیاز/پیشنهاد در اتاق کسب‌وکار؛ از اینجا باز می‌شود", "club"),
+        BaiosItem("subscriptions", "مدیر اشتراک‌ها", BaiosStatus.BUILT, "شخصی و فقط روی همین گوشی با مبلغ، دوره ماهانه یا سالانه، روز تمدید شمسی، جمع ماهانه و توقف یا حذف با تأیید لمسی؛ بدون پرداخت یا ارسال؛ از اینجا، حوزه مالی منظومه و فرمان صوتی باز می‌شود", "subscriptions"),
         BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet"),
         BaiosItem("order-queue", "صف سفارش", BaiosStatus.BUILT, "نمایشی و محلی بدون سفارش واقعی؛ از اینجا باز می‌شود", "order_queue"),
         BaiosItem("partner-shops", "مغازه‌های مکمل", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "partner_shops"),
@@ -157,7 +158,7 @@ fun BaiosItem.audience(): CapabilityAudience =
     if (id in businessCapabilityIds) CapabilityAudience.BUSINESS else CapabilityAudience.PERSONAL
 
 private val memoryIds = setOf("tree", "garden", "second-memory", "inbox")
-private val financeIds = setOf("finance", "deadline", "wallet", "shopping-goal")
+private val financeIds = setOf("finance", "deadline", "wallet", "shopping-goal", "subscriptions")
 
 fun capabilityGroupFa(categoryTitle: String, item: BaiosItem): String = when {
     item.id in memoryIds -> "حافظه و روابط"

@@ -166,6 +166,12 @@ object VoiceCommandsGuideCatalog {
             "عمومی و راهنما"
         ),
         VoiceGuideEntry(
+            "g-subscriptions", VoiceRisk.GREEN, "مدیر اشتراک‌ها",
+            "بایوس مدیر اشتراک‌ها",
+            "اشتراک‌های شخصی، جمع ماهانه و روز تمدید شمسی فقط روی گوشی می‌مانند.",
+            "مالی شخصی"
+        ),
+        VoiceGuideEntry(
             "g-global-search", VoiceRisk.GREEN, "جستجوی سراسری برنامه",
             "بایوس جستجوی سراسری",
             "در بخش‌های همین برنامه و اتاق فعال جست‌وجو می‌کند.",
