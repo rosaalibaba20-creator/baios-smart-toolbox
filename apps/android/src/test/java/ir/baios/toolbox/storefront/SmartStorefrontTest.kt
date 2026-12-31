@@ -185,4 +185,59 @@ class SmartStorefrontTest {
         assertEquals(1, summary.published)
         assertEquals(1, summary.outOfStock)
     }
+
+    @Test
+    fun q28v2ThirtyProductsFiveTradesBatchAndCustomerOnlyApproved() {
+        val trades = listOf("کفش مردانه مشکی", "پیراهن سفید", "کیف چرمی قهوه‌ای", "ساعت مچی نقره‌ای", "عینک آفتابی مشکی")
+        val raw = (1..30).joinToString("\n") { i ->
+            "${trades[i % 5]} شماره $i، ${(100 + i)} هزار تومان، ${i % 4} عدد موجوده"
+        }
+        val batch = SmartStorefrontOps.batchImport(raw, emptyList(), "sf-batch")
+        assertEquals(30, batch.size)
+        // هیچ‌کدام بدون تأیید فروشنده در نمای مشتری نیستند.
+        assertTrue(SmartStorefrontOps.customerItems(batch).isEmpty())
+        val approved = batch.mapIndexed { idx, p ->
+            if (idx % 3 == 0) SmartStorefrontOps.publish(p, sellerTouchConfirmed = true).product else p
+        }
+        val customer = SmartStorefrontOps.customerItems(approved)
+        assertEquals(10, customer.size)
+        assertTrue(customer.all { it.priceConfirmedAtMillis != null })
+        assertTrue(SmartStorefrontOps.categories(approved).isNotEmpty())
+    }
+
+    @Test
+    fun q28v2StatusesOutOfStockIncompleteAndRestock() {
+        val unclear = SmartStorefrontParser.buildDraft(
+            id = "sf-u", rawSpeech = "یه چیزی نامفهوم", photoAnalysis = null, photoPath = null,
+            entryMode = StorefrontEntryMode.SPEECH, existingProducts = emptyList(), nowMillis = 1L
+        )
+        assertNull(unclear.priceToman)
+        assertEquals(StorefrontStatus.INCOMPLETE, unclear.effectiveStatus)
+        val pub = SmartStorefrontOps.publish(
+            SmartStorefrontParser.buildDraft(
+                id = "sf-o", rawSpeech = "کتانی آبی، ۹۰۰ هزار تومان، ناموجود",
+                photoAnalysis = null, photoPath = null,
+                entryMode = StorefrontEntryMode.SPEECH, existingProducts = emptyList(), nowMillis = 2L
+            ), sellerTouchConfirmed = true
+        ).product
+        assertEquals(StorefrontStatus.OUT_OF_STOCK, pub.effectiveStatus)
+        assertEquals("ناموجود", pub.toCustomerItem()?.stockLabelFa)
+        assertEquals(StorefrontStatus.PUBLISHED, SmartStorefrontOps.restock(pub, 5).status)
+    }
+
+    @Test
+    fun q28v2DuplicatePhotoOfflineRecoveryAndPhotoDeletion() {
+        val p = SmartStorefrontParser.buildDraft(
+            id = "sf-p", rawSpeech = "کیف مشکی، ۷۰۰ هزار تومان، ۲ عدد موجوده",
+            photoAnalysis = null, photoPath = "/local/photo1.jpg",
+            entryMode = StorefrontEntryMode.PHOTO_AND_SPEECH, existingProducts = emptyList(), nowMillis = 3L
+        )
+        assertNotNull(SmartStorefrontOps.findSamePhoto("/local/photo1.jpg", listOf(p), exceptId = "other"))
+        // آفلاین/بازیابی: رفت‌وبرگشت ذخیره محلی بدون شبکه، و حذف عکس محصول را خراب نمی‌کند.
+        val noPhoto = p.copy(photoPath = null)
+        val restored = SmartStorefrontOps.decodeProducts(SmartStorefrontOps.encodeProducts(listOf(noPhoto)))
+        assertEquals(1, restored.size)
+        assertNull(restored[0].photoPath)
+        assertEquals(700_000L, restored[0].priceToman)
+    }
 }
