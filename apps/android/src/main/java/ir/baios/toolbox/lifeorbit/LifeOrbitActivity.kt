@@ -539,6 +539,12 @@ private fun OrbitHome(
     }
 
     val domains = LifeOrbitCatalog.domainsFor(room)
+    LaunchedEffect(room) {
+        if (openDomain != null && openDomain !in domains) {
+            openDomain = null
+            openSubcategory = null
+        }
+    }
 
     // Slow continuous rotation: one revolution in 63 seconds, as designed.
     LaunchedEffect(orbit, shifting, rotationPaused, highlightDomain, openDomain, freezeOrbitAnimation) {
@@ -568,7 +574,14 @@ private fun OrbitHome(
     fun openByName(heard: String) {
         when (val matched = LifeOrbitVoiceMatcher.match(heard)) {
             is LifeOrbitVoiceMatcher.Match.SubcategoryMatch -> {
-                val sub = matched.subcategory
+                if (matched.domain !in domains ||
+                    LifeOrbitCatalog.subcategoriesFor(matched.domain.id, room).none { it.id == matched.subcategory.id }
+                ) {
+                    voiceStatus = "شنیدم: «$heard» — این بخش در اتاق فعلی نیست"
+                    return
+                }
+                val sub = LifeOrbitCatalog.subcategoriesFor(matched.domain.id, room)
+                    .first { it.id == matched.subcategory.id }
                 openFromOrbit = orbit
                 openDomain = matched.domain
                 openSubcategory = if (sub.route == null) sub else null
@@ -577,13 +590,17 @@ private fun OrbitHome(
             }
             is LifeOrbitVoiceMatcher.Match.DomainMatch -> {
                 val domain = matched.domain
+                if (domain !in domains) {
+                    voiceStatus = "شنیدم: «$heard» — این حوزه در اتاق فعلی نیست"
+                    return
+                }
                 if (!orbit) switchMode(true)
                 highlightDomain = domain.id
                 voiceStatus = "شنیدم: «$heard» — منظومه می‌چرخد تا ${domain.titleFa} جلو بیاید"
                 scope.launch {
                     val index = domains.indexOf(domain).coerceAtLeast(0)
                     rotation.animateTo(
-                        orbitRotationToFront(index, rotation.value), tween(900)
+                        orbitRotationToFront(index, rotation.value, domains.size), tween(900)
                     )
                     highlightDomain = null
                     openFromOrbit = true
@@ -638,6 +655,7 @@ private fun OrbitHome(
         if (domain != null) {
             SubcategoryPage(
                 domain = domain,
+                room = room,
                 fromOrbit = openFromOrbit,
                 initialSubcategory = openSubcategory,
                 onBack = { openSubcategory = null; openDomain = null },
@@ -658,7 +676,7 @@ private fun OrbitHome(
                     color = AuroraPalette.Text
                 )
                 Text(
-                    if (room == AppRoom.BUSINESS) "فقط آیتم‌های کسب‌وکار" else "فقط آیتم‌های شخصی",
+                    if (room == AppRoom.BUSINESS) "۷ حوزه مشترک کسب‌وکار · لایه دوم و داده جدا" else "هر ۱۰ حوزه زندگی شخصی",
                     color = AuroraPalette.Muted
                 )
                 // Attractive orbit/tiles switch in the same installed
@@ -1012,6 +1030,7 @@ private fun TilesView(
 @Composable
 private fun SubcategoryPage(
     domain: LifeDomain,
+    room: AppRoom,
     fromOrbit: Boolean,
     initialSubcategory: LifeOrbitCatalog.Subcategory? = null,
     onBack: () -> Unit,
@@ -1023,9 +1042,9 @@ private fun SubcategoryPage(
     var statusFilter by remember(domain.id) {
         mutableStateOf<LifeOrbitCatalog.SubStatus?>(null)
     }
-    val allSubs = remember(domain.id) { LifeOrbitCatalog.subcategoriesOf(domain.id) }
-    val (builtCount, partialCount, soonCount) = remember(domain.id) {
-        LifeOrbitCatalog.statusCountsOf(domain.id)
+    val allSubs = remember(domain.id, room) { LifeOrbitCatalog.subcategoriesFor(domain.id, room) }
+    val (builtCount, partialCount, soonCount) = remember(domain.id, room) {
+        LifeOrbitCatalog.statusCountsOf(domain.id, room)
     }
     val filteredSubs = remember(allSubs, statusFilter) {
         if (statusFilter == null) allSubs else allSubs.filter { it.status == statusFilter }
@@ -1065,7 +1084,7 @@ private fun SubcategoryPage(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "۱۰ زیرگروه · از ${if (fromOrbit) "منظومه" else "کاشی‌ها"} · فقط داده محلی",
+                        "${NightlyReport.fa(allSubs.size)} زیرگروه · از ${if (fromOrbit) "منظومه" else "کاشی‌ها"} · فقط داده محلی",
                         fontSize = 12.sp, color = AuroraPalette.Muted
                     )
                 }

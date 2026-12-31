@@ -222,18 +222,82 @@ object LifeOrbitCatalog {
         Subcategory(100, "community", "داشبورد کیفیت زندگی", "ic_sub_100", SubStatus.PARTIAL, "بخشی موجود — داشبورد خانه، بدون ارزیابی کیفیت زندگی", LifeRoute.PLAN_DAY)
     )
 
-    /** Personal and business home items are separate, with no overlap. */
-    val personalDomainIds: List<String> =
-        listOf("daily", "health", "family", "learning", "home", "community")
+    /**
+     * Rosa-approved 10/7 split: personal shows all ten domains; business
+     * shows the seven shared concepts. Health, family and home stay
+     * personal-only. A shared tile means a shared concept, never shared
+     * data: layer two and every opened route keep the active room.
+     */
+    val personalDomainIds: List<String> = domains.map { it.id }
     val businessDomainIds: List<String> =
-        listOf("work", "money", "innovation", "ai")
+        listOf("daily", "work", "money", "innovation", "learning", "ai", "community")
 
     fun domainsFor(room: AppRoom): List<LifeDomain> =
         (if (room == AppRoom.BUSINESS) businessDomainIds else personalDomainIds)
             .mapNotNull { domainById(it) }
 
+    /** Work items that belong to only one room; all other shared domains adapt layer two. */
+    private val personalOnlySubcategoryIds = setOf(61, 62, 63, 64)
+    private val businessOnlySubcategoryIds = setOf(65, 66, 68, 70)
+
+    /** Business layer-two wording for shared domains; icons/routes/status stay unchanged. */
+    private val businessSubcategoryTitlesFa: Map<Int, String> = mapOf(
+        1 to "مدیر روز مغازه", 2 to "گزارش صبحگاهی مغازه", 3 to "حافظه کسب‌وکار",
+        4 to "صندوق ورودی مغازه", 5 to "یادآوری موقعیت‌محور کسب‌وکار",
+        6 to "مدیر تعهدات و پیگیری مشتری", 7 to "دستیار تصمیم‌گیری کسب‌وکار",
+        8 to "برنامه‌ریزی تطبیقی مغازه", 9 to "مدیر زمان‌های خالی مغازه",
+        10 to "گزارش شبانه مغازه",
+        11 to "دوقلوی دیجیتال مغازه", 12 to "شبیه‌ساز آینده بازار",
+        13 to "هیئت مشاوران کسب‌وکار", 14 to "ماشین زمان کسب‌وکار",
+        15 to "رادار فرصت بازار", 16 to "میراث دیجیتال کسب‌وکار",
+        17 to "بازی رشد کسب‌وکار", 18 to "کشف استعداد تیم",
+        19 to "هشدار فرصت ازدست‌رفته بازار", 20 to "دستیار پیش‌دستانه مغازه",
+        21 to "مدیر مالی مغازه", 22 to "شکارچی هزینه‌های پنهان مغازه",
+        23 to "دستیار خرید و تأمین", 24 to "مدیر اشتراک‌های کسب‌وکار",
+        25 to "برنامه‌ریز سرمایه و ذخیره مغازه", 26 to "مدیر طلب و بدهی مشتری",
+        27 to "شبیه‌ساز قیمت و سود", 28 to "کشف درآمد تازه مغازه",
+        29 to "دستیار مقابله با کلاهبرداری کسب‌وکار", 30 to "مدیر اقتصاد کسب‌وکار",
+        51 to "مربی فروش و مشتری", 52 to "دانشگاه کسب‌وکار",
+        53 to "مربی زبان تجاری", 54 to "کتابخانه صنفی",
+        55 to "مربی حافظه تیم", 56 to "یادگیری پنج‌دقیقه‌ای تیم",
+        57 to "نقشه مهارت‌های تیم", 58 to "مربی خلاقیت کسب‌وکار",
+        59 to "آزمایشگاه مجازی کسب‌وکار", 60 to "مربی تحقق اهداف فروش",
+        67 to "مدیر پروژه کسب‌وکار", 69 to "کارمند دیجیتال کسب‌وکار",
+        81 to "دستیار صوتی کسب‌وکار", 82 to "دستیار بینایی مغازه",
+        83 to "مترجم هم‌زمان کسب‌وکار", 84 to "دستیار آفلاین مغازه",
+        85 to "انتخاب هوشمند مدل AI کسب‌وکار", 86 to "حافظه چندلایه کسب‌وکار",
+        87 to "موتور خودکارسازی کسب‌وکار", 88 to "بازارچه مهارت‌های کسب‌وکار",
+        89 to "سازنده دستیار اختصاصی مغازه", 90 to "هماهنگی چندعاملی کسب‌وکار",
+        91 to "مسئولیت اجتماعی مغازه", 92 to "دسترس‌پذیری مشتری",
+        93 to "همراه سالمندان محله", 94 to "حقوق مشتری و کسب‌وکار",
+        95 to "رادار حمایت محله", 96 to "کمپین مشترک محله",
+        97 to "بانک مهارت همکاران", 98 to "سپر حریم خصوصی مشتری",
+        99 to "نگهبان امنیت دیجیتال کسب‌وکار", 100 to "داشبورد اثر محله"
+    )
+
     fun subcategoriesOf(domainId: String): List<Subcategory> =
         subcategories.filter { it.domainId == domainId }
+
+    fun subcategoriesFor(domainId: String, room: AppRoom): List<Subcategory> {
+        if (domainId !in (if (room == AppRoom.BUSINESS) businessDomainIds else personalDomainIds)) {
+            return emptyList()
+        }
+        return subcategoriesOf(domainId)
+            .filter { sub ->
+                if (room == AppRoom.BUSINESS) sub.id !in personalOnlySubcategoryIds
+                else sub.id !in businessOnlySubcategoryIds
+            }
+            .map { sub ->
+                if (room == AppRoom.BUSINESS) {
+                    businessSubcategoryTitlesFa[sub.id]?.let { title ->
+                        sub.copy(
+                            titleFa = title,
+                            descriptionFa = sub.descriptionFa + " — لایه دوم کسب‌وکار، داده جدا از بخش شخصی"
+                        )
+                    } ?: sub
+                } else sub
+            }
+    }
 
     fun domainById(domainId: String?): LifeDomain? =
         if (domainId == null) null else domains.firstOrNull { it.id == domainId }
@@ -241,8 +305,8 @@ object LifeOrbitCatalog {
     fun subcategoryById(subId: Int?): Subcategory? =
         if (subId == null) null else subcategories.firstOrNull { it.id == subId }
 
-    fun statusCountsOf(domainId: String): Triple<Int, Int, Int> {
-        val list = subcategoriesOf(domainId)
+    fun statusCountsOf(domainId: String, room: AppRoom? = null): Triple<Int, Int, Int> {
+        val list = if (room == null) subcategoriesOf(domainId) else subcategoriesFor(domainId, room)
         return Triple(
             list.count { it.status == SubStatus.BUILT },
             list.count { it.status == SubStatus.PARTIAL },
@@ -383,8 +447,8 @@ fun orbitAngleDegrees(index: Int, rotationDegrees: Float, count: Int = 10): Doub
     -90.0 + index * (360.0 / count.coerceAtLeast(1)) + rotationDegrees
 
 /** Shortest turn bringing planet [index] to the front (top). */
-fun orbitRotationToFront(index: Int, currentRotation: Float): Float {
-    val target = -index * 36f
+fun orbitRotationToFront(index: Int, currentRotation: Float, count: Int = 10): Float {
+    val target = -index * (360f / count.coerceAtLeast(1))
     var delta = (target - currentRotation) % 360f
     if (delta > 180f) delta -= 360f
     if (delta < -180f) delta += 360f
