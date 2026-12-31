@@ -76,6 +76,8 @@ class DwpLabTransport(
         return try {
             connection = opener(URL(config.urlFor(path))).apply {
                 requestMethod = verb
+                // مرحله پنجم: تغییر مسیر خودکار خاموش؛ مقصد تازه هرگز خودکار دنبال نمی‌شود.
+                instanceFollowRedirects = false
                 connectTimeout = config.connectTimeoutMs
                 readTimeout = config.readTimeoutMs
                 setRequestProperty("Accept", "application/json")
@@ -89,6 +91,13 @@ class DwpLabTransport(
                 }
             }
             val code = connection.responseCode
+            if (code in 300..399) {
+                val location = connection.getHeaderField("Location")
+                val allowed = isRedirectDestinationAllowed(config, location)
+                return DwpLabResult(false, code, null, "lab_redirect_blocked",
+                    if (allowed) "Backend آزمایشگاهی تغییر مسیر خواست؛ تغییر مسیر خودکار خاموش است و مقصد مجاز هم خودکار دنبال نشد."
+                    else "Backend آزمایشگاهی تغییر مسیر به مقصد غیرمجاز خواست؛ درخواست متوقف شد و مقصد دنبال نشد.")
+            }
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
             if (code in 200..299) DwpLabResult(true, code, body, "lab_backend",
@@ -104,6 +113,25 @@ class DwpLabTransport(
     }
 
     companion object {
+        /**
+         * مقصد تغییر مسیر فقط وقتی مجاز است که همان میزبان و درگاه
+         * آزمایشگاهی پیکربندی‌شده و مسیر قرارداد DWP نسخه ۱ باشد.
+         * حتی مقصد مجاز هم خودکار دنبال نمی‌شود؛ فقط برای گزارش است.
+         */
+        fun isRedirectDestinationAllowed(config: DwpLabConfig, location: String?): Boolean {
+            if (location.isNullOrBlank()) return false
+            val base = runCatching { URL(config.normalizedBaseUrl) }.getOrNull() ?: return false
+            val dest = runCatching { URL(base, location) }.getOrNull() ?: return false
+            if (!DwpLabConfig(dest.protocol + "://" + dest.host +
+                    if (dest.port != -1) ":" + dest.port else "").isLabAddress) return false
+            if (dest.protocol != base.protocol || dest.host != base.host) return false
+            val basePort = if (base.port != -1) base.port else base.defaultPort
+            val destPort = if (dest.port != -1) dest.port else dest.defaultPort
+            if (destPort != basePort) return false
+            return dest.path.startsWith(DwpApiV1.BASE_PATH + "/") ||
+                dest.path == DwpApiV1.BASE_PATH
+        }
+
         /** تطبیق متد و قالب مسیر با جدول رسمی قرارداد؛ شناسه واقعی در مسیر مجاز است. */
         fun isAllowed(method: String, path: String): Boolean {
             val clean = path.substringBefore('?')

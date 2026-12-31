@@ -44,6 +44,20 @@ class DwpLabFlowTest {
         assertEquals("100000", material.getString("purchase_price"))
     }
 
+    @Test fun completeCycleNeedsValidResultReceiptTerminationAndRevocation() {
+        val full = dwpCycleVerdict(true, true, true, true)
+        assertTrue(full.complete); assertFalse(full.needsRecovery)
+        val noTermination = dwpCycleVerdict(true, true, false, true)
+        assertFalse(noTermination.complete); assertTrue(noTermination.needsRecovery)
+        assertTrue(noTermination.messageFa.contains("نیازمند بازیابی"))
+        val noRevocation = dwpCycleVerdict(true, true, true, false)
+        assertFalse(noRevocation.complete); assertTrue(noRevocation.needsRecovery)
+        val badReceipt = dwpCycleVerdict(true, false, true, true)
+        assertFalse(badReceipt.complete); assertFalse(badReceipt.needsRecovery)
+        val badResult = dwpCycleVerdict(false, true, true, true)
+        assertFalse(badResult.complete); assertFalse(badResult.needsRecovery)
+    }
+
     @Test fun disconnectedLabFailsHonestlyWithoutMockFallback() {
         val flow = DwpLabFlow(DwpLabTransport(DwpLabConfig("http://127.0.0.1:9")))
         val form = DwpCostForm(
