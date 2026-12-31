@@ -198,6 +198,11 @@ private fun SmartStorefrontScreen(
         var photoPath by remember { mutableStateOf<String?>(null) }
         var photoAnalysis by remember { mutableStateOf<PhotoAnalysisResult?>(null) }
         var processingMessage by remember { mutableStateOf<String?>(null) }
+        var feedback by remember { mutableStateOf<String?>(null) }
+        var activeProduct by remember { mutableStateOf<StorefrontProduct?>(null) }
+        var previewQuery by remember { mutableStateOf("") }
+        var manageQuery by remember { mutableStateOf("") }
+        var manageStatusFilter by remember { mutableStateOf<StorefrontStatus?>(null) }
 
         // Voice uses the single Settings speech-model choice and falls
         // back automatically to the next ready model (rosa, 2026-12-30).

@@ -56,8 +56,8 @@ class DwpStage2ModelTest {
     }
 
     @Test fun apiV1PathsAndMockNeverAuthorizes() {
-        assertEquals("/api/dwp/v1/employees", DwpApiV1.EMPLOYEES)
-        assertEquals("/api/dwp/v1/missions/m1/result", DwpApiV1.missionResult("m1"))
+        assertEquals("/dwp/v1/employees", DwpApiV1.EMPLOYEES)
+        assertEquals("/dwp/v1/results/r1", DwpApiV1.result("r1"))
         val result = DwpMockTransport().request("POST", DwpApiV1.MISSIONS, "k1")
         assertTrue(result.ok)
         assertEquals("contract_mock", result.mode)
