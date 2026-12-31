@@ -37,6 +37,19 @@ class TinyAsrFileInstallTest {
         assertEquals(listOf("model.tzf"), folder.root.list()!!.toList())
     }
 
+    @Test fun tamperedSameSizeModelIsRejectedAndPreviousPreserved() {
+        val target = folder.newFile("model.tzf").apply { writeText("old") }
+        // Hash of "new"; a same-sized tampered file must not replace "old".
+        val newHash = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("new".toByteArray()).joinToString("") { "%02x".format(it) }
+        assertTrue(runCatching {
+            installTinyAsrFile("bad".byteInputStream(), target, 8, { it == 3L }, newHash)
+        }.isFailure)
+        assertEquals("old", target.readText())
+        assertEquals(3L, installTinyAsrFile("new".byteInputStream(), target, 8, { it == 3L }, newHash))
+        assertEquals("new", target.readText())
+    }
+
     @Test fun validModelAtomicallyReplacesPreviousFile() {
         val target = folder.newFile("model.tzf").apply { writeText("old") }
         assertEquals(3L, installTinyAsrFile("new".byteInputStream(), target, 8, { it == 3L }))

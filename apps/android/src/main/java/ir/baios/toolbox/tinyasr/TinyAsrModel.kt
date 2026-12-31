@@ -17,12 +17,18 @@ object TinyAsrModel {
         "موتور و مدل رسمی TinyASR با مجوز Apache 2.0؛ متن مجوز داخل برنامه نگه داشته شده است. " +
             "مدل بهبودیافته Persian Lombalo فعلاً به‌علت مجوز GPL استفاده نمی‌شود."
 
-    // The official Persian pack is about 34 MiB gzipped / 36 MB plain and
-    // Silero VAD is about 2.3 MB. Ranges leave room for upstream updates
-    // while rejecting a wrong or truncated file before it replaces a
-    // working one.
-    fun validModelSize(bytes: Long): Boolean = bytes in 20_000_000L..70_000_000L
-    fun validVadSize(bytes: Long): Boolean = bytes in 1_000_000L..6_000_000L
+    // Pinned official files (dkaraush/tinyasr c2e03f26442ab2e4b9e14c3919a85eede2f86d84,
+    // same packs linked from TelegramMessenger/TinyASR). Authenticity is the
+    // SHA-256 of the decompressed file; an upstream update is rejected until
+    // these pins are deliberately refreshed, never silently trusted.
+    const val MODEL_BYTES = 40_114_515L
+    const val VAD_BYTES = 2_204_103L
+    const val MODEL_SHA256 = "a80a02ad9ebf8d07b44ab748f7117a76406dab060b4db24d919095e4aab18d8e"
+    const val VAD_SHA256 = "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31"
+    fun validModelSize(bytes: Long): Boolean = bytes == MODEL_BYTES
+    fun validVadSize(bytes: Long): Boolean = bytes == VAD_BYTES
+    fun validModelHash(sha256: String): Boolean = sha256.equals(MODEL_SHA256, ignoreCase = true)
+    fun validVadHash(sha256: String): Boolean = sha256.equals(VAD_SHA256, ignoreCase = true)
 
     fun statusFa(modelBytes: Long, vadBytes: Long, enabled: Boolean): String = when {
         !validModelSize(modelBytes) && !validVadSize(vadBytes) ->
