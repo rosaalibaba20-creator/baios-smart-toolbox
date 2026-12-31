@@ -564,6 +564,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.repeatradar.RepeatRadarActivity::class.java))
                 status = "صفحه رادار خرید تکراری (شخصی و محلی) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "phone_test_checklist_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.phonetest.PhoneTestChecklistActivity::class.java))
+                status = "صفحه چک‌لیست تست گوشی (محلی، بدون ارسال خودکار) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "subscriptions_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java))

@@ -184,6 +184,12 @@ object VoiceCommandsGuideCatalog {
             "زندگی شخصی"
         ),
         VoiceGuideEntry(
+            "g-phone-test-checklist", VoiceRisk.GREEN, "چک‌لیست تست گوشی",
+            "بایوس چک‌لیست تست گوشی",
+            "نتیجه ده مورد تست و نسخه برنامه فقط روی گوشی می‌ماند؛ گزارش خودکار ارسال نمی‌شود.",
+            "عمومی و راهنما"
+        ),
+        VoiceGuideEntry(
             "g-subscriptions", VoiceRisk.GREEN, "مدیر اشتراک‌ها",
             "بایوس مدیر اشتراک‌ها",
             "اشتراک‌های شخصی، جمع ماهانه و روز تمدید شمسی فقط روی گوشی می‌مانند.",
