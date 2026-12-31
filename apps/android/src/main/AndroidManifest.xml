@@ -4,6 +4,11 @@
          Torch via CameraManager needs no CAMERA permission. No call or
          SMS permission: dialer/messaging open pre-filled for the user. -->
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- DWP stage 3 lab: real transport to Dat's laboratory Backend with
+         synthetic data only. Lab addresses are restricted in code to
+         local/private hosts; cleartext is allowed only for emulator and
+         loopback hosts in network_security_config. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- «با روحام تماس بگیر»: read contacts only to resolve the spoken
          name for the touch-confirmed dialer preview. Requested only
@@ -31,6 +36,7 @@
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher_toolbox"
         android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Toolbox">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
