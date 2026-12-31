@@ -32,36 +32,6 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class DwpLabEmulatorB2Test {
 
-    private fun form(seed: Int, variant: Int): DwpCostForm {
-        val units = 4.0 + (seed % 5) + variant * 3.0
-        return DwpCostForm(
-            productNameFa = "شیرینی آزمایشگاهی $seed-$variant",
-            outputQuantity = units,
-            ingredients = listOf(
-                DwpIngredientRow(
-                    nameFa = "آرد نمونه",
-                    quantity = 1.0 + variant,
-                    unitFa = "کیلوگرم",
-                    unitPriceToman = 50_000L + seed * 1_000L + variant * 7_000L
-                ),
-                DwpIngredientRow(
-                    nameFa = "شکر نمونه",
-                    quantity = 0.5 + variant * 0.25,
-                    unitFa = "کیلوگرم",
-                    unitPriceToman = 40_000L + variant * 3_000L
-                )
-            ),
-            laborHours = 2.0 + variant,
-            hourlyWageToman = 100_000L + seed * 500L,
-            packagingToman = 20_000L + variant * 5_000L,
-            energyToman = 10_000L,
-            transportToman = 5_000L,
-            wastePercent = 2.0 + variant,
-            otherToman = 3_000L,
-            salePricePerUnitToman = 400_000L
-        )
-    }
-
     @Test
     fun novaReceivesRealB2ResultAndReceiptMatches() {
         val args = InstrumentationRegistry.getArguments()
@@ -74,8 +44,8 @@ class DwpLabEmulatorB2Test {
         val flow = DwpLabFlow(DwpLabTransport(DwpLabConfig(baseUrl!!)))
 
         // دو ورودی متفاوت: نتیجه باید از موتور واقعی بیاید و با ورودی عوض شود.
-        val first = flow.runFullFlow("بهای تمام‌شده شیرینی", form(seed, 0))
-        val second = flow.runFullFlow("بهای تمام‌شده شیرینی", form(seed, 1))
+        val first = flow.runFullFlow(DwpLabScenario(seed, 0))
+        val second = flow.runFullFlow(DwpLabScenario(seed, 1))
 
         for (outcome in listOf(first, second)) {
             assertTrue(outcome.messageFa, outcome.ok)

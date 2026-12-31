@@ -51,7 +51,7 @@ fun dwpValidateEnvelope(body: String?): JSONObject? {
     val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
     if (root.optString("contract_version") != DwpApiV1.CONTRACT_VERSION) return null
     if (root.optString("mode") != "local_sandbox") return null
-    if (root.optBoolean("effect_authorized", true)) return null
+    if (root.opt("effect_authorized") != false) return null
     return root.optJSONObject("data")
 }
 
@@ -119,9 +119,58 @@ fun dwpCycleVerdict(
         "نتیجه یا رسید معتبر نیست؛ چرخه کامل اعلام نمی‌شود.")
 }
 
-class DwpLabFlow(private val transport: DwpLabTransport) {
+/** Only independently generated synthetic inputs may enter the network flow. */
+data class DwpLabScenario(val seed: Int = 7, val variant: Int = 0) {
+    init { require(seed in 0..999 && variant in 0..1) }
+    fun form(): DwpCostForm = DwpCostForm(
+        productNameFa = "شیرینی آزمایشگاهی " + seed + "-" + variant,
+        outputQuantity = 4.0 + seed % 5 + variant * 3.0,
+        ingredients = listOf(
+            DwpIngredientRow("آرد نمونه", 1.0 + variant, "کیلوگرم",
+                50_000L + seed * 1_000L + variant * 7_000L),
+            DwpIngredientRow("شکر نمونه", 0.5 + variant * 0.25, "کیلوگرم",
+                40_000L + variant * 3_000L)
+        ),
+        laborHours = 2.0 + variant, hourlyWageToman = 100_000L + seed * 500L,
+        packagingToman = 20_000L + variant * 5_000L, energyToman = 10_000L,
+        transportToman = 5_000L, wastePercent = 2.0 + variant,
+        otherToman = 3_000L, salePricePerUnitToman = 400_000L
+    )
+    val query: String get() = "بهای تمام‌شده شیرینی"
+}
+
+/** Required numeric outputs and nonempty digests; never accept an empty output. */
+internal fun dwpValidCostOutput(result: JSONObject): JSONObject? {
+    val output = result.optJSONObject("output") ?: return null
+    fun decimal(name: String): java.math.BigDecimal? {
+        val value = output.opt(name)
+        if (value !is String && value !is Number) return null
+        val raw = value.toString()
+        if (raw.length > 80) return null
+        return raw.toBigDecimalOrNull()?.takeIf { it.scale() in -20..20 }
+    }
+    if (decimal("unit_cost")?.signum() !in listOf(0, 1)) return null
+    if (decimal("total_cost")?.signum() !in listOf(0, 1)) return null
+    if (decimal("profit_per_unit") == null) return null
+    if (output.has("margin_percent") && !output.isNull("margin_percent") &&
+        decimal("margin_percent") == null) return null
+    if (result.opt("input_digest").let { it !is String || it.isBlank() } ||
+        result.opt("output_digest").let { it !is String || it.isBlank() }) return null
+    return output
+}
+
+class DwpLabFlow(
+    private val transport: DwpLabTransport,
+    private val journal: DwpLabJournal = MemoryDwpLabJournal()
+) {
+    private var active: DwpLabCheckpoint? = null
+
+    private fun checkpoint(next: DwpLabCheckpoint) {
+        journal.save(next)
+        active = next
+    }
     private var seq = 0
-    private val prefix = "nova-lab-" + UUID.randomUUID().toString().take(8)
+    private val prefix = "nova-lab-" + UUID.randomUUID().toString()
     private fun key(): String = "$prefix-${++seq}"
 
     private class Step(val data: JSONObject, val raw: String?)
@@ -132,6 +181,11 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
         val headers = if (actor == null) emptyMap()
             else mapOf("Authorization" to "Bearer $actor")
         val idem = body?.optString("idempotency_key")?.takeIf { it.isNotBlank() }
+        if (method == "POST" && idem != null) {
+            val previous = checkNotNull(active) { "ثبت پایدار مأموریت موجود نیست." }
+            checkpoint(previous.copy(lastPath = path, lastKey = idem,
+                executeKey = if (path.endsWith("/execute")) idem else previous.executeKey))
+        }
         val r = transport.requestJson(method, path, body?.toString(), idem, headers)
         if (!r.ok) throw IllegalStateException(r.messageFa)
         val data = dwpValidateEnvelope(r.body)
@@ -145,15 +199,19 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
      * mission با ورودی فرم ← اجرا ← بازبینی ← نتیجه و تطبیق رسید ← پایان همکاری.
      * هر شکست، خطای صادقانه برمی‌گرداند؛ جایگزین Mock وجود ندارد.
      */
-    fun runFullFlow(query: String, form: DwpCostForm): DwpLabOutcome {
+    @Synchronized
+    fun runFullFlow(scenario: DwpLabScenario = DwpLabScenario()): DwpLabOutcome {
+        active = null
         return try {
+            journal.load()?.let { return pendingOutcome(it) }
+            val form = scenario.form()
             val health = call(null, "GET", DwpApiV1.HEALTH, null).data
             if (health.optString("mode") != "local_sandbox" ||
-                health.optBoolean("production_ready", true)
+                health.opt("production_ready") != false
             ) throw IllegalStateException("سرویس آزمایشگاهی B2 نیست؛ اتصال متوقف شد.")
 
             val discovery = call(DwpLabActors.OWNER, "POST", DwpApiV1.DISCOVERY, JSONObject()
-                .put("query", query).put("channel", "SMART_LIFE")
+                .put("query", scenario.query).put("channel", "SMART_LIFE")
                 .put("requested_skill", JSONObject.NULL).put("language", "fa")
                 .put("business_scope", "business").put("max_results", 3)).data
             val match = discovery.optJSONArray("matches")?.optJSONObject(0)
@@ -161,6 +219,9 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
             val employeeId = match.optString("employee_id")
             val skillId = match.optString("skill_id", "calculate_unit_cost_v1")
 
+            val initial = DwpLabCheckpoint(baseUrl = transport.baseUrl)
+            if (!journal.begin(initial)) return pendingOutcome(checkNotNull(journal.load()))
+            active = initial
             var hire = call(DwpLabActors.OWNER, "POST", DwpApiV1.HIRES, JSONObject()
                 .put("employee_id", employeeId).put("employee_version", 1)
                 .put("employment_type", "ONE_TIME")
@@ -170,7 +231,9 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                 .put("allowed_data", JSONArray().put("synthetic_cost_input"))
                 .put("duration_seconds", 600).put("cost_limit", "0")
                 .put("execution_limit", 1).put("idempotency_key", key())).data
-            val hireId = hire.optString("hire_id")
+            val hireId = hire.optString("hire_id").takeIf { it.isNotBlank() }
+                ?: error("شناسه همکاری در پاسخ موجود نیست.")
+            checkpoint(checkNotNull(active).copy(hireId = hireId))
             for ((action, actor) in listOf(
                 "submit_review" to DwpLabActors.OWNER,
                 "approve" to DwpLabActors.REVIEWER,
@@ -189,6 +252,7 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                 throw IllegalStateException("مجوز همکاری فعال نیست؛ مأموریت ساخته نشد.")
 
             val correlationId = key()
+            checkpoint(checkNotNull(active).copy(correlationId = correlationId))
             var mission = call(DwpLabActors.OWNER, "POST", DwpApiV1.MISSIONS, JSONObject()
                 .put("hire_id", hireId).put("employee_id", employeeId)
                 .put("skill_id", skillId).put("skill_version", "1.0.0")
@@ -198,7 +262,9 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                 .put("ttl_seconds", 180).put("budget_limit", "0")
                 .put("permission_scope", JSONArray().put("synthetic_cost_input"))
                 .put("input", dwpCostInputJson(form))).data
-            val missionId = mission.optString("mission_id")
+            val missionId = mission.optString("mission_id").takeIf { it.isNotBlank() }
+                ?: error("شناسه مأموریت در پاسخ موجود نیست.")
+            checkpoint(checkNotNull(active).copy(missionId = missionId))
             for ((action, actor) in listOf(
                 "request_approval" to DwpLabActors.OWNER,
                 "approve" to DwpLabActors.REVIEWER,
@@ -213,13 +279,12 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                 .put("idempotency_key", key())
             mission = call(DwpLabActors.WORKER, "POST",
                 DwpApiV1.missionExecute(missionId), executeBody).data
-            val missionReceipt = mission.optString("execution_receipt")
-            val resultId = mission.optString("result_reference")
-            // اجرای دوباره با همان بدنه باید همان پاسخ را برگرداند، نه اجرای دوم.
-            val replay = call(DwpLabActors.WORKER, "POST",
-                DwpApiV1.missionExecute(missionId), executeBody).data
-            if (replay.optString("execution_receipt") != missionReceipt)
-                throw IllegalStateException("اجرای تکراری رسید تازه ساخت؛ نتیجه پذیرفته نشد.")
+            val missionReceipt = mission.optString("execution_receipt").takeIf { it.isNotBlank() }
+                ?: error("رسید اجرا موجود نیست.")
+            val resultId = mission.optString("result_reference").takeIf { it.isNotBlank() }
+                ?: error("شناسه نتیجه موجود نیست.")
+            checkpoint(checkNotNull(active).copy(resultId = resultId, receipt = missionReceipt))
+            // Normal execution sends execute once. No automatic mutation replay.
 
             mission = call(DwpLabActors.REVIEWER, "POST",
                 DwpApiV1.missionTransition(missionId), JSONObject()
@@ -233,16 +298,17 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                     correlationId, result.optString("correlation_id")) ||
                 result.optString("quality_status") != "PASSED"
             ) throw IllegalStateException("رسید نتیجه با مأموریت نمی‌خواند؛ نتیجه پذیرفته نشد.")
-            val output = result.optJSONObject("output") ?: JSONObject()
+            val output = dwpValidCostOutput(result) ?: error("خروجی مالی Backend ناقص یا نامعتبر است.")
 
             val hireAfter = call(DwpLabActors.OWNER, "GET", DwpApiV1.hire(hireId), null).data
             val permAfter = call(DwpLabActors.OWNER, "GET",
                 DwpApiV1.hirePermission(hireId), null).data
             val terminated = hireAfter.optString("status") == "TERMINATED"
-            val revoked = permAfter.optBoolean("revoked", false)
+            val revoked = permAfter.opt("revoked") == true
             val verdict = dwpCycleVerdict(
                 resultValid = true, receiptMatched = true,
                 hireTerminated = terminated, permissionRevoked = revoked)
+            if (verdict.complete) { journal.clear(); active = null }
             DwpLabOutcome(
                 ok = verdict.complete,
                 messageFa = verdict.messageFa,
@@ -261,10 +327,66 @@ class DwpLabFlow(private val transport: DwpLabTransport) {
                 needsRecovery = verdict.needsRecovery,
                 resultEnvelopeJson = resultStep.raw
             )
-        } catch (e: IllegalStateException) {
-            DwpLabOutcome(false,
-                (e.message ?: "اتصال آزمایشگاهی ناموفق بود.") +
+        } catch (e: Exception) {
+            val saved = active ?: runCatching { journal.load() }.getOrNull()
+            if (saved != null) pendingOutcome(saved, e.message)
+            else DwpLabOutcome(false,
+                "اتصال آزمایشگاهی ناموفق بود: " + (e.message ?: "خطای نامشخص") +
                     " به Mock برگشته نشد و نتیجه‌ای جعل نشد.")
+        }
+    }
+
+    private fun pendingOutcome(saved: DwpLabCheckpoint, reason: String? = null) =
+        DwpLabOutcome(false,
+            (reason?.let { it + " " } ?: "") +
+                "مأموریت قبلی بلاتکلیف است؛ اجرای تازه مسدود است. به Mock برگشته نشد.",
+            hireId = saved.hireId, missionId = saved.missionId,
+            correlationId = saved.correlationId, resultId = saved.resultId,
+            executionReceipt = saved.receipt, needsRecovery = true)
+
+    /** Read-only reconciliation. Never replays execute, approves or creates a hire. */
+    @Synchronized
+    fun recoverPending(): DwpLabOutcome {
+        active = null
+        val saved = try { journal.load() } catch (_: Exception) {
+            return DwpLabOutcome(false, "ثبت بازیابی خوانده نشد؛ اجرای تازه مسدود است.", needsRecovery = true)
+        } ?: return DwpLabOutcome(false, "مأموریت بلاتکلیفی ثبت نشده است.")
+        if (saved.baseUrl != transport.baseUrl) return pendingOutcome(saved, "نشانی Backend تغییر کرده است.")
+        val hireId = saved.hireId ?: return pendingOutcome(saved, "شناسه همکاری نامشخص است؛ بررسی سمت دات لازم است.")
+        val missionId = saved.missionId ?: return pendingOutcome(saved, "شناسه مأموریت نامشخص است؛ بررسی سمت دات لازم است.")
+        return try {
+            val mission = call(DwpLabActors.OWNER, "GET", DwpApiV1.mission(missionId), null).data
+            val receipt = mission.optString("execution_receipt")
+            val resultId = mission.optString("result_reference")
+            if (receipt.isBlank() || resultId.isBlank() ||
+                (saved.receipt != null && saved.receipt != receipt) ||
+                (saved.resultId != null && saved.resultId != resultId))
+                return pendingOutcome(saved, "رسید یا نتیجه مأموریت هنوز قابل تطبیق نیست.")
+            val resultStep = call(DwpLabActors.OWNER, "GET", DwpApiV1.result(resultId), null)
+            val result = resultStep.data
+            if (!dwpReceiptMatches(receipt, result.optString("execution_receipt"),
+                    missionId, result.optString("mission_id"),
+                    saved.correlationId, result.optString("correlation_id")) ||
+                result.optString("quality_status") != "PASSED")
+                return pendingOutcome(saved, "رسید یا کیفیت نتیجه تأیید نشد.")
+            val output = dwpValidCostOutput(result) ?: return pendingOutcome(saved, "خروجی مالی نامعتبر است.")
+            val hire = call(DwpLabActors.OWNER, "GET", DwpApiV1.hire(hireId), null).data
+            val permission = call(DwpLabActors.OWNER, "GET", DwpApiV1.hirePermission(hireId), null).data
+            if (hire.optString("status") != "TERMINATED" || permission.opt("revoked") != true)
+                return pendingOutcome(saved, "پایان همکاری و لغو مجوز هنوز تأیید نشده است.")
+            journal.clear()
+            DwpLabOutcome(true, "نتیجه همان مأموریت بازیابی شد؛ اجرای تازه انجام نشد.",
+                hireId = hireId, missionId = missionId, resultId = resultId,
+                correlationId = saved.correlationId, executionReceipt = receipt,
+                inputDigest = result.optString("input_digest"), outputDigest = result.optString("output_digest"),
+                unitCost = output.optString("unit_cost"), totalCost = output.optString("total_cost"),
+                profitPerUnit = output.optString("profit_per_unit"),
+                marginPercent = output.optString("margin_percent")
+                    .takeIf { output.has("margin_percent") && !output.isNull("margin_percent") },
+                hireTerminated = true, permissionRevoked = true, completeCycle = true,
+                resultEnvelopeJson = resultStep.raw)
+        } catch (e: Exception) {
+            pendingOutcome(saved, e.message)
         }
     }
 }

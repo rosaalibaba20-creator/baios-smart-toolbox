@@ -1,6 +1,8 @@
 package ir.baios.toolbox.dwp
 
 import java.io.IOException
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -24,6 +26,7 @@ data class DwpLabConfig(
     val isLabAddress: Boolean get() {
         val url = runCatching { URL(normalizedBaseUrl) }.getOrNull() ?: return false
         if (url.protocol != "http" && url.protocol != "https") return false
+        if (url.userInfo != null || url.query != null || url.ref != null || url.path.isNotEmpty()) return false
         val host = url.host.lowercase()
         if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "10.0.2.2") return true
         val parts = host.split(".").map { it.toIntOrNull() }
@@ -51,6 +54,7 @@ class DwpLabTransport(
     private val opener: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
 ) : DwpTransport {
     override val isMock: Boolean = false
+    internal val baseUrl: String get() = config.normalizedBaseUrl
 
     override fun request(method: String, path: String, idempotencyKey: String?): DwpTransportResult {
         val r = requestJson(method, path, null, idempotencyKey)
@@ -73,8 +77,11 @@ class DwpLabTransport(
         if (!isAllowed(verb, path)) return DwpLabResult(false, null, null, "lab_blocked",
             "متد یا مسیر با قرارداد DWP نسخه ۱ نمی‌خواند؛ درخواست ارسال نشد.")
         var connection: HttpURLConnection? = null
+        var responseCode: Int? = null
         return try {
-            connection = opener(URL(config.urlFor(path))).apply {
+            val opened = opener(URL(config.urlFor(path)))
+            connection = opened
+            opened.apply {
                 requestMethod = verb
                 // مرحله پنجم: تغییر مسیر خودکار خاموش؛ مقصد تازه هرگز خودکار دنبال نمی‌شود.
                 instanceFollowRedirects = false
@@ -90,23 +97,27 @@ class DwpLabTransport(
                     outputStream.use { it.write(bodyJson.toByteArray(Charsets.UTF_8)) }
                 }
             }
-            val code = connection.responseCode
+            val code = opened.responseCode
+            responseCode = code
             if (code in 300..399) {
-                val location = connection.getHeaderField("Location")
+                val location = opened.getHeaderField("Location")
                 val allowed = isRedirectDestinationAllowed(config, location)
                 return DwpLabResult(false, code, null, "lab_redirect_blocked",
                     if (allowed) "Backend آزمایشگاهی تغییر مسیر خواست؛ تغییر مسیر خودکار خاموش است و مقصد مجاز هم خودکار دنبال نشد."
                     else "Backend آزمایشگاهی تغییر مسیر به مقصد غیرمجاز خواست؛ درخواست متوقف شد و مقصد دنبال نشد.")
             }
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            val stream = if (code in 200..299) opened.inputStream else opened.errorStream
+            val body = stream?.use { readDwpResponse(it) }
             if (code in 200..299) DwpLabResult(true, code, body, "lab_backend",
                 "پاسخ واقعی Backend آزمایشگاهی دریافت شد.")
             else DwpLabResult(false, code, body, "lab_backend",
                 "Backend آزمایشگاهی خطا برگرداند؛ نتیجه موفق ثبت نشد.")
+        } catch (e: DwpResponseTooLarge) {
+            DwpLabResult(false, responseCode, null, "lab_response_too_large",
+                "حجم پاسخ Backend بیش از حد مجاز است؛ نتیجه پذیرفته نشد.")
         } catch (e: IOException) {
             DwpLabResult(false, null, null, "lab_disconnected",
-                "ارتباط با Backend آزمایشگاهی قطع است؛ همان مأموریت با همان کلید یکتایی بازیابی می‌شود و اجرای تازه ساخته نمی‌شود.")
+                "ارتباط با Backend آزمایشگاهی قطع است؛ وضعیت درخواست نامشخص است و نباید اجرای تازه ساخته شود.")
         } finally {
             connection?.disconnect()
         }
@@ -134,6 +145,7 @@ class DwpLabTransport(
 
         /** تطبیق متد و قالب مسیر با جدول رسمی قرارداد؛ شناسه واقعی در مسیر مجاز است. */
         fun isAllowed(method: String, path: String): Boolean {
+            if (path.contains('#')) return false
             val clean = path.substringBefore('?')
             return DwpApiV1.METHODS.any { (template, methods) ->
                 method.uppercase() in methods && matches(template, clean)
@@ -143,7 +155,7 @@ class DwpLabTransport(
         private fun matches(template: String, path: String): Boolean {
             val t = template.split('/'); val p = path.split('/')
             if (t.size != p.size) return false
-            return t.zip(p).all { (a, b) -> a == b || (a.startsWith("{") && b.isNotBlank()) }
+            return t.zip(p).all { (a, b) -> a == b || (a.startsWith("{") && b != "." && b != ".." && b.matches(Regex("[A-Za-z0-9._-]{1,128}"))) }
         }
     }
 }
@@ -167,4 +179,18 @@ data class DwpLabMissionGuard(
 
     /** در قطع ارتباط، بازیابی با همان شناسه و همان کلید یکتایی. */
     fun recoveryPath(): String = DwpApiV1.mission(missionId)
+}
+
+internal const val DWP_MAX_RESPONSE_BYTES = 1024 * 1024
+internal class DwpResponseTooLarge : IOException()
+internal fun readDwpResponse(input: InputStream, maxBytes: Int = DWP_MAX_RESPONSE_BYTES): String {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = input.read(buffer)
+        if (count == -1) break
+        if (count > maxBytes - out.size()) throw DwpResponseTooLarge()
+        out.write(buffer, 0, count)
+    }
+    return out.toByteArray().toString(Charsets.UTF_8)
 }

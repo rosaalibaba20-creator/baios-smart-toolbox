@@ -77,4 +77,22 @@ class DwpLabTransportTest {
         assertTrue(cancelled!!.cancelled)
         assertNull(cancelled.markExecuteSent())
     }
+
+    @Test fun responseLimitIsAppliedToActualBytes() {
+        assertEquals("abcd", readDwpResponse("abcd".byteInputStream(), 4))
+        assertTrue(runCatching {
+            readDwpResponse("abcde".byteInputStream(), 4)
+        }.exceptionOrNull() is DwpResponseTooLarge)
+        assertTrue(runCatching {
+            readDwpResponse("آب".byteInputStream(), 3)
+        }.exceptionOrNull() is DwpResponseTooLarge)
+    }
+
+    @Test fun rejectsAmbiguousBaseUrlsAndTraversalIds() {
+        assertFalse(DwpLabConfig("http://127.0.0.1:8769?x=1").isLabAddress)
+        assertFalse(DwpLabConfig("http://user@127.0.0.1:8769").isLabAddress)
+        assertFalse(DwpLabConfig("http://127.0.0.1:8769/other").isLabAddress)
+        assertFalse(DwpLabTransport.isAllowed("GET", DwpApiV1.mission("..")))
+        assertFalse(DwpLabTransport.isAllowed("GET", DwpApiV1.mission("%2e%2e")))
+    }
 }

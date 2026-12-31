@@ -65,9 +65,53 @@ class DwpLabFlowTest {
             ingredients = listOf(DwpIngredientRow("آرد نمونه", 2.0, "کیلوگرم", 50_000)),
             salePricePerUnitToman = 100_000
         )
-        val outcome = flow.runFullFlow("بهای تولید شیرینی من را حساب کن", form)
+        val outcome = flow.runFullFlow(DwpLabScenario())
         assertFalse(outcome.ok)
         assertTrue(outcome.messageFa.contains("به Mock برگشته نشد"))
         assertNull(outcome.unitCost)
+    }
+
+    @Test fun rejectsMissingOrInvalidFinancialOutput() {
+        val result = org.json.JSONObject().put("input_digest", "input").put("output_digest", "output")
+        assertNull(dwpValidCostOutput(result))
+        val output = org.json.JSONObject().put("unit_cost", "10").put("total_cost", "100")
+            .put("profit_per_unit", "-2")
+        result.put("output", output)
+        assertNotNull(dwpValidCostOutput(result))
+        output.put("unit_cost", "NaN")
+        assertNull(dwpValidCostOutput(result))
+        output.put("unit_cost", "-1")
+        assertNull(dwpValidCostOutput(result))
+        output.put("unit_cost", "10").put("margin_percent", "invalid")
+        assertNull(dwpValidCostOutput(result))
+        output.put("margin_percent", org.json.JSONObject.NULL)
+        assertNotNull(dwpValidCostOutput(result))
+        result.remove("input_digest")
+        assertNull(dwpValidCostOutput(result))
+    }
+
+    @Test fun pendingJournalBlocksNewNetworkFlowAcrossInstances() {
+        val journal = MemoryDwpLabJournal()
+        val pending = DwpLabCheckpoint("http://127.0.0.1:8769", hireId = "h1",
+            missionId = "m1", correlationId = "c1", lastKey = "k1", executeKey = "k1")
+        assertTrue(journal.begin(pending))
+        assertFalse(journal.begin(pending.copy(missionId = "m2")))
+        val transport = DwpLabTransport(DwpLabConfig(pending.baseUrl)) {
+            throw AssertionError("Network must not be called for new flow")
+        }
+        val outcome = DwpLabFlow(transport, journal).runFullFlow()
+        assertFalse(outcome.ok)
+        assertTrue(outcome.needsRecovery)
+        assertEquals("m1", outcome.missionId)
+        assertEquals(pending, journal.load())
+        assertEquals(pending, DwpLabCheckpoint.decode(pending.encode()))
+    }
+
+    @Test fun syntheticScenariosAreIndependentAndDifferent() {
+        val one = dwpCostInputJson(DwpLabScenario(7, 0).form())
+        val two = dwpCostInputJson(DwpLabScenario(7, 1).form())
+        assertTrue(one.getString("product_name").contains("آزمایشگاهی"))
+        assertFalse(one.toString() == two.toString())
+        assertTrue(runCatching { DwpLabScenario(7, 2) }.isFailure)
     }
 }

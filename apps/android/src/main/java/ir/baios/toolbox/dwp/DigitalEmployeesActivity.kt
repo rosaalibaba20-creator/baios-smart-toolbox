@@ -64,6 +64,12 @@ class DigitalEmployeesActivity : ComponentActivity() {
     }
 }
 
+// Process-wide state holds no Activity reference; rotation cannot launch another flow.
+private object DwpLabUiSession {
+    var busy by mutableStateOf(false)
+    var outcome by mutableStateOf<DwpLabOutcome?>(null)
+}
+
 private fun faNumber(value: Long): String =
     "%,d".format(value).replace(',', '٬')
 
@@ -363,39 +369,63 @@ private fun DigitalEmployeesScreen(onBack: () -> Unit) {
                     mutableStateOf(prefs.getString("lab_base_url", "http://127.0.0.1:8769")
                         ?: "http://127.0.0.1:8769")
                 }
-                var labBusy by remember { mutableStateOf(false) }
-                var labOutcome by remember { mutableStateOf<DwpLabOutcome?>(null) }
+                var alternateScenario by remember { mutableStateOf(false) }
+                val labJournal = remember { PrefsDwpLabJournal(context.applicationContext) }
+                val labBusy = DwpLabUiSession.busy
+                val labOutcome = DwpLabUiSession.outcome
+                val pendingRead = runCatching { labJournal.load() }
+                val pending = pendingRead.getOrNull()
+                val blocked = pending != null || pendingRead.isFailure
+                fun launchLab(recover: Boolean) {
+                    if (DwpLabUiSession.busy) return
+                    DwpLabUiSession.busy = true
+                    DwpLabUiSession.outcome = null
+                    val address = if (recover) pending?.baseUrl ?: labBaseUrl else labBaseUrl
+                    val scenario = DwpLabScenario(variant = if (alternateScenario) 1 else 0)
+                    val flow = DwpLabFlow(DwpLabTransport(DwpLabConfig(address)), labJournal)
+                    prefs.edit().putString("lab_base_url", address).apply()
+                    Thread {
+                        val outcome = runCatching {
+                            if (recover) flow.recoverPending() else flow.runFullFlow(scenario)
+                        }.getOrElse {
+                            DwpLabOutcome(false, "عملیات آزمایشگاهی متوقف شد؛ وضعیت ثبت را بررسی کنید.")
+                        }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            DwpLabUiSession.outcome = outcome
+                            DwpLabUiSession.busy = false
+                        }
+                    }.start()
+                }
                 Column(Modifier.fillMaxWidth().navaGlass().padding(14.dp)) {
                     Text("اتصال آزمایشگاهی B2 دات (فقط Debug)", color = Color.White,
                         fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "سرویس B2 روی رایانه آزمایشگاه اجرا و با adb reverse به شبیه‌ساز وصل می‌شود. " +
-                            "داده مصنوعی است و نتیجه از موتور واقعی دات می‌آید، نه Mock.",
+                            "فقط داده ثابت مصنوعی ارسال می‌شود؛ فرم و عبارت جست‌وجوی شخصی شما ارسال نمی‌شوند.",
                         color = Color.White, fontSize = 13.sp
                     )
-                    OutlinedTextField(labBaseUrl, { labBaseUrl = it },
+                    OutlinedTextField(labBaseUrl, { labBaseUrl = it }, enabled = !labBusy && !blocked,
                         label = { Text("نشانی پایه آزمایشگاهی") },
                         modifier = Modifier.fillMaxWidth())
-                    TextButton(enabled = !labBusy, onClick = {
-                        if (!form.isReadyForReview) {
-                            notice = "فرم هزینه هنوز ناقص است."
-                        } else {
-                            labBusy = true; labOutcome = null
-                            prefs.edit().putString("lab_base_url", labBaseUrl).apply()
-                            val snapshot = form; val snapshotQuery = query
-                            Thread {
-                                val outcome = DwpLabFlow(
-                                    DwpLabTransport(DwpLabConfig(labBaseUrl))
-                                ).runFullFlow(snapshotQuery, snapshot)
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    labOutcome = outcome; labBusy = false
-                                    notice = outcome.messageFa
-                                }
-                            }.start()
-                        }
-                    }) {
-                        Text(if (labBusy) "در حال اتصال به B2…" else "اجرای مأموریت الهام روی B2",
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(alternateScenario, { alternateScenario = it }, enabled = !labBusy && !blocked)
+                        Text("سناریوی مصنوعی دوم", color = Color.White)
+                    }
+                    TextButton(enabled = !labBusy && !blocked, onClick = { launchLab(false) }) {
+                        Text(if (labBusy) "در حال اتصال به B2…" else "اجرای مأموریت نمونه روی B2",
                             color = Color.White)
+                    }
+                    if (blocked) {
+                        Text("اجرای جدید تا تعیین تکلیف مأموریت قبلی مسدود است.", color = Color(0xFFFF8A80))
+                        pending?.let {
+                            Text("همکاری: " + (it.hireId ?: "نامشخص") +
+                                " | مأموریت: " + (it.missionId ?: "نامشخص"), color = Color.White)
+                            Text("کلید آخر: " + (it.lastKey ?: "نامشخص") +
+                                " | کلید اجرا: " + (it.executeKey ?: "ارسال نشده"), color = Color.White)
+                        }
+                        TextButton(enabled = !labBusy && pending != null, onClick = { launchLab(true) }) {
+                            Text("بررسی و بازیابی بدون اجرای مجدد", color = Color.White)
+                        }
                     }
                     labOutcome?.let { outcome ->
                         if (outcome.ok) {
