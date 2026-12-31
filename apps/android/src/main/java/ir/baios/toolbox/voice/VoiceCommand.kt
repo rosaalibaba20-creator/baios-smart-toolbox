@@ -341,6 +341,9 @@ object VoiceCommandParser {
         if ("رادار خرید" in t || "خرید تکراری" in t || "موعد خرید" in t) {
             return VoiceCommand("repeat_radar_open", VoiceRisk.GREEN, t)
         }
+        if ("چک لیست تست گوشی" in t || "چک‌لیست تست گوشی" in t || "تست گوشی" in t) {
+            return VoiceCommand("phone_test_checklist_open", VoiceRisk.GREEN, t)
+        }
         if ("مدیر اشتراک" in t || "اشتراک ها" in t || "اشتراک‌ها" in t) {
             return VoiceCommand("subscriptions_open", VoiceRisk.GREEN, t)
         }
