@@ -35,7 +35,7 @@ data class BackupSnapshot(
  */
 object LocalBackupOps {
     const val MAX_BACKUPS_PER_ROOM = 10
-    private const val VERSION = "v1"
+    private const val VERSION = "v2"
 
     fun allowedStoresFor(room: AppRoom): List<Pair<String, String>> = listOf(
         room.storageName to "یادداشت‌های ${room.titleFa}",
@@ -90,6 +90,7 @@ object LocalBackupOps {
             .replace("|", "\\p")
             .replace("=", "\\e")
             .replace(";", "\\s")
+            .replace(",", "\\c")
 
     private fun unescape(s: String): String = buildString {
         var i = 0
@@ -104,6 +105,7 @@ object LocalBackupOps {
                     'p' -> append('|')
                     'e' -> append('=')
                     's' -> append(';')
+                    'c' -> append(',')
                     else -> append(s[i + 1])
                 }
                 i += 2
@@ -140,7 +142,7 @@ object LocalBackupOps {
             if (line.isBlank()) return@mapNotNull null
             val parts = line.split('\t')
             if (parts.size != 5) return@mapNotNull null
-            if (unescape(parts[0]) != VERSION) return@mapNotNull null
+            if (unescape(parts[0]) !in setOf("v1", VERSION)) return@mapNotNull null
             if (unescape(parts[2]) != expectedRoom.id) return@mapNotNull null
             val ts = unescape(parts[3]).toLongOrNull() ?: return@mapNotNull null
             val sectionsRaw = parts[4]

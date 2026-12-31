@@ -278,6 +278,14 @@ object FinanceBoxOps {
         item.room == room && (kind == null || item.kind == kind)
     }
 
+    /** Add missing demo records without overwriting existing records. */
+    fun mergeDemoStarters(existing: List<FinanceEntry>, starters: List<FinanceEntry>,
+                          room: AppRoom): List<FinanceEntry> {
+        val scoped = existing.filter { it.room == room }
+        val ids = scoped.map { it.id }.toMutableSet()
+        return scoped + starters.filter { it.room == room && it.isDemo && ids.add(it.id) }
+    }
+
     fun monthlyReport(
         entries: List<FinanceEntry>,
         room: AppRoom,
@@ -285,7 +293,7 @@ object FinanceBoxOps {
         month: Int
     ): MonthlyFinanceReport {
         val monthEntries = entries.filter { item ->
-            if (item.room != room) return@filter false
+            if (item.room != room || item.isDemo) return@filter false
             val date = parseJalaliDate(item.jalaliDate) ?: return@filter false
             date.year == year && date.month == month
         }
@@ -555,7 +563,8 @@ object LocalFinanceBoxStore {
     fun restoreDemoStarters(context: Context, room: AppRoom): List<FinanceEntry> {
         val today = JalaliCalendar.today()
         val starters = FinanceBoxDemoSeed.startersFor(room, today.year, today.month)
-        save(context, room, starters)
-        return starters
+        val updated = FinanceBoxOps.mergeDemoStarters(load(context, room), starters, room)
+        save(context, room, updated)
+        return updated
     }
 }

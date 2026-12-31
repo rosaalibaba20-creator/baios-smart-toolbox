@@ -99,4 +99,24 @@ class FinanceBoxTest {
         assertTrue(deleted)
         assertTrue(afterDelete.isEmpty())
     }
+
+    @Test
+    fun demoRecordsNeverAffectActualReportOrOverwriteRealEntries() {
+        val room = AppRoom.BUSINESS
+        val demo = FinanceBoxDemoSeed.startersFor(room, 1405, 10)
+        val actual = FinanceEntry(demo.first().id, FinanceEntryKind.INCOME,
+            1_000_000L, "فروش", "1405/10/01", room = room)
+        val merged = FinanceBoxOps.mergeDemoStarters(listOf(actual), demo, room)
+        assertEquals(actual, merged.first())
+        assertEquals(merged.size, merged.map { it.id }.distinct().size)
+        assertEquals(merged, FinanceBoxOps.mergeDemoStarters(merged, demo, room))
+        val report = FinanceBoxOps.monthlyReport(listOf(actual) + demo, room, 1405, 10)
+        assertEquals(1_000_000L, report.totalIncome)
+        assertEquals(0L, report.totalExpense)
+        assertEquals(0L, report.totalReceivable)
+        assertEquals(0L, report.totalPayable)
+        assertEquals(1_000_000L, report.netBalance)
+        assertTrue(report.expenseBreakdown.isEmpty())
+        assertEquals(0L, FinanceBoxOps.monthlyReport(demo, room, 1405, 10).netBalance)
+    }
 }

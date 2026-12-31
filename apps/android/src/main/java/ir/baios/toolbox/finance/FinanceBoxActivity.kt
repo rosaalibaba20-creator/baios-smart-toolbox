@@ -519,8 +519,8 @@ private fun MonthlyReportCard(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SummaryBox("درآمد", FinanceBoxOps.formatToman(report.totalIncome), FinSaved, Modifier.weight(1f))
-                SummaryBox("هزینه", FinanceBoxOps.formatToman(report.totalExpense), FinWarn, Modifier.weight(1f))
+                SummaryBox("درآمد واقعی", FinanceBoxOps.formatToman(report.totalIncome), FinSaved, Modifier.weight(1f))
+                SummaryBox("هزینه واقعی", FinanceBoxOps.formatToman(report.totalExpense), FinWarn, Modifier.weight(1f))
             }
             Row(
                 Modifier.fillMaxWidth(),
@@ -537,7 +537,7 @@ private fun MonthlyReportCard(
 
             if (report.expenseBreakdown.isEmpty()) {
                 Text(
-                    "در این ماه هزینه‌ای روی گوشی ثبت نشده است.",
+                    "در این ماه هزینه واقعی روی گوشی ثبت نشده است.",
                     color = FinSoftText,
                     fontSize = 12.sp
                 )

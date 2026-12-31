@@ -58,4 +58,20 @@ class LocalBackupTest {
         )
         assertEquals(listOf("یادداشت‌ها: ۱ مورد"), preview)
     }
+
+    @Test
+    fun commasAndLiteralEscapesRoundTripAndLegacyStillReadable() {
+        val room = AppRoom.LIFE
+        val snap = LocalBackupOps.buildSnapshot(room, 100L, listOf(
+            BackupSection(room.storageName, "یادداشت", mapOf(
+                "key,=\\c" to "علی,رضا،متن|=;\\c\nخط دوم"
+            ))
+        ), id = "comma")
+        assertEquals(listOf(snap),
+            LocalBackupOps.decodeSnapshots(LocalBackupOps.encodeSnapshots(listOf(snap), room), room))
+        val legacy = listOf("v1", "old", room.id, "100",
+            room.storageName + "|عنوان|key=value").joinToString("\t")
+        assertEquals("value", LocalBackupOps.decodeSnapshots(legacy, room)
+            .single().sections.single().entries["key"])
+    }
 }

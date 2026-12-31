@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import java.io.File
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.GZIPInputStream
 
 /** App-private storage for the optional TinyASR prerequisite files. */
@@ -32,39 +34,12 @@ class TinyAsrStore(context: Context) {
      *  A bad/truncated file never replaces the previous working file. */
     fun import(uri: Uri, model: Boolean): Result<Long> = runCatching {
         val target = if (model) modelFile else vadFile
-        val temp = File(dir, target.name + ".part")
-        temp.delete()
         val raw = appContext.contentResolver.openInputStream(uri)
             ?: error("فایل انتخاب‌شده خوانده نشد")
-        raw.use { input ->
-            val buffered = input.buffered()
-            buffered.mark(2)
-            val first = buffered.read()
-            val second = buffered.read()
-            buffered.reset()
-            val source: InputStream =
-                if (first == 0x1f && second == 0x8b) GZIPInputStream(buffered) else buffered
-            source.use { decoded ->
-                temp.outputStream().use { out -> decoded.copyTo(out) }
-            }
-        }
-        val bytes = temp.length()
-        val valid = if (model) TinyAsrModel.validModelSize(bytes)
-        else TinyAsrModel.validVadSize(bytes)
-        if (!valid) {
-            temp.delete()
-            error(
-                if (model) "این فایل مدل فارسی معتبر نیست یا کامل دانلود نشده است."
-                else "این فایل تشخیص سکوت معتبر نیست یا کامل دانلود نشده است."
-            )
-        }
-        if (target.exists() && !target.delete()) {
-            temp.delete()
-            error("فایل قبلی جایگزین نشد؛ دوباره تلاش کن.")
-        }
-        if (!temp.renameTo(target)) {
-            temp.copyTo(target, overwrite = true)
-            temp.delete()
+        val bytes = raw.use { input ->
+            installTinyAsrFile(input, target,
+                if (model) 70_000_000L else 6_000_000L,
+                if (model) TinyAsrModel::validModelSize else TinyAsrModel::validVadSize)
         }
         if (isInstalled()) enabled = true
         bytes
@@ -76,5 +51,43 @@ class TinyAsrStore(context: Context) {
         File(dir, TinyAsrModel.MODEL_FILE + ".part").delete()
         File(dir, TinyAsrModel.VAD_FILE + ".part").delete()
         enabled = false
+    }
+}
+
+/** Bound decoded size before atomic replacement; never delete the old model first. */
+internal fun installTinyAsrFile(
+    input: InputStream, target: File, maxBytes: Long,
+    validSize: (Long) -> Boolean,
+    replace: (File, File) -> Unit = { temp, dest ->
+        Files.move(temp.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING)
+    }
+): Long {
+    val temp = File.createTempFile(target.name + ".", ".part", requireNotNull(target.parentFile))
+    try {
+        val buffered = input.buffered()
+        buffered.mark(2)
+        val first = buffered.read()
+        val second = buffered.read()
+        buffered.reset()
+        val source = if (first == 0x1f && second == 0x8b) GZIPInputStream(buffered) else buffered
+        var bytes = 0L
+        source.use { decoded ->
+            temp.outputStream().use { out ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = decoded.read(buffer)
+                    if (count == -1) break
+                    require(count.toLong() <= maxBytes - bytes) { "حجم فایل مدل بیش از حد مجاز است." }
+                    out.write(buffer, 0, count)
+                    bytes += count
+                }
+            }
+        }
+        require(validSize(bytes)) { "فایل مدل معتبر نیست یا کامل دانلود نشده است." }
+        replace(temp, target)
+        return bytes
+    } finally {
+        temp.delete()
     }
 }
