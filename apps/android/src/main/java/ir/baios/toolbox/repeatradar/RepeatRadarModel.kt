@@ -354,7 +354,7 @@ object RepeatRadarModel {
                             val day = historyArray.optLong(j, Long.MIN_VALUE)
                             if (day != Long.MIN_VALUE) add(day)
                         }
-                    }.distinct().sorted()
+                    }.distinct() // preserve stored purchase-history order on round-trip
                     add(
                         RepeatItem(
                             id = o.optLong("id", i.toLong() + 1),
