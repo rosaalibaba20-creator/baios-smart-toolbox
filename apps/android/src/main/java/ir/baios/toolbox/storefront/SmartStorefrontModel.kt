@@ -104,14 +104,17 @@ data class CustomerStorefrontItem(
     val priceConfirmedAtMillis: Long?
 )
 
-fun StorefrontProduct.toCustomerItem(): CustomerStorefrontItem? =
-    if (!isCustomerVisible) null else CustomerStorefrontItem(
+fun StorefrontProduct.toCustomerItem(): CustomerStorefrontItem? {
+    if (!isCustomerVisible) return null
+    val price = priceToman ?: return null
+    return CustomerStorefrontItem(
         id = id, name = name, brand = brand, category = category, color = color,
-        size = size, priceToman = priceToman ?: return null,
+        size = size, priceToman = price,
         stockLabelFa = if (isOutOfStock) "ناموجود" else "موجود",
         description = description, photoPath = photoPath,
         priceConfirmedAtMillis = priceConfirmedAtMillis
     )
+}
 
 data class StorefrontSummary(
     val total: Int,

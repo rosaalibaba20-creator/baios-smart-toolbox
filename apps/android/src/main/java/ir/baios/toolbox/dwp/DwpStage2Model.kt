@@ -121,17 +121,66 @@ data class DwpCostPreview(
     }
 }
 
-/** مسیر اتصال API نسخه یک دات؛ تا تحویل سرویس واقعی فقط Mock. */
+/** مسیرهای رسمی قرارداد دات نسخه ۱؛ تا تحویل سرویس واقعی فقط Mock.
+ * منبع: baios-digital-workforce شاخه dev/dwp-contract-v1،
+ * contracts/dwp/openapi.json نسخه 1.0.0، مسیر پایه /dwp/v1. */
 object DwpApiV1 {
     const val CONTRACT_VERSION = "1.0.0"
-    const val BASE_PATH = "/api/dwp/v1"
+    const val BASE_PATH = "/dwp/v1"
+    const val HEALTH = "$BASE_PATH/health"
     const val EMPLOYEES = "$BASE_PATH/employees"
-    const val DISCOVER = "$BASE_PATH/employees/discover"
-    const val HIRING = "$BASE_PATH/hiring"
+    fun employee(employeeId: String) = "$EMPLOYEES/$employeeId"
+    const val SKILLS = "$BASE_PATH/skills"
+    const val DISCOVERY = "$BASE_PATH/discovery"
+    const val HIRES = "$BASE_PATH/hires"
+    fun hire(hireId: String) = "$HIRES/$hireId"
+    fun hireTransition(hireId: String) = "$HIRES/$hireId/transition"
+    fun hirePermission(hireId: String) = "$HIRES/$hireId/permission"
     const val MISSIONS = "$BASE_PATH/missions"
-    fun mission(id: String) = "$MISSIONS/$id"
-    fun missionResult(id: String) = "$MISSIONS/$id/result"
-    fun permissions(employeeId: String) = "$BASE_PATH/employees/$employeeId/permissions"
+    fun mission(missionId: String) = "$MISSIONS/$missionId"
+    fun missionTransition(missionId: String) = "$MISSIONS/$missionId/transition"
+    fun missionExecute(missionId: String) = "$MISSIONS/$missionId/execute"
+    fun result(resultId: String) = "$BASE_PATH/results/$resultId"
+    const val EVENTS = "$BASE_PATH/events"
+    const val METRICS = "$BASE_PATH/metrics"
+    const val TARIFFS = "$BASE_PATH/tariffs"
+
+    /** متد رسمی هر مسیر در OpenAPI نسخه ۱؛ کلید، قالب مسیر بدون شناسه واقعی است. */
+    val METHODS: Map<String, Set<String>> = mapOf(
+        HEALTH to setOf("GET"),
+        EMPLOYEES to setOf("GET"),
+        "$EMPLOYEES/{employee_id}" to setOf("GET"),
+        SKILLS to setOf("GET"),
+        DISCOVERY to setOf("POST"),
+        HIRES to setOf("GET", "POST"),
+        "$HIRES/{hire_id}" to setOf("GET"),
+        "$HIRES/{hire_id}/transition" to setOf("POST"),
+        "$HIRES/{hire_id}/permission" to setOf("GET"),
+        MISSIONS to setOf("GET", "POST"),
+        "$MISSIONS/{mission_id}" to setOf("GET"),
+        "$MISSIONS/{mission_id}/transition" to setOf("POST"),
+        "$MISSIONS/{mission_id}/execute" to setOf("POST"),
+        "$BASE_PATH/results/{result_id}" to setOf("GET"),
+        EVENTS to setOf("GET"),
+        METRICS to setOf("GET"),
+        TARIFFS to setOf("GET")
+    )
+
+    /** فیلدهای الزامی بدنه درخواست طبق Schema رسمی قرارداد. */
+    val REQUIRED_REQUEST_FIELDS: Map<String, List<String>> = mapOf(
+        DISCOVERY to listOf("query", "channel", "requested_skill", "language", "business_scope", "max_results"),
+        HIRES to listOf("employee_id", "employee_version", "employment_type", "allowed_skills",
+            "allowed_actions", "allowed_data", "duration_seconds", "cost_limit",
+            "execution_limit", "idempotency_key"),
+        "$HIRES/{hire_id}/transition" to listOf("action", "expected_revision",
+            "idempotency_key", "confirm", "duration_seconds"),
+        MISSIONS to listOf("hire_id", "employee_id", "skill_id", "skill_version",
+            "correlation_id", "idempotency_key", "input_reference", "expected_output",
+            "priority", "ttl_seconds", "budget_limit", "permission_scope", "input"),
+        "$MISSIONS/{mission_id}/transition" to listOf("action", "expected_revision",
+            "idempotency_key", "confirm"),
+        "$MISSIONS/{mission_id}/execute" to listOf("expected_revision", "idempotency_key")
+    )
 }
 
 interface DwpTransport {
