@@ -56,6 +56,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("trust-receipts", "رسید اعتماد", BaiosStatus.BUILT, "نمایشی و محلی؛ از اینجا باز می‌شود", "trust_receipts"),
         BaiosItem("sales-lab", "آزمایشگاه فروش هفت‌روزه", BaiosStatus.BUILT, "نمایشی و محلی در اتاق کسب‌وکار: هدف، وضعیت پایه، سه پیشنهاد شفاف، برنامه هفت‌روزه، ثبت دستی نتیجه با تاریخچه اصلاح و گزارش قبل و بعد؛ بدون تبلیغ، پیام، پرداخت یا کمپین واقعی؛ از اینجا، اتاق کسب‌وکار و فرمان صوتی «بایوس آزمایشگاه فروش» باز می‌شود", "sales_lab"),
         BaiosItem("campaign-network", "همکاری تبلیغاتی فروشگاه‌های محلی", BaiosStatus.PARTIAL, "نمایشی و محلی در اتاق کسب‌وکار با سه سناریوی همدان، تأیید جداگانه هر شریک، کد ارجاع یکتا و قابل ابطال، داشبورد تجمیعی و کنترل تقلب؛ بدون پیام، انتشار، پرداخت یا تسویه واقعی و بدون تبادل اطلاعات شخصی مشتری؛ از اینجا و فرمان صوتی «بایوس همکاری تبلیغاتی» باز می‌شود", "campaign_network"),
+        BaiosItem("digital-employees", "کارمندان دیجیتال من", BaiosStatus.PARTIAL, "حالت آزمایشگاهی قرارداد DWP نسخه ۱ با داده ساختگی: پیدا کردن متخصص، کارت الهام بهایاب و نتیجه نمونه هزینه؛ استخدام و اجرای واقعی فعال نیست؛ از اینجا و فرمان صوتی «بایوس کارمندان دیجیتال» باز می‌شود", "digital_employees"),
         BaiosItem("smart-storefront", "ویترین‌ساز هوشمند", BaiosStatus.PARTIAL, "فاز اول نمایشی و محلی در اتاق کسب‌وکار با عکس، گفتار فارسی (TinyASR و جایگزین گوشی)، تشخیص تناقض و تأیید لمسی پیش از انتشار؛ «موجود» فقط پس از تست گوشی مدیرعامل", "smart_storefront")
     )),
     BaiosCategory("محله من", listOf(
@@ -155,7 +156,7 @@ enum class CapabilityAudience(val titleFa: String, val descriptionFa: String) {
 private val businessCapabilityIds = setOf(
     "shop-mode", "deposit", "returning", "checklist-club", "club",
     "order-queue", "partner-shops", "capacity-ticket", "open-slots",
-    "shop-visibility", "admin-business", "smart-storefront", "reward-architect", "sales-lab", "campaign-network"
+    "shop-visibility", "admin-business", "smart-storefront", "reward-architect", "sales-lab", "campaign-network", "digital-employees"
 )
 
 fun BaiosItem.audience(): CapabilityAudience =
