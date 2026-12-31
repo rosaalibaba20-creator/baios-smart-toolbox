@@ -335,6 +335,9 @@ object VoiceCommandParser {
         if ("همکاری تبلیغاتی" in t || "کمپین محلی" in t || "شبکه کمپین" in t) {
             return VoiceCommand("campaign_network_open", VoiceRisk.GREEN, t)
         }
+        if ("رادار خرید" in t || "خرید تکراری" in t || "موعد خرید" in t) {
+            return VoiceCommand("repeat_radar_open", VoiceRisk.GREEN, t)
+        }
         if ("مدیر اشتراک" in t || "اشتراک ها" in t || "اشتراک‌ها" in t) {
             return VoiceCommand("subscriptions_open", VoiceRisk.GREEN, t)
         }

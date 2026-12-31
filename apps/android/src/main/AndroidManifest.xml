@@ -113,6 +113,7 @@
         <activity android:name=".subscriptions.SubscriptionManagerActivity" android:exported="false"/>
         <activity android:name=".saleslab.SalesLabActivity" android:exported="false"/>
         <activity android:name=".campaignnetwork.CampaignNetworkActivity" android:exported="false"/>
+        <activity android:name=".repeatradar.RepeatRadarActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
