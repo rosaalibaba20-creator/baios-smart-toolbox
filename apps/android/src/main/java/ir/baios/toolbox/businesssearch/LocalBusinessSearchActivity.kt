@@ -131,8 +131,8 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var selectedTile by remember { mutableStateOf<String?>(null) }
     var visibleCount by remember { mutableStateOf(4) }
-    LaunchedEffect(query, filter, showLab, showFavoritesOnly) { visibleCount = 4 }
     var showLab by remember { mutableStateOf(false) }
+    LaunchedEffect(query, filter, showLab, showFavoritesOnly) { visibleCount = 4 }
     var navigationBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
     val osmBusinesses = OsmHamedanBusinesses.seeds
         .filter { it.id !in osmHiddenIds }
@@ -1518,9 +1518,7 @@ private fun AuroraCityHero(labMode: Boolean) {
                 Text("◆ شهر من، انتخاب من", fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     color = AuroraPalette.Gold)
                 Text(
-                    if (labMode) "آزمایشگاه
-نمایشی" else "همدان را
-دوباره کشف کن",
+                    if (labMode) "آزمایشگاه نمایشی" else "همدان را دوباره کشف کن",
                     fontSize = 21.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold,
                     color = AuroraPalette.Text
                 )
