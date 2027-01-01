@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -76,6 +77,9 @@ import ir.baios.toolbox.nightly.NightlyReportActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
+import ir.baios.toolbox.ui.AuroraPalette
 import ir.baios.toolbox.notifications.NotificationCenterActivity
 import ir.baios.toolbox.pets.NeighborhoodPetsActivity
 import ir.baios.toolbox.profile.LocalProfileActivity
@@ -295,56 +299,176 @@ private fun QrGlyph(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun ProductPortalCard(
+    badgeFa: String,
+    titleFa: String,
+    subtitleFa: String,
+    featuresFa: String,
+    noteFa: String,
+    ctaFa: String,
+    accent: Color,
+    art: AuroraArt,
+    cityScene: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier.fillMaxWidth().height(224.dp).clip(RoundedCornerShape(32.dp))
+            .border(1.5.dp, accent.copy(alpha = 0.9f), RoundedCornerShape(32.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawRect(
+                Brush.linearGradient(
+                    listOf(AuroraPalette.Ink, AuroraPalette.Violet.copy(alpha = 0.78f), accent.copy(alpha = 0.45f))
+                )
+            )
+            drawCircle(accent.copy(alpha = 0.38f), w * 0.34f, Offset(w * 0.92f, h * 0.05f))
+            drawCircle(AuroraPalette.Cyan.copy(alpha = 0.20f), w * 0.28f, Offset(w * 0.05f, h * 0.95f))
+            if (cityScene) {
+                // شهر کوچک همدان: الوند، ساختمان‌های چراغ‌دار و مسیر طلایی تا پین.
+                val mountain = Path().apply {
+                    moveTo(0f, h * 0.78f); lineTo(w * 0.22f, h * 0.42f)
+                    lineTo(w * 0.38f, h * 0.62f); lineTo(w * 0.55f, h * 0.34f)
+                    lineTo(w * 0.78f, h * 0.66f); lineTo(w, h * 0.52f)
+                    lineTo(w, h); lineTo(0f, h); close()
+                }
+                drawPath(mountain, Color(0xFF1D1850).copy(alpha = 0.94f))
+                listOf(0.05f to 0.34f, 0.16f to 0.48f, 0.66f to 0.44f, 0.78f to 0.58f, 0.90f to 0.38f)
+                    .forEachIndexed { index, (x, heightFrac) ->
+                        val bw = w * 0.075f
+                        val bh = h * heightFrac
+                        drawRect(
+                            Brush.verticalGradient(listOf(AuroraPalette.Raised, AuroraPalette.Lowest)),
+                            topLeft = Offset(w * x, h - bh), size = Size(bw, bh)
+                        )
+                        for (row in 0..3) {
+                            drawCircle(
+                                if ((index + row) % 2 == 0) AuroraPalette.Gold else AuroraPalette.Cyan,
+                                radius = 2.4.dp.toPx(),
+                                center = Offset(w * x + bw / 2f, h - bh + bh * (0.18f + row * 0.20f))
+                            )
+                        }
+                    }
+                val route = Path().apply {
+                    moveTo(w * 0.16f, h * 0.94f)
+                    cubicTo(w * 0.38f, h * 0.72f, w * 0.58f, h * 0.88f, w * 0.80f, h * 0.60f)
+                }
+                drawPath(route, AuroraPalette.Gold, style = Stroke(width = 3.dp.toPx()))
+                drawCircle(AuroraPalette.Lime, 7.dp.toPx(), Offset(w * 0.80f, h * 0.60f))
+                drawCircle(AuroraPalette.Ink, 3.dp.toPx(), Offset(w * 0.80f, h * 0.60f))
+            } else {
+                // حلقه‌های وفاداری دور QR و پرتو اسکن طلایی.
+                val center = Offset(w * 0.82f, h * 0.42f)
+                listOf(0.30f, 0.42f, 0.54f).forEachIndexed { index, frac ->
+                    drawCircle(
+                        color = listOf(AuroraPalette.Lime, AuroraPalette.Gold, AuroraPalette.Cyan)[index]
+                            .copy(alpha = 0.55f - index * 0.12f),
+                        radius = h * frac,
+                        center = center,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                }
+                for (i in 0..7) {
+                    val angle = i * Math.PI / 4.0
+                    drawCircle(
+                        AuroraPalette.Gold,
+                        radius = 3.dp.toPx(),
+                        center = Offset(
+                            center.x + (h * 0.42f * kotlin.math.cos(angle)).toFloat(),
+                            center.y + (h * 0.42f * kotlin.math.sin(angle)).toFloat()
+                        )
+                    )
+                }
+                drawLine(
+                    AuroraPalette.Gold,
+                    Offset(w * 0.62f, h * 0.42f), Offset(w, h * 0.42f),
+                    strokeWidth = 3.dp.toPx()
+                )
+            }
+        }
+        Column(
+            Modifier.fillMaxSize().padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ProductBadge(badgeFa, accent)
+                    Text(titleFa, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text)
+                    Text(subtitleFa, fontSize = 13.sp, color = AuroraPalette.Muted)
+                }
+                Box(
+                    Modifier.size(92.dp).clip(RoundedCornerShape(24.dp))
+                        .background(AuroraPalette.Lowest.copy(alpha = 0.62f))
+                        .border(1.dp, accent.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (cityScene) {
+                        AuroraIllustration(art, Modifier.size(76.dp), titleFa)
+                    } else {
+                        QrGlyph(Modifier.size(68.dp))
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(featuresFa, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Gold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        noteFa, fontSize = 11.sp, color = AuroraPalette.Muted,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        Modifier.height(48.dp).clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(accent, AuroraPalette.Gold)))
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(ctaFa, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Ink)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BaiosProductCards(onAction: (String) -> Unit) {
-    Text("محصول‌های بایوس", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
-    // Product 1: Smart QR Loyalty, approved by rosa as the first BAIOS product.
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF063B2E), Color(0xFF0B7A55), Color(0xFF7A5510))))
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
-            .clickable { onAction("smart_qr_loyalty") }.padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                ProductBadge("محصول اول بایوس", Color(0xFF0B7A55))
-                Text("باشگاه مشتریان QR", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("عضویت بدون نصب اجباری، امتیاز، پاداش و کارت دیجیتال", fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
-            }
-            Box(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.14f)).padding(12.dp)
-            ) { QrGlyph(Modifier.size(76.dp)) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("محصول‌های بایوس", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text)
+            Text(
+                "دو درگاه اصلی شهر هوشمند همدان",
+                fontSize = 12.sp, color = AuroraPalette.Muted
+            )
         }
-        Text("اسکن QR  •  دفتر امتیاز امن  •  محیط فروشنده  •  کارمند دیجیتال باشگاه",
-            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8))
-        Text("پایلوت نمایشی همدان با داده ساختگی؛ بدون پرداخت و داده واقعی",
-            fontSize = 12.sp, color = Color.White.copy(alpha = 0.82f))
-        Text("باز کردن باشگاه ←", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        AuroraIllustration(AuroraArt.NAVA, Modifier.size(52.dp), "نوا")
     }
-    // Product 2: Smart Neighborhood, approved by rosa after Dat's audit.
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1B1040), Color(0xFF4C1D95), Color(0xFF0B7A55))))
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
-            .clickable { onAction("business_search") }.padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                ProductBadge("محصول دوم بایوس", Color(0xFF4C1D95))
-                Text("محله هوشمند من", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("جست‌وجوی کسب‌وکار همدان، پیشنهاد امروز و مسیر تا مغازه", fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
-            }
-            Box(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.14f)).padding(12.dp)
-            ) { Text("⌖", fontSize = 54.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8)) }
-        }
-        Text("جست‌وجوی فارسی و بودجه  •  رتبه‌بندی بدون اثر تبلیغ  •  پیشنهاد معتبر  •  باشگاه QR",
-            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8))
-        Text("پایلوت نمایشی همدان؛ داده OpenStreetMap تأییدنشده و بدون پرداخت و داده واقعی",
-            fontSize = 12.sp, color = Color.White.copy(alpha = 0.82f))
-        Text("باز کردن محله هوشمند ←", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-    }
+    ProductPortalCard(
+        badgeFa = "محصول اول بایوس",
+        titleFa = "باشگاه مشتریان QR",
+        subtitleFa = "عضویت بدون نصب اجباری، امتیاز، پاداش و کارت دیجیتال",
+        featuresFa = "اسکن QR  •  دفتر امتیاز امن  •  محیط فروشنده  •  کارمند دیجیتال",
+        noteFa = "پایلوت نمایشی همدان با داده ساختگی؛ بدون پرداخت و داده واقعی",
+        ctaFa = "باز کردن باشگاه ←",
+        accent = AuroraPalette.Lime,
+        art = AuroraArt.BUSINESS,
+        cityScene = false,
+        onClick = { onAction("smart_qr_loyalty") }
+    )
+    ProductPortalCard(
+        badgeFa = "محصول دوم بایوس",
+        titleFa = "محله هوشمند من",
+        subtitleFa = "شهر همدان روی نقشه Aurora؛ مغازه نزدیک، پیشنهاد درست، مسیر روشن",
+        featuresFa = "رستوران  •  پوشاک  •  مراکز پزشکی  •  فرش ملی  •  میکروفون طلایی",
+        noteFa = "منبع‌دار و OpenStreetMap تأییدنشده؛ آزمایشگاه ساختگی جدا و خاموش است",
+        ctaFa = "ورود به شهر ←",
+        accent = AuroraPalette.Gold,
+        art = AuroraArt.HOME,
+        cityScene = true,
+        onClick = { onAction("business_search") }
+    )
 }
 
 @Composable
