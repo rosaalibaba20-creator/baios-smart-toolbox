@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const js=readFileSync(new URL('./app.js',import.meta.url),'utf8');
+const manifest=JSON.parse(readFileSync(new URL('./manifest.webmanifest',import.meta.url),'utf8'));
+assert.match(html,/dir="rtl"/);assert.equal(manifest.display,'standalone');
+for(const id of ['hamedan-market','hamedan-clothing','hamedan-cafe','hamedan-home'])assert.match(js,new RegExp(id));
+for(const phrase of ['اسکن QR','لینک مستقیم','پیامکی شبیه‌سازی‌شده','رضایت عضویت','رضایت جداگانه','قبلاً عضو شده‌اید','منقضی','حذف عضویت','بازیابی کارت','میانگین زمان'])assert.match(js,new RegExp(phrase));
+assert.doesNotMatch(js,/type="checkbox"[^>]* checked/);
+console.log('zero-install demo static tests: PASS');

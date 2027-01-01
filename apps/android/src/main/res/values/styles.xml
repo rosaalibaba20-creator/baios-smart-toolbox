@@ -1,9 +1,9 @@
 <resources>
-    <style name="Theme.Toolbox" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.Toolbox.Base" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#171126</item>
         <item name="android:statusBarColor">#171126</item>
         <item name="android:navigationBarColor">#231B33</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
+    <style name="Theme.Toolbox" parent="Theme.Toolbox.Base" />
 </resources>
