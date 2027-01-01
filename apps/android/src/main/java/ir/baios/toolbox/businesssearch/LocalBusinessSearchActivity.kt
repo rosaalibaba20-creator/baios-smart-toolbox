@@ -202,6 +202,12 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             currentHour = currentHour
         )
     }
+    // کاتالوگ مشترک محله هوشمند در همان صفحه اصلی: جست‌وجوی کالا با بودجه
+    // معتبر، پیشنهاد فعال با انقضای ثابت و خرید آزمایشی متصل به دفتر QR.
+    val catalogHits = remember(query) {
+        NeighborhoodSmartOps.searchCatalog(query, System.currentTimeMillis()).take(10)
+    }
+    var catalogFeedback by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier
@@ -565,6 +571,75 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                     onClick = { selectedBusiness = ranked.business },
                     onNavigate = { navigationBusiness = ranked.business }
                 )
+            }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "کاتالوگ محله هوشمند (ساختگی و نمایشی)",
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary
+            )
+            Text(
+                "پنج مغازه و پنجاه کالا/خدمت ساختگی؛ قیمت‌ها نمایشی‌اند، پیشنهاد منقضی نشان داده نمی‌شود " +
+                    "و خرید آزمایشی فقط در دفتر امتیاز باشگاه QR روی همین گوشی ثبت می‌شود.",
+                fontSize = 12.sp, color = Nava.OnSurfaceVariant
+            )
+            if (catalogHits.isEmpty()) {
+                Text(
+                    "در کاتالوگ ساختگی کالایی با این شرط و بودجه پیدا نشد.",
+                    fontSize = 12.sp, color = Nava.OnSurfaceVariant
+                )
+            }
+            catalogHits.forEach { hit ->
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Nava.SurfaceContainer.copy(alpha = 0.55f)).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        "${hit.item.titleFa} — ${hit.shopNameFa}",
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface
+                    )
+                    Text(
+                        "قیمت نمایشی: ${LocalBusinessSearchOps.toPersianDigits(hit.item.priceToman.toString())} تومان" +
+                            if (hit.activeOffers.isNotEmpty()) {
+                                " • پیشنهاد فعال: ${hit.activeOffers.first().titleFa} (${LocalBusinessSearchOps.toPersianDigits(hit.activeOffers.first().discountPercent.toString())}٪)"
+                            } else {
+                                " • پیشنهاد فعالی ندارد"
+                            },
+                        fontSize = 12.sp, color = Nava.OnSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val customer = ir.baios.toolbox.club.SmartQrLoyaltyOps.pilotCustomers.first().id
+                            val now = System.currentTimeMillis()
+                            val joined = ir.baios.toolbox.club.SmartQrLoyaltyOps.join(
+                                ir.baios.toolbox.club.LoyaltyState(), hit.item.shopId, customer,
+                                "nb-ui-join-${hit.item.shopId}-$now", now
+                            ).state
+                            val bought = NeighborhoodSmartOps.trialCheckout(
+                                joined, customer, hit.item.id, "nb-ui-buy-${hit.item.id}-$now", now
+                            )
+                            catalogFeedback = if (bought.ok) {
+                                "خرید آزمایشی «${hit.item.titleFa}» در دفتر امتیاز باشگاه QR ثبت شد؛ موجودی امتیاز: " +
+                                    LocalBusinessSearchOps.toPersianDigits(
+                                        bought.state.balance(hit.item.shopId, customer).toString()
+                                    )
+                            } else {
+                                "خرید آزمایشی ثبت نشد؛ هیچ پرداخت یا سفارش واقعی انجام نشد."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("خرید آزمایشی و ثبت امتیاز QR", fontSize = 12.sp, color = Nava.Primary)
+                    }
+                }
+            }
+            catalogFeedback?.let {
+                Text(it, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Nava.PrimaryContainer)
             }
         }
 

@@ -26,7 +26,7 @@ data class NeighborhoodOffer(
     val discountPercent: Int,
     val validUntilEpochMs: Long
 ) {
-    fun isActive(nowMs: Long): Boolean = nowMs <= validUntilEpochMs
+    fun isActive(nowMs: Long): Boolean = nowMs < validUntilEpochMs
 }
 
 data class NeighborhoodSearchHit(
@@ -57,17 +57,19 @@ object NeighborhoodSmartOps {
     fun parseBudgetToman(raw: String): Long? {
         val t = LocalBusinessSearchOps.normalize(raw)
             .map { ch -> if (ch in '۰'..'۹') '0' + (ch - '۰') else ch }.joinToString("")
+        // ریال یک‌دهم تومان است؛ «۵۰۰ هزار ریال» یعنی ۵۰ هزار تومان، نه ۵۰۰ هزار تومان.
+        val rialDivisor = if ("ریال" in t) 10L else 1L
         val million = Regex("""(?:زیر|تا|حداکثر|کمتر از)\s*([0-9]+(?:\.[0-9]+)?)\s*میلیون""").find(t)
         if (million != null) {
             val value = million.groupValues[1].toDoubleOrNull() ?: return null
-            return (value * 1_000_000).toLong().takeIf { it > 0 }
+            return ((value * 1_000_000) / rialDivisor).toLong().takeIf { it > 0 }
         }
         val thousand = Regex("""(?:زیر|تا|حداکثر|کمتر از)\s*([0-9]+)\s*هزار""").find(t)
         if (thousand != null) {
-            return thousand.groupValues[1].toLongOrNull()?.times(1_000)?.takeIf { it > 0 }
+            return thousand.groupValues[1].toLongOrNull()?.times(1_000)?.div(rialDivisor)?.takeIf { it > 0 }
         }
         val plain = Regex("""(?:زیر|تا|حداکثر|کمتر از)\s*([0-9]{4,})""").find(t)
-        return plain?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it > 0 }
+        return plain?.groupValues?.get(1)?.toLongOrNull()?.div(rialDivisor)?.takeIf { it > 0 }
     }
 
     private val itemTitlesFa = listOf(
@@ -85,36 +87,50 @@ object NeighborhoodSmartOps {
                 id = "nb-${shop.id}-${itemIndex + 1}",
                 shopId = shop.id,
                 titleFa = title,
-                keywords = listOf(title.removeSuffix(" نمونه"), shop.tradeFa, shop.areaFa),
+                keywords = title.removeSuffix(" نمونه").split(" "),
                 priceToman = 50_000L + (shopIndex * 10 + itemIndex) * 25_000L,
                 available = itemIndex != 9
             )
         }
     }
 
-    /** ۱۰ پیشنهاد ساختگی؛ اعتبار زمانی هر پیشنهاد صریح کنترل می‌شود. */
+    /**
+     * ۱۰ پیشنهاد ساختگی با انقضای ثابت و صریح (مبنای ثابت پایلوت:
+     * ۲۰۲۷-۰۱-۰۱). خواندن دوباره (reload) اعتبار را از نو تمدید نمی‌کند؛
+     * پارامتر nowMs فقط برای سازگاری امضاست و مبدأ انقضا نیست.
+     */
+    const val OFFER_BASE_EPOCH_MS: Long = 1_798_761_600_000L
     fun offers(nowMs: Long): List<NeighborhoodOffer> =
         SmartQrLoyaltyOps.pilotShops.flatMapIndexed { shopIndex, shop ->
             listOf(
-                NeighborhoodOffer("of-${shop.id}-a", shop.id, "پیشنهاد امروز ${shop.tradeFa} (نمایشی)", 10 + shopIndex, nowMs + 24L * 60 * 60 * 1000),
-                NeighborhoodOffer("of-${shop.id}-b", shop.id, "پیشنهاد پایان هفته ${shop.tradeFa} (نمایشی)", 5 + shopIndex, nowMs + 7L * 24 * 60 * 60 * 1000)
+                NeighborhoodOffer("of-${shop.id}-a", shop.id, "پیشنهاد امروز ${shop.tradeFa} (نمایشی)", 10 + shopIndex, OFFER_BASE_EPOCH_MS + 24L * 60 * 60 * 1000),
+                NeighborhoodOffer("of-${shop.id}-b", shop.id, "پیشنهاد پایان هفته ${shop.tradeFa} (نمایشی)", 5 + shopIndex, OFFER_BASE_EPOCH_MS + 7L * 24 * 60 * 60 * 1000)
             )
         }
 
     fun searchCatalog(rawQuery: String, nowMs: Long, maxBudgetToman: Long? = parseBudgetToman(rawQuery)): List<NeighborhoodSearchHit> {
         val query = expandSynonyms(LocalBusinessSearchOps.normalize(rawQuery))
-        val tokens = query.split(' ').filter { it.length >= 2 && it !in setOf("زیر", "تا", "حداکثر", "هزار", "میلیون", "تومان", "ارزان") && it.none(Char::isDigit) }
+        val stop = setOf("زیر", "تا", "حداکثر", "کمتر", "از", "هزار", "میلیون", "تومان", "ریال", "ارزان", "نزدیک", "ترین", "من", "در")
+        val tokens = query.split(' ').filter { it.length >= 2 && it !in stop && it.none(Char::isDigit) }
+        // واژه صنف (مثل «کافه») فقط صنف مغازه را شرط می‌کند؛ بقیه واژه‌ها
+        // باید در خود کالا باشند تا کالای ارزان نامرتبط بودجه را پاس نکند.
+        val tradeTokens = SmartQrLoyaltyOps.pilotShops
+            .flatMap { LocalBusinessSearchOps.normalize(it.tradeFa).split(' ') }.toSet()
         val activeOffers = offers(nowMs).filter { it.isActive(nowMs) }.groupBy { it.shopId }
         return catalog.filter { item ->
+            val shop = SmartQrLoyaltyOps.shop(item.shopId)
+            val itemHaystack = LocalBusinessSearchOps.normalize(
+                "${item.titleFa} ${item.keywords.joinToString(" ")}"
+            )
             item.available &&
                 (maxBudgetToman == null || item.priceToman <= maxBudgetToman) &&
-                (tokens.isEmpty() || tokens.all { token ->
-                    val haystack = LocalBusinessSearchOps.normalize(
-                        "${item.titleFa} ${item.keywords.joinToString(" ")} " +
-                            (SmartQrLoyaltyOps.shop(item.shopId)?.let { "${it.nameFa} ${it.tradeFa} ${it.areaFa}" } ?: "")
-                    )
-                    token in haystack
-                })
+                tokens.all { token ->
+                    if (token in tradeTokens) {
+                        shop != null && token in LocalBusinessSearchOps.normalize(shop.tradeFa)
+                    } else {
+                        token in itemHaystack
+                    }
+                }
         }.sortedBy { it.priceToman }.map { item ->
             NeighborhoodSearchHit(
                 item = item,

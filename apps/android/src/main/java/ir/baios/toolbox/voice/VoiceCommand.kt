@@ -38,7 +38,7 @@ object VoiceCommandParser {
     )
 
     fun normalize(raw: String): String {
-        var t = raw.replace('ي', 'ی').replace('ك', 'ک').replace('‌', ' ')
+        var t = raw.lowercase().replace('ي', 'ی').replace('ك', 'ک').replace('‌', ' ')
             .replace(Regex("[«»\"'.،!؟?]"), " ").replace(Regex("\\s+"), " ").trim()
         t = t.map { ch ->
             when (ch) {
