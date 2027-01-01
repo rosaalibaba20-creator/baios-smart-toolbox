@@ -43,6 +43,7 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("deadline", "نگهبان مهلت و سررسیدها", BaiosStatus.BUILT, "روی گوشی، شخصی و کسب‌وکار جدا با تفکیک گذشته/نزدیک/پیشِ‌رو و یادآوری لمسی؛ از اینجا باز می‌شود", "deadline"),
         BaiosItem("checklist-club", "چک‌لیست نمونه و پل باشگاه", BaiosStatus.BUILT, "نمایشی و محلی در فضای کسب‌وکار، از صفحه بایوس و اتاق کسب‌وکار؛ از اینجا باز می‌شود", "checklist_club"),
         BaiosItem("club", "باشگاه مشتریان", BaiosStatus.BUILT, "نمای مشتری در اتاق زندگی و مدیریت نمایشی عضو/امتیاز/پیشنهاد در اتاق کسب‌وکار؛ از اینجا باز می‌شود", "club"),
+        BaiosItem("smart-qr-loyalty", "باشگاه مشتریان QR بایوس", BaiosStatus.PARTIAL, "محصول اول بایوس؛ پایلوت محلی و نمایشی همدان با پنج مغازه و بیست مشتری ساختگی: عضویت با QR و اسکن دوربین بدون نصب اجباری، کارت دیجیتال، دفتر امتیاز قابل ممیزی، پاداش اولین خرید و تولد و معرفی و مراجعه، کد یک‌بارمصرف با مهلت و ابطال، محیط فروشنده و کارمند دیجیتال فقط با تأیید فروشنده؛ بدون داده واقعی، پیام، پرداخت یا سرور؛ از صفحه بایوس و فرمان صوتی «بایوس باشگاه QR» باز می‌شود", "smart_qr_loyalty"),
         BaiosItem("reward-architect", "طراح هوشمند پاداش", BaiosStatus.PARTIAL, "نمایشی و محلی در اتاق کسب‌وکار با سه طرح شفاف، شبیه‌ساز ۱۰۰ مشتری ساختگی و کنترل سقف بودجه؛ پاداش واقعی فعال نیست؛ از اینجا باز می‌شود", "reward_architect"),
         BaiosItem("subscriptions", "مدیر اشتراک‌ها", BaiosStatus.BUILT, "شخصی و فقط روی همین گوشی با مبلغ، دوره ماهانه یا سالانه، روز تمدید شمسی، جمع ماهانه و توقف یا حذف با تأیید لمسی؛ بدون پرداخت یا ارسال؛ از اینجا، حوزه مالی منظومه و فرمان صوتی باز می‌شود", "subscriptions"),
         BaiosItem("wallet", "کیف پول و عضویت", BaiosStatus.BUILT, "نمایشی و محلی در اتاق زندگی با عضویت‌ها، امتیاز و پیشنهادها؛ بدون پرداخت یا کارت بانکی؛ از اینجا باز می‌شود", "wallet"),
@@ -117,7 +118,6 @@ fun baiosCatalog(): List<BaiosCategory> = listOf(
         BaiosItem("trust-ledger", "دفتر اعتماد و «این پیام چرا رسید؟»", BaiosStatus.BUILT, "دفتر اعتماد در ماژول‌ها و دلیل رسیدن پیام نمایشی و محلی؛ از اینجا باز می‌شود", "why_message"),
         BaiosItem("phone-test-checklist", "چک‌لیست تست گوشی", BaiosStatus.PARTIAL, "ده مورد مهم خانه، منظومه، کلید اتاق، تنظیمات، مدل صدا، میکروفون، قابلیت‌های آتی، جست‌وجوی کسب‌وکار، ویترین‌ساز و کارمندان دیجیتال با سه حالت درست، اشکال دارد و تست نشده؛ نتیجه و نسخه برنامه فقط روی همین گوشی ذخیره و گزارش آماده کپی ساخته می‌شود، بدون ارسال خودکار؛ از اینجا و فرمان صوتی «بایوس چک‌لیست تست گوشی» باز می‌شود", "phone_test_checklist"),
         BaiosItem("backup-audit", "ممیزی پشتیبان‌گیری محلی", BaiosStatus.PARTIAL, "فهرست بخش‌های دارای داده محلی با وضعیت در پشتیبان هست، در پشتیبان نیست و داده‌ای ندارد، همراه مسیر بازشدن و دلیل هر وضعیت؛ بازیابی فعلی ادغام غیرحذفی است و جایگزینی کامل انجام نمی‌شود؛ بدون ارسال خودکار؛ از اینجا و فرمان صوتی «بایوس ممیزی پشتیبان» باز می‌شود", "backup_audit"),
-        BaiosItem("smart-qr-loyalty", "باشگاه مشتریان QR بایوس", BaiosStatus.PARTIAL, "پایلوت محلی و نمایشی همدان با پنج مغازه و بیست مشتری ساختگی: عضویت با QR بدون نصب اجباری، دفتر امتیاز قابل ممیزی، کد پاداش یک‌بارمصرف با مهلت و ابطال، جداسازی مغازه‌ها و پیشنهاد کارمند دیجیتال باشگاه فقط با تأیید فروشنده؛ بدون داده واقعی، پیام، پرداخت یا سرور؛ از اینجا و فرمان صوتی «بایوس باشگاه QR» باز می‌شود", "smart_qr_loyalty"),
         BaiosItem("tinyasr", "تشخیص صدای فارسی TinyASR", BaiosStatus.PARTIAL, "پیش‌نیاز اختیاری: مدل رسمی حدود ۳۶ مگابایت جدا دانلود و روی گوشی نصب می‌شود؛ صدا روی گوشی می‌ماند و بدون آن روش فعلی گوشی کار می‌کند؛ از اینجا، تنظیمات و فرمان صوتی باز می‌شود", "tinyasr"),
     ))
 )
@@ -138,11 +138,12 @@ fun BaiosItem.layer(): CapabilityLayer = when {
 }
 
 /**
- * قابلیت‌هایی که نهایی شده و رزا انتقالشان به صفحه «بایوس» و جای دقیقشان
- * را تصویب کرده است. تا تصویب رزا خالی می‌ماند؛ مورد منتقل‌شده از
- * «قابلیت‌های آتی» حذف و جزو برنامه حساب می‌شود.
+ * قابلیت‌هایی که رزا انتقالشان به صفحه «بایوس» و جای دقیقشان را تصویب
+ * کرده است: باشگاه مشتریان QR محصول اول است و از «قابلیت‌های آتی»
+ * حذف و جزو برنامه حساب می‌شود؛
+ * وضعیت بخشی موجود باشگاه تا تست گوشی رزا صادقانه می‌ماند.
  */
-val finalizedCapabilityIds: Set<String> = emptySet()
+val finalizedCapabilityIds: Set<String> = setOf("smart-qr-loyalty")
 
 /** هشت گروه استاندارد قابلیت‌ها. */
 val capabilityGroupsFa = listOf(
@@ -159,7 +160,7 @@ enum class CapabilityAudience(val titleFa: String, val descriptionFa: String) {
 private val businessCapabilityIds = setOf(
     "shop-mode", "deposit", "returning", "checklist-club", "club",
     "order-queue", "partner-shops", "capacity-ticket", "open-slots",
-    "shop-visibility", "admin-business", "smart-storefront", "reward-architect", "sales-lab", "campaign-network", "digital-employees"
+    "shop-visibility", "admin-business", "smart-storefront", "reward-architect", "sales-lab", "campaign-network", "digital-employees", "smart-qr-loyalty"
 )
 
 fun BaiosItem.audience(): CapabilityAudience =
