@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -36,12 +38,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -77,8 +77,7 @@ import ir.baios.toolbox.nightly.NightlyReportActivity
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
-import ir.baios.toolbox.ui.AuroraArt
-import ir.baios.toolbox.ui.AuroraIllustration
+import ir.baios.toolbox.R
 import ir.baios.toolbox.ui.AuroraPalette
 import ir.baios.toolbox.notifications.NotificationCenterActivity
 import ir.baios.toolbox.pets.NeighborhoodPetsActivity
@@ -274,199 +273,73 @@ private fun CapabilityCard(passport: CapabilityPassport, onAction: (String) -> U
 }
 
 
+/**
+ * ورودی فشرده بایوس طبق قفل تصویری دات: دقیقاً دو ردیف ۱۱۲dp،
+ * تصویر ۸۰dp در راست، نام و توضیح کوتاه، فلش طلایی در چپ؛ بدون بروشور.
+ */
 @Composable
-private fun ProductBadge(text: String, color: Color) {
-    Text(
-        text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.82f))
-            .padding(horizontal = 9.dp, vertical = 4.dp)
-    )
-}
-
-@Composable
-private fun QrGlyph(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val cell = size.minDimension / 9f
-        fun square(x: Int, y: Int, w: Int = 1, h: Int = 1, color: Color = Color.White) {
-            drawRect(color, Offset(x * cell, y * cell), Size(w * cell, h * cell))
-        }
-        listOf(0 to 0, 6 to 0, 0 to 6).forEach { (x, y) ->
-            square(x, y, 3, 3); square(x + 1, y + 1, 1, 1, Color(0xFF063B2E))
-        }
-        listOf(4 to 0, 5 to 2, 4 to 4, 6 to 4, 8 to 4, 4 to 6, 6 to 6, 7 to 7, 5 to 8, 8 to 8, 3 to 5, 8 to 6)
-            .forEach { (x, y) -> square(x, y) }
-    }
-}
-
-@Composable
-private fun ProductPortalCard(
-    badgeFa: String,
+private fun BaiosEntryRow(
     titleFa: String,
     subtitleFa: String,
-    featuresFa: String,
-    noteFa: String,
-    ctaFa: String,
-    accent: Color,
-    art: AuroraArt,
-    cityScene: Boolean,
+    artRes: Int,
+    artDescriptionFa: String,
+    gradient: List<Color>,
     onClick: () -> Unit
 ) {
-    Box(
-        Modifier.fillMaxWidth().height(224.dp).clip(RoundedCornerShape(32.dp))
-            .border(1.5.dp, accent.copy(alpha = 0.9f), RoundedCornerShape(32.dp))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 112.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(gradient))
+            .border(1.dp, Color(0xFFBCA2ED).copy(alpha = 0.38f), RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            drawRect(
-                Brush.linearGradient(
-                    listOf(AuroraPalette.Ink, AuroraPalette.Violet.copy(alpha = 0.78f), accent.copy(alpha = 0.45f))
-                )
-            )
-            drawCircle(accent.copy(alpha = 0.38f), w * 0.34f, Offset(w * 0.92f, h * 0.05f))
-            drawCircle(AuroraPalette.Cyan.copy(alpha = 0.20f), w * 0.28f, Offset(w * 0.05f, h * 0.95f))
-            if (cityScene) {
-                // شهر کوچک همدان: الوند، ساختمان‌های چراغ‌دار و مسیر طلایی تا پین.
-                val mountain = Path().apply {
-                    moveTo(0f, h * 0.78f); lineTo(w * 0.22f, h * 0.42f)
-                    lineTo(w * 0.38f, h * 0.62f); lineTo(w * 0.55f, h * 0.34f)
-                    lineTo(w * 0.78f, h * 0.66f); lineTo(w, h * 0.52f)
-                    lineTo(w, h); lineTo(0f, h); close()
-                }
-                drawPath(mountain, Color(0xFF1D1850).copy(alpha = 0.94f))
-                listOf(0.05f to 0.34f, 0.16f to 0.48f, 0.66f to 0.44f, 0.78f to 0.58f, 0.90f to 0.38f)
-                    .forEachIndexed { index, (x, heightFrac) ->
-                        val bw = w * 0.075f
-                        val bh = h * heightFrac
-                        drawRect(
-                            Brush.verticalGradient(listOf(AuroraPalette.Raised, AuroraPalette.Lowest)),
-                            topLeft = Offset(w * x, h - bh), size = Size(bw, bh)
-                        )
-                        for (row in 0..3) {
-                            drawCircle(
-                                if ((index + row) % 2 == 0) AuroraPalette.Gold else AuroraPalette.Cyan,
-                                radius = 2.4.dp.toPx(),
-                                center = Offset(w * x + bw / 2f, h - bh + bh * (0.18f + row * 0.20f))
-                            )
-                        }
-                    }
-                val route = Path().apply {
-                    moveTo(w * 0.16f, h * 0.94f)
-                    cubicTo(w * 0.38f, h * 0.72f, w * 0.58f, h * 0.88f, w * 0.80f, h * 0.60f)
-                }
-                drawPath(route, AuroraPalette.Gold, style = Stroke(width = 3.dp.toPx()))
-                drawCircle(AuroraPalette.Lime, 7.dp.toPx(), Offset(w * 0.80f, h * 0.60f))
-                drawCircle(AuroraPalette.Ink, 3.dp.toPx(), Offset(w * 0.80f, h * 0.60f))
-            } else {
-                // حلقه‌های وفاداری دور QR و پرتو اسکن طلایی.
-                val center = Offset(w * 0.82f, h * 0.42f)
-                listOf(0.30f, 0.42f, 0.54f).forEachIndexed { index, frac ->
-                    drawCircle(
-                        color = listOf(AuroraPalette.Lime, AuroraPalette.Gold, AuroraPalette.Cyan)[index]
-                            .copy(alpha = 0.55f - index * 0.12f),
-                        radius = h * frac,
-                        center = center,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
-                for (i in 0..7) {
-                    val angle = i * Math.PI / 4.0
-                    drawCircle(
-                        AuroraPalette.Gold,
-                        radius = 3.dp.toPx(),
-                        center = Offset(
-                            center.x + (h * 0.42f * kotlin.math.cos(angle)).toFloat(),
-                            center.y + (h * 0.42f * kotlin.math.sin(angle)).toFloat()
-                        )
-                    )
-                }
-                drawLine(
-                    AuroraPalette.Gold,
-                    Offset(w * 0.62f, h * 0.42f), Offset(w, h * 0.42f),
-                    strokeWidth = 3.dp.toPx()
-                )
-            }
-        }
-        Column(
-            Modifier.fillMaxSize().padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+        Box(
+            Modifier.size(80.dp).clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF142B3E)),
+            contentAlignment = Alignment.Center
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ProductBadge(badgeFa, accent)
-                    Text(titleFa, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text)
-                    Text(subtitleFa, fontSize = 13.sp, color = AuroraPalette.Muted)
-                }
-                Box(
-                    Modifier.size(92.dp).clip(RoundedCornerShape(24.dp))
-                        .background(AuroraPalette.Lowest.copy(alpha = 0.62f))
-                        .border(1.dp, accent.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
-                        .padding(8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (cityScene) {
-                        AuroraIllustration(art, Modifier.size(76.dp), titleFa)
-                    } else {
-                        QrGlyph(Modifier.size(68.dp))
-                    }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(featuresFa, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Gold)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        noteFa, fontSize = 11.sp, color = AuroraPalette.Muted,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        Modifier.height(48.dp).clip(RoundedCornerShape(50))
-                            .background(Brush.horizontalGradient(listOf(accent, AuroraPalette.Gold)))
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(ctaFa, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Ink)
-                    }
-                }
-            }
+            Image(
+                painterResource(artRes),
+                contentDescription = artDescriptionFa,
+                modifier = Modifier.size(76.dp),
+                contentScale = ContentScale.Fit
+            )
         }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                titleFa, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                color = AuroraPalette.Text
+            )
+            Text(subtitleFa, fontSize = 12.sp, color = AuroraPalette.Muted)
+        }
+        Text("‹", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Gold,
+            modifier = Modifier.width(20.dp))
     }
 }
 
 @Composable
 private fun BaiosProductCards(onAction: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("محصول‌های بایوس", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text)
-            Text(
-                "دو درگاه اصلی شهر هوشمند همدان",
-                fontSize = 12.sp, color = AuroraPalette.Muted
-            )
-        }
-        AuroraIllustration(AuroraArt.NAVA, Modifier.size(52.dp), "نوا")
-    }
-    ProductPortalCard(
-        badgeFa = "محصول اول بایوس",
+    Text(
+        "محصولات بایوس", fontSize = 15.sp, fontWeight = FontWeight.Bold,
+        color = AuroraPalette.Muted
+    )
+    BaiosEntryRow(
         titleFa = "باشگاه مشتریان QR",
-        subtitleFa = "عضویت بدون نصب اجباری، امتیاز، پاداش و کارت دیجیتال",
-        featuresFa = "اسکن QR  •  دفتر امتیاز امن  •  محیط فروشنده  •  کارمند دیجیتال",
-        noteFa = "پایلوت نمایشی همدان با داده ساختگی؛ بدون پرداخت و داده واقعی",
-        ctaFa = "باز کردن باشگاه ←",
-        accent = AuroraPalette.Lime,
-        art = AuroraArt.BUSINESS,
-        cityScene = false,
+        subtitleFa = "عضویت، امتیاز و پاداش",
+        artRes = R.drawable.entry_club_qr,
+        artDescriptionFa = "تصویر کارت باشگاه مشتریان و نشان پاداش",
+        gradient = listOf(Color(0xFF232044), Color(0xFF173D3B)),
         onClick = { onAction("smart_qr_loyalty") }
     )
-    ProductPortalCard(
-        badgeFa = "محصول دوم بایوس",
-        titleFa = "محله هوشمند من",
-        subtitleFa = "شهر همدان روی نقشه Aurora؛ مغازه نزدیک، پیشنهاد درست، مسیر روشن",
-        featuresFa = "رستوران  •  پوشاک  •  مراکز پزشکی  •  فرش ملی  •  میکروفون طلایی",
-        noteFa = "منبع‌دار و OpenStreetMap تأییدنشده؛ آزمایشگاه ساختگی جدا و خاموش است",
-        ctaFa = "ورود به شهر ←",
-        accent = AuroraPalette.Gold,
-        art = AuroraArt.HOME,
-        cityScene = true,
+    BaiosEntryRow(
+        titleFa = "شهر هوشمند من",
+        subtitleFa = "کشف مغازه‌ها و خدمات",
+        artRes = R.drawable.city_cityscape,
+        artDescriptionFa = "تصویرسازی شهر همدان و کوه الوند، نه نقشه",
+        gradient = listOf(Color(0xFF232044), Color(0xFF253251)),
         onClick = { onAction("business_search") }
     )
 }
@@ -478,52 +351,31 @@ private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: 
         Column(
             Modifier.fillMaxSize().safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 18.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("بایوس", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
-                    Text(
-                        "اینجا فقط قابلیت‌های نهایی‌شده و تصویب‌شده قرار می‌گیرند و جزو برنامه حساب می‌شوند.",
-                        fontSize = 13.sp, color = Nava.OnSurfaceVariant
-                    )
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("بایوس", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = AuroraPalette.Text)
+                    Text("آزمایشی", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF70E2CC))
                 }
-                TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
-            }
-            BaiosProductCards(onAction)
-            Column(
-                Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "قانون انتقال", fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold, color = Nava.Primary
-                )
-                Text(
-                    "هر قابلیت در «قابلیت‌های آتی» می‌ماند تا نهایی شود و تصویب شود؛ " +
-                        "بعد به جای مشخص‌شده در همین صفحه بایوس منتقل و از «قابلیت‌های آتی» حذف می‌شود.",
-                    fontSize = 13.sp, color = Nava.OnSurfaceVariant
-                )
-                TextButton(onClick = onFuture) {
-                    Text("دیدن قابلیت‌های آتی", color = Nava.Primary)
-                }
-            }
-            if (finalized.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                        .background(AuroraPalette.Panel)
+                        .border(1.dp, Color(0xFFBCA2ED).copy(alpha = 0.38f), RoundedCornerShape(16.dp))
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "محصول‌های تصویب‌شده بالای همین صفحه‌اند.",
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface
-                    )
-                    Text(
-                        "بقیه قابلیت‌ها با وضعیت و شناسنامه در آیکون ششم «قابلیت‌های آتی» نگه داشته شده‌اند؛ هیچ‌کدام حذف نشده است.",
-                        fontSize = 13.sp, color = Nava.OnSurfaceVariant
-                    )
+                    Image(painterResource(R.drawable.entry_home), contentDescription = "بازگشت به خانه", modifier = Modifier.size(23.dp))
                 }
-            } else {
+            }
+            Spacer(Modifier.height(16.dp))
+            BaiosProductCards(onAction)
+            TextButton(onClick = onFuture) {
+                Text("دیدن قابلیت‌های آتی", color = AuroraPalette.Gold, fontSize = 13.sp)
+            }
+            if (finalized.isNotEmpty()) {
                 capabilityGroupsFa.forEach { group ->
                     val items = finalized.filter { it.groupFa == group }
                     if (items.isNotEmpty()) {

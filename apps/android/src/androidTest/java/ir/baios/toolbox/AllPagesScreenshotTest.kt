@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -208,8 +210,18 @@ class MainScreensScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithTag("catalog-grid").performScrollToNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput(query)
-        compose.waitForIdle(); Thread.sleep(1500)
-        compose.onNode(hasText(query) and hasClickAction() and !hasSetTextAction()).performClick()
+        compose.waitForIdle()
+        // CI233 (toolQr): نتیجه جست‌وجو در شبکه تنبل ممکن است هنوز ساخته نشده،
+        // بیرون از صفحه باشد یا بیش از یک گره هم‌نام داشته باشد؛ کلیک مستقیم
+        // روی onNode در هر سه حالت شکست می‌خورد. اول منتظر نتیجه می‌مانیم،
+        // شبکه را تا آن اسکرول می‌کنیم و نخستین تطابق را می‌زنیم.
+        val result = hasText(query) and hasClickAction() and !hasSetTextAction()
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodes(result).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("catalog-grid").performScrollToNode(result)
+        compose.waitForIdle()
+        compose.onAllNodes(result).onFirst().performClick()
         compose.waitForIdle(); Thread.sleep(800)
         capturePageShot("$name-top")
         swipeCompose(); capturePageShot("$name-bottom-form")

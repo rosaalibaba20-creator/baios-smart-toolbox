@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- تصویرسازی اصیل دات برای بایوس؛ عکس یا لوگوی کسب‌وکار واقعی نیست. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="90dp" android:height="76dp"
+    android:viewportWidth="90" android:viewportHeight="76">
+    <path android:pathData="M12.0,67.0a33.0,5.0 0 1,0 66.0,0a33.0,5.0 0 1,0 -66.0,0Z" android:fillColor="#7311132A"/>
+    <path android:pathData="M48 43l-19 20a6 6 0 01-9-9l20-19-1-9 9-13 12-2-9 10 6 8 11-8-1 13-13 10z" android:fillColor="#FF77B8CF" android:strokeColor="#FFD9F6F7" android:strokeWidth="2"/>
+    <path android:pathData="M60 49l12 12" android:fillColor="#00000000" android:strokeColor="#FFFFD580" android:strokeWidth="7" android:strokeLineCap="round"/>
+    <path android:pathData="M42 31l11 12" android:fillColor="#00000000" android:strokeColor="#FF345F7B" android:strokeWidth="2"/>
+</vector>

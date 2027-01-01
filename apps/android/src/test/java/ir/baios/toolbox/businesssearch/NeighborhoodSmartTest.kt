@@ -211,4 +211,26 @@ class NeighborhoodSmartTest {
         // امتیاز نامعلوم نمره متوسط نمی‌گیرد.
         assertEquals(0.0, LocalBusinessSearchOps.scoreOf(real, null, 1_000), 0.0)
     }
+
+    @Test fun cityArtMappingUsesOnlyExplicitCategoryAndWords() {
+        val farsh = HamedanSourcedBusinesses.businesses.first { it.nameFa.contains("فرش ملی") }
+        assertEquals("city_carpet", farsh.cityArtKey())
+        val hospital = HamedanSourcedBusinesses.businesses.first { it.category == BusinessCategory.HEALTH }
+        assertEquals("city_medical", hospital.cityArtKey())
+        val base = HamedanDemoData.businesses.first()
+        assertEquals("city_storefront", base.copy(
+            category = BusinessCategory.OTHER, nameFa = "فروشگاه نمونه",
+            descriptionFa = "توضیح عمومی", imageLabelFa = null
+        ).cityArtKey())
+        assertEquals("city_lab", base.copy(
+            category = BusinessCategory.HEALTH, nameFa = "آزمایشگاه نمونه",
+            descriptionFa = "توضیح", imageLabelFa = null
+        ).cityArtKey())
+        assertEquals("city_shoes", base.copy(
+            category = BusinessCategory.CLOTHING, nameFa = "کفش نمونه",
+            descriptionFa = "توضیح", imageLabelFa = null
+        ).cityArtKey())
+        // صنف نامرتبط تصویر فرش نمی‌گیرد و برچسب تصویر ایموجی ندارد.
+        assertTrue(BusinessCategory.entries.none { it.genericImageLabelFa().contains("تصویر عمومی").not() })
+    }
 }
