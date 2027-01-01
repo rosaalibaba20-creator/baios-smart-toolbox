@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -54,9 +56,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -65,6 +70,9 @@ import androidx.core.content.ContextCompat
 import ir.baios.toolbox.nava.GlassScreen
 import ir.baios.toolbox.nava.Nava
 import ir.baios.toolbox.nava.navaGlass
+import ir.baios.toolbox.ui.AuroraArt
+import ir.baios.toolbox.ui.AuroraIllustration
+import ir.baios.toolbox.ui.AuroraPalette
 import ir.baios.toolbox.voice.SpeechCapture
 import java.util.Calendar
 import java.util.Locale
@@ -118,13 +126,11 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var navigationBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
     val osmBusinesses = OsmHamedanBusinesses.seeds
         .filter { it.id !in osmHiddenIds }
-        .map { OsmHamedanBusinesses.toLocalBusiness(it, it.id in osmApprovedIds) }
+        .mapNotNull { OsmHamedanBusinesses.toLocalBusiness(it, it.id in osmApprovedIds) }
     val mainBusinesses = NeighborhoodDataOps.mainBusinesses(adminEntries, osmBusinesses)
-    val allBusinesses = if (showLab) {
-        mainBusinesses + NeighborhoodDataOps.labBusinesses(adminEntries)
-    } else {
-        mainBusinesses
-    }
+    // آزمایشگاه و نمای اصلی هرگز در یک فهرست مخلوط نمی‌شوند.
+    val labBusinesses = NeighborhoodDataOps.labBusinesses(adminEntries)
+    val allBusinesses = if (showLab) labBusinesses else mainBusinesses
 
     val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val refX = customMapPoint?.first ?: selectedNeighborhood.x
@@ -182,7 +188,11 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     selectedBusiness?.let { biz ->
         BusinessDetailView(
             business = biz,
-            distanceKm = LocalBusinessSearchOps.distanceKm(refX, refY, biz.x, biz.y),
+            distanceKm = if (biz.isDemo) {
+                LocalBusinessSearchOps.distanceKm(refX, refY, biz.x, biz.y)
+            } else {
+                null
+            },
             isOpenNow = LocalBusinessSearchOps.isOpenAt(biz, currentHour),
             isFavorite = biz.id in favoriteIds,
             isReminder = biz.id in reminderIds,
@@ -223,116 +233,81 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        AuroraCityHero(
+            mainCount = mainBusinesses.size,
+            labMode = showLab,
+            onBack = onBack
+        )
+
+        // چهار دسته اولویت همدان با تصویرسازی اختصاصی Aurora Glass City.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "در شهر همدان چه می‌خواهی؟",
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CategoryIllustrationCard(
+                    titleFa = "رستوران‌ها",
+                    subtitleFa = "خوراک و کافه",
+                    art = AuroraArt.BAKERY,
+                    accent = AuroraPalette.Gold,
+                    count = mainBusinesses.count { it.category == BusinessCategory.FOOD },
+                    modifier = Modifier.weight(1f),
+                    onClick = { showLab = false; query = "رستوران"; filter = BusinessSearchFilter() }
+                )
+                CategoryIllustrationCard(
+                    titleFa = "پوشاک",
+                    subtitleFa = "لباس و کفش",
+                    art = AuroraArt.BUSINESS,
+                    accent = AuroraPalette.Rose,
+                    count = mainBusinesses.count { it.category == BusinessCategory.CLOTHING },
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        showLab = false; query = ""
+                        filter = BusinessSearchFilter(selectedCategory = BusinessCategory.CLOTHING)
+                    }
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CategoryIllustrationCard(
+                    titleFa = "مراکز پزشکی",
+                    subtitleFa = "بیمارستان و درمان",
+                    art = AuroraArt.HEART,
+                    accent = AuroraPalette.Cyan,
+                    count = mainBusinesses.count { it.category == BusinessCategory.HEALTH },
+                    modifier = Modifier.weight(1f),
+                    onClick = { showLab = false; query = "بیمارستان"; filter = BusinessSearchFilter() }
+                )
+                CategoryIllustrationCard(
+                    titleFa = "فرش ملی",
+                    subtitleFa = "بازار اکباتان",
+                    art = AuroraArt.HOME,
+                    accent = AuroraPalette.Lime,
+                    count = mainBusinesses.count { it.id == "sourced-farsh-melli-hamedan" },
+                    modifier = Modifier.weight(1f),
+                    onClick = { showLab = false; query = "فرش ملی"; filter = BusinessSearchFilter() }
+                )
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showAdmin = !showAdmin }, modifier = Modifier.weight(1f)) {
+                Text(if (showAdmin) "بستن پنل ادمین" else "پنل ادمین و بررسی منبع", fontSize = 12.sp, color = AuroraPalette.Gold)
+            }
+            OutlinedButton(
+                onClick = { showLab = !showLab },
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
-                    "محله هوشمند من",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Nava.OnSurface
-                )
-                Text(
-                    "فقط شهر همدان — کسب‌وکار واقعی منبع‌دار و OpenStreetMap؛ داده ساختگی در آزمایشگاه جداست.",
-                    fontSize = 12.sp,
-                    color = Nava.OnSurfaceVariant
+                    if (showLab) "بازگشت به نمای اصلی همدان" else "آزمایشگاه نمایشی جدا",
+                    fontSize = 12.sp, color = AuroraPalette.Lime
                 )
             }
-            TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
-        }
-
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF1B1040), Color(0xFF4C1D95), Color(0xFF0B7A55))))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("محصول دوم بایوس", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8))
-            Text("مغازه نزدیک، پیشنهاد درست، مسیر روشن", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text(
-                "مثلاً بنویس «قهوه‌خونه زیر ۵۰۰ هزار تومان» یا «تعمیر موبایل نزدیک من»؛ " +
-                    "رتبه‌بندی از تبلیغ VIP اثر نمی‌گیرد و پیشنهاد منقضی فعال شمرده نمی‌شود.",
-                fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f)
-            )
-            Text(
-                "اولویت شهر همدان: رستوران‌ها، فروشگاه‌های پوشاک، مراکز پزشکی و فرش ملی؛ عکس نامطمئن یا اطلاعات حدسی نمایش داده نمی‌شود.",
-                fontSize = 12.sp, color = Color.White.copy(alpha = 0.78f)
-            )
-        }
-
-        Column(
-            Modifier.fillMaxWidth().navaGlass(20).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                "داده محلی و منبع OpenStreetMap",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = Nava.Primary
-            )
-            Text(
-                "نمای اصلی فقط شهر همدان است: شروع مستند فرش ملی و مراکز پزشکی، کسب‌وکارهای خیابان بوعلی و مهدیه از OpenStreetMap " +
-                    "(تا بررسی ادمین «تأییدنشده») و ثبت تأییدشده ادمین روی همین گوشی. ${OsmHamedanBusinesses.SOURCE_LABEL_FA}. " +
-                    "تلفن یا عکس فقط با منبع روشن می‌آید. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود.",
-                fontSize = 12.sp,
-                color = Nava.OnSurfaceVariant
-            )
-        }
-
-        OutlinedButton(
-            onClick = { showAdmin = !showAdmin },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                if (showAdmin) "بستن پنل ادمین" else "پنل ادمین: ثبت کسب‌وکار و بررسی OpenStreetMap",
-                color = Nava.Primary
-            )
-        }
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            item {
-                FilterChip(
-                    selected = query == "رستوران",
-                    onClick = { query = "رستوران"; filter = BusinessSearchFilter() },
-                    label = { Text("🍽️ رستوران‌های همدان", fontSize = 12.sp) }
-                )
-            }
-            item {
-                FilterChip(
-                    selected = filter.selectedCategory == BusinessCategory.CLOTHING,
-                    onClick = { query = ""; filter = BusinessSearchFilter(selectedCategory = BusinessCategory.CLOTHING) },
-                    label = { Text("👕 پوشاک همدان", fontSize = 12.sp) }
-                )
-            }
-            item {
-                FilterChip(
-                    selected = query == "بیمارستان",
-                    onClick = { query = "بیمارستان"; filter = BusinessSearchFilter() },
-                    label = { Text("🏥 مراکز پزشکی", fontSize = 12.sp) }
-                )
-            }
-            item {
-                FilterChip(
-                    selected = query == "فرش ملی",
-                    onClick = { query = "فرش ملی"; filter = BusinessSearchFilter() },
-                    label = { Text("🧶 فرش ملی", fontSize = 12.sp) }
-                )
-            }
-        }
-
-        OutlinedButton(
-            onClick = { showLab = !showLab },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                if (showLab) "بستن آزمایشگاه نمایشی جدا" else "آزمایشگاه نمایشی جدا (داده ساختگی)",
-                color = Nava.Primary
-            )
         }
         if (showLab) {
             Text(
-                "آزمایشگاه روشن است: نتایج ساختگی با برچسب «نمایشی» جدا از داده واقعی شهر همدان نشان داده می‌شوند.",
-                fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Nava.PrimaryContainer
+                "حالت آزمایشگاه: فقط داده ساختگی نمایشی دیده می‌شود و هیچ کسب‌وکار واقعی در این فهرست نیست.",
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Lime
             )
         }
 
@@ -449,7 +424,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("مثلاً: رستوران در خیابان بوعلی") },
+                label = { Text("طبیعی بگو یا بنویس: رستوران نزدیک مهدیه") },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Nava.OnSurface,
@@ -477,11 +452,15 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 ) {
                     Text("جست‌وجو", fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(
-                    onClick = { launchSearchVoice() },
-                    modifier = Modifier.weight(1f)
+                // میکروفون طلایی Aurora Glass City؛ همان جست‌وجوی صوتی موجود.
+                Box(
+                    Modifier.size(52.dp).clip(CircleShape)
+                        .background(Brush.radialGradient(listOf(AuroraPalette.PaleLime, AuroraPalette.Gold)))
+                        .border(2.dp, AuroraPalette.Gold, CircleShape)
+                        .clickable { launchSearchVoice() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("🎙 جست‌وجوی صوتی", color = Nava.Primary, fontSize = 12.sp)
+                    AuroraIllustration(AuroraArt.MIC, Modifier.size(34.dp), "جست‌وجوی صوتی")
                 }
             }
 
@@ -612,7 +591,11 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             }
         } else {
             Text(
-                "نتایج (${LocalBusinessSearchOps.toPersianDigits(results.size.toString())} کسب‌وکار)",
+                if (showLab) {
+                    "نتایج آزمایشگاه نمایشی (${LocalBusinessSearchOps.toPersianDigits(results.size.toString())} مورد ساختگی)"
+                } else {
+                    "کسب‌وکارهای شهر همدان (${LocalBusinessSearchOps.toPersianDigits(results.size.toString())} مورد)"
+                },
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Nava.Primary
@@ -802,16 +785,7 @@ private fun BusinessCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF2B1454), Color(0xFF4C1D95), Color(0xFF0B7A55))))
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-            Text(
-                b.imageLabelFa ?: b.category.genericImageLabelFa(),
-                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White
-            )
-        }
+        BusinessIllustration(business = b, heightDp = 118)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 b.nameFa,
@@ -842,7 +816,7 @@ private fun BusinessCard(
         }
 
         Text(
-            "${b.category.titleFa} • ${b.neighborhoodNameFa} • ${LocalBusinessSearchOps.formatDistanceFa(ranked.distanceKm)}",
+            "${b.category.titleFa} • ${b.neighborhoodNameFa} • ${LocalBusinessSearchOps.formatDistanceLabelFa(b, ranked.distanceKm)}",
             fontSize = 12.sp,
             color = Nava.OnSurfaceVariant
         )
@@ -854,21 +828,16 @@ private fun BusinessCard(
             )
         }
         Text(
-            if (b.reviewCount > 0) {
-                "امتیاز: ${LocalBusinessSearchOps.formatRatingFa(b.rating)} (${LocalBusinessSearchOps.toPersianDigits(b.reviewCount.toString())} نظر نمایشی) • ساعت کاری: ${b.hoursLabelFa}" +
-                    if (ranked.isOpenNow) " • باز" else " • بسته"
-            } else {
-                "بدون امتیاز ثبت‌شده • ساعت کاری: ${b.hoursLabelFa}"
-            },
+            "${LocalBusinessSearchOps.formatRatingLabelFa(b)} • ساعت کاری: ${b.hoursLabelFa}" +
+                if (b.openHour >= 0) {
+                    if (ranked.isOpenNow) " • الان باز" else " • الان بسته"
+                } else {
+                    ""
+                },
             fontSize = 12.sp,
             color = Nava.OnSurface
         )
-        b.sourceLabelFa?.let { source ->
-            Text(source, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
-        }
-        b.checkedLabelFa?.let { checked ->
-            Text(checked, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
-        }
+        SourceValidityBlock(business = b, compact = true)
         b.phoneLabelFa?.let { phone ->
             Text("تلفن منبع: $phone", fontSize = 12.sp, color = Nava.OnSurface)
         }
@@ -951,7 +920,7 @@ private fun NavigationChoiceDialog(
 @Composable
 private fun BusinessDetailView(
     business: LocalBusiness,
-    distanceKm: Double,
+    distanceKm: Double?,
     isOpenNow: Boolean,
     isFavorite: Boolean,
     isReminder: Boolean,
@@ -1019,7 +988,7 @@ private fun BusinessDetailView(
             Column(Modifier.weight(1f)) {
                 Text(business.nameFa, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
                 Text(
-                    "${business.category.titleFa} • ${business.neighborhoodNameFa} • ${LocalBusinessSearchOps.formatDistanceFa(distanceKm)}",
+                    "${business.category.titleFa} • ${business.neighborhoodNameFa} • ${LocalBusinessSearchOps.formatDistanceLabelFa(business, distanceKm)}",
                     fontSize = 12.sp,
                     color = Nava.OnSurfaceVariant
                 )
@@ -1027,23 +996,7 @@ private fun BusinessDetailView(
             TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
         }
 
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF2B1454), Color(0xFF4C1D95), Color(0xFF0B7A55))))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-                .padding(horizontal = 18.dp, vertical = 22.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    business.imageLabelFa ?: business.category.genericImageLabelFa(),
-                    fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White
-                )
-                Text(
-                    "تصویر عمومی صنف است؛ عکس یا لوگوی خود کسب‌وکار بدون اجازه نمایش داده نمی‌شود.",
-                    fontSize = 11.sp, color = Color.White.copy(alpha = 0.82f)
-                )
-            }
-        }
+        BusinessIllustration(business = business, heightDp = 190)
 
         Column(
             Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
@@ -1065,12 +1018,7 @@ private fun BusinessDetailView(
             business.addressLabelFa?.let { address ->
                 Text("نشانی منبع: $address", fontSize = 12.sp, color = Nava.OnSurface)
             }
-            business.sourceLabelFa?.let { source ->
-                Text(source, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
-            }
-            business.checkedLabelFa?.let { checked ->
-                Text(checked, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
-            }
+            SourceValidityBlock(business = business, compact = false)
             business.phoneLabelFa?.let { phone ->
                 Text("تلفن منبع: $phone", fontSize = 12.sp, color = Nava.OnSurface)
             }
@@ -1350,6 +1298,316 @@ private fun DemoQrBox(seed: String) {
 }
 
 
+/**
+ * BAIOS Aurora Glass City V1 — نمای شهر همدان با رنگ‌های دقیق Nova/Aurora.
+ * تصویرسازی شهر و صنف‌ها عمومی و محلی است؛ عکس کسب‌وکار وانمود نمی‌شود.
+ */
+@Composable
+private fun AuroraCityHero(mainCount: Int, labMode: Boolean, onBack: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(248.dp).clip(RoundedCornerShape(30.dp))
+            .border(1.5.dp, AuroraPalette.Rim, RoundedCornerShape(30.dp))
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(AuroraPalette.Ink, Color(0xFF2B1454), AuroraPalette.Violet.copy(alpha = 0.72f))
+                )
+            )
+            // هاله‌های شفق قطبی با رنگ‌های Nova
+            drawCircle(AuroraPalette.Violet.copy(alpha = 0.42f), w * 0.42f, Offset(w * 0.12f, h * 0.08f))
+            drawCircle(AuroraPalette.Cyan.copy(alpha = 0.22f), w * 0.38f, Offset(w * 0.92f, h * 0.28f))
+            drawCircle(AuroraPalette.Gold.copy(alpha = 0.28f), w * 0.16f, Offset(w * 0.78f, h * 0.18f))
+            // کوه الوند
+            val mountain = Path().apply {
+                moveTo(0f, h * 0.72f)
+                lineTo(w * 0.20f, h * 0.38f)
+                lineTo(w * 0.34f, h * 0.56f)
+                lineTo(w * 0.50f, h * 0.30f)
+                lineTo(w * 0.72f, h * 0.62f)
+                lineTo(w, h * 0.48f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(mountain, Color(0xFF1D1850).copy(alpha = 0.92f))
+            val snow = Path().apply {
+                moveTo(w * 0.43f, h * 0.40f)
+                lineTo(w * 0.50f, h * 0.30f)
+                lineTo(w * 0.58f, h * 0.42f)
+                lineTo(w * 0.52f, h * 0.46f)
+                lineTo(w * 0.47f, h * 0.43f)
+                close()
+            }
+            drawPath(snow, AuroraPalette.Text.copy(alpha = 0.92f))
+            // ساختمان‌ها و چراغ‌های شهر
+            val buildings = listOf(
+                0.03f to 0.34f, 0.14f to 0.48f, 0.26f to 0.30f, 0.58f to 0.42f,
+                0.70f to 0.56f, 0.82f to 0.36f, 0.92f to 0.50f
+            )
+            buildings.forEachIndexed { index, (x, heightFrac) ->
+                val bw = w * 0.085f
+                val bh = h * heightFrac
+                val top = h - bh
+                drawRect(
+                    Brush.verticalGradient(listOf(AuroraPalette.Raised, AuroraPalette.Lowest)),
+                    topLeft = Offset(w * x, top),
+                    size = Size(bw, bh)
+                )
+                for (row in 0..4) {
+                    for (col in 0..1) {
+                        if ((index + row + col) % 3 != 0) {
+                            drawCircle(
+                                if ((row + col) % 2 == 0) AuroraPalette.Gold else AuroraPalette.Cyan,
+                                radius = 2.2.dp.toPx(),
+                                center = Offset(
+                                    w * x + bw * (0.30f + col * 0.40f),
+                                    top + bh * (0.16f + row * 0.16f)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            // گنبد و مسیر نورانی محله
+            drawArc(
+                AuroraPalette.Cyan.copy(alpha = 0.85f),
+                startAngle = 180f, sweepAngle = 180f, useCenter = true,
+                topLeft = Offset(w * 0.40f, h * 0.58f),
+                size = Size(w * 0.20f, h * 0.24f)
+            )
+            drawLine(AuroraPalette.Gold, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.50f, h * 0.62f), 3.dp.toPx())
+            val road = Path().apply {
+                moveTo(w * 0.18f, h)
+                cubicTo(w * 0.38f, h * 0.82f, w * 0.62f, h * 0.90f, w * 0.86f, h * 0.76f)
+            }
+            drawPath(road, AuroraPalette.Lime.copy(alpha = 0.75f), style = Stroke(width = 3.dp.toPx()))
+        }
+        Column(
+            Modifier.fillMaxSize().padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (labMode) "آزمایشگاه نمایشی" else "محله هوشمند من",
+                        fontSize = 25.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text
+                    )
+                    Text(
+                        "Aurora Glass City • فقط شهر همدان",
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Gold
+                    )
+                }
+                AuroraIllustration(AuroraArt.NAVA, Modifier.size(62.dp), "نوا")
+                TextButton(onClick = onBack) { Text("بازگشت", color = AuroraPalette.Lime) }
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(AuroraPalette.Lowest.copy(alpha = 0.72f))
+                    .border(1.dp, AuroraPalette.Rim, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    if (labMode) {
+                        "داده ساختگی جدا از شهر واقعی است؛ در این حالت هیچ نتیجه واقعی نشان داده نمی‌شود."
+                    } else {
+                        "${LocalBusinessSearchOps.toPersianDigits(mainCount.toString())} کسب‌وکار منبع‌دار و OpenStreetMap در همدان؛ تأییدنشده‌ها روشن برچسب دارند."
+                    },
+                    fontSize = 12.sp, color = AuroraPalette.Text
+                )
+                Text(
+                    "رستوران، پوشاک، مراکز پزشکی و فرش ملی در اولویت‌اند. عکس و اطلاعات حدسی ساخته نمی‌شود.",
+                    fontSize = 11.sp, color = AuroraPalette.Muted
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryIllustrationCard(
+    titleFa: String,
+    subtitleFa: String,
+    art: AuroraArt,
+    accent: Color,
+    count: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier.height(132.dp).clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(accent.copy(alpha = 0.34f), AuroraPalette.Panel.copy(alpha = 0.92f), AuroraPalette.Lowest)
+                )
+            )
+            .border(1.2.dp, accent.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AuroraIllustration(art, Modifier.size(54.dp), titleFa)
+            Spacer(Modifier.weight(1f))
+            Text(
+                LocalBusinessSearchOps.toPersianDigits(count.toString()),
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = accent
+            )
+        }
+        Column {
+            Text(titleFa, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Text)
+            Text(subtitleFa, fontSize = 11.sp, color = AuroraPalette.Muted)
+        }
+    }
+}
+
+@Composable
+private fun BusinessIllustration(business: LocalBusiness, heightDp: Int) {
+    val accent = when (business.category) {
+        BusinessCategory.FOOD -> AuroraPalette.Gold
+        BusinessCategory.CLOTHING -> AuroraPalette.Rose
+        BusinessCategory.BEAUTY -> AuroraPalette.Rose
+        BusinessCategory.REPAIRS -> AuroraPalette.Cyan
+        BusinessCategory.HOME_SERVICES -> AuroraPalette.Lime
+        BusinessCategory.HEALTH -> AuroraPalette.Cyan
+        BusinessCategory.EDUCATION -> AuroraPalette.Violet
+        BusinessCategory.OTHER -> AuroraPalette.Lime
+    }
+    val art = when (business.category) {
+        BusinessCategory.FOOD -> AuroraArt.BAKERY
+        BusinessCategory.CLOTHING -> AuroraArt.BUSINESS
+        BusinessCategory.BEAUTY -> AuroraArt.HEART
+        BusinessCategory.REPAIRS -> AuroraArt.TOOLBOX
+        BusinessCategory.HOME_SERVICES -> AuroraArt.HOME
+        BusinessCategory.HEALTH -> AuroraArt.HEART
+        BusinessCategory.EDUCATION -> AuroraArt.EDUCATION
+        BusinessCategory.OTHER -> AuroraArt.HOME
+    }
+    Box(
+        Modifier.fillMaxWidth().height(heightDp.dp).clip(RoundedCornerShape(20.dp))
+            .border(1.dp, accent.copy(alpha = 0.8f), RoundedCornerShape(20.dp))
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawRect(
+                Brush.linearGradient(
+                    listOf(AuroraPalette.Ink, AuroraPalette.Violet.copy(alpha = 0.72f), accent.copy(alpha = 0.42f))
+                )
+            )
+            drawCircle(accent.copy(alpha = 0.34f), w * 0.30f, Offset(w * 0.86f, h * 0.10f))
+            drawCircle(AuroraPalette.Cyan.copy(alpha = 0.20f), w * 0.24f, Offset(w * 0.08f, h * 0.92f))
+            // ویترین شیشه‌ای عمومی صنف
+            val shopTop = h * 0.34f
+            drawRect(
+                AuroraPalette.Lowest.copy(alpha = 0.78f),
+                topLeft = Offset(w * 0.10f, shopTop),
+                size = Size(w * 0.80f, h * 0.58f)
+            )
+            for (i in 0..5) {
+                val x = w * (0.14f + i * 0.13f)
+                drawLine(accent.copy(alpha = 0.72f), Offset(x, shopTop), Offset(x, h * 0.92f), 2.dp.toPx())
+            }
+            val awning = Path().apply {
+                moveTo(w * 0.06f, shopTop)
+                lineTo(w * 0.94f, shopTop)
+                lineTo(w * 0.88f, h * 0.20f)
+                lineTo(w * 0.12f, h * 0.20f)
+                close()
+            }
+            drawPath(awning, accent.copy(alpha = 0.88f))
+            for (i in 0..7) {
+                drawCircle(
+                    if (i % 2 == 0) AuroraPalette.Gold else AuroraPalette.Lime,
+                    radius = 3.dp.toPx(),
+                    center = Offset(w * (0.14f + i * 0.105f), h * 0.30f)
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxSize().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AuroraIllustration(art, Modifier.size(if (heightDp > 140) 92.dp else 68.dp), business.category.titleFa)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    business.imageLabelFa ?: business.category.genericImageLabelFa(),
+                    fontSize = if (heightDp > 140) 17.sp else 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AuroraPalette.Text
+                )
+                Text(
+                    "تصویر عمومی صنف است؛ عکس یا لوگوی خود کسب‌وکار نیست.",
+                    fontSize = 10.sp, color = AuroraPalette.Muted
+                )
+                Text(
+                    business.verificationLabelFa ?: BUSINESS_SEARCH_DEMO_LABEL,
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceValidityBlock(business: LocalBusiness, compact: Boolean) {
+    val uriHandler = LocalUriHandler.current
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(AuroraPalette.Lowest.copy(alpha = 0.58f))
+            .border(0.8.dp, AuroraPalette.Rim.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            "منبع و اعتبار اطلاعات",
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Gold
+        )
+        Text(
+            business.sourceLabelFa ?: if (business.isDemo) {
+                "منبع: داده ساختگی آزمایشگاه بایوس"
+            } else {
+                "منبع ثبت نشده است"
+            },
+            fontSize = 11.sp, color = AuroraPalette.Muted
+        )
+        Text(
+            business.sourceDateLabelFa ?: "تاریخ منبع ثبت نشده است",
+            fontSize = 11.sp, color = AuroraPalette.Muted
+        )
+        Text(
+            business.reviewDateLabelFa ?: business.checkedLabelFa ?: "تاریخ بررسی ثبت نشده است",
+            fontSize = 11.sp, color = AuroraPalette.Muted
+        )
+        Text(
+            "وضعیت اعتبار: ${business.verificationLabelFa ?: BUSINESS_SEARCH_DEMO_LABEL}",
+            fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Lime
+        )
+        if (!compact) {
+            Text(
+                "نشانی: ${business.addressLabelFa ?: "ثبت نشده است"}",
+                fontSize = 11.sp, color = AuroraPalette.Muted
+            )
+            Text(
+                "تلفن: ${business.phoneLabelFa ?: "ثبت نشده و حدس زده نمی‌شود"}",
+                fontSize = 11.sp, color = AuroraPalette.Muted
+            )
+            Text(
+                LocalBusinessSearchOps.formatRatingLabelFa(business),
+                fontSize = 11.sp, color = AuroraPalette.Muted
+            )
+        }
+        business.sourceUrl?.let { url ->
+            TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                Text("مشاهده پیوند منبع", fontSize = 11.sp, color = AuroraPalette.Cyan)
+            }
+        }
+    }
+}
+
 @Composable
 private fun AdminRegistrationPanel(
     entries: List<AdminBusinessEntry>,
@@ -1520,22 +1778,25 @@ private fun AdminRegistrationPanel(
             color = Nava.Primary
         )
         entries.forEach { entry ->
-            val place = HamedanDemoData.neighborhoodById(entry.neighborhoodId)?.nameFa ?: ""
+            val quarantine = AdminBusinessOps.quarantineReasonFa(entry)
+            val place = HamedanDemoData.neighborhoodById(entry.neighborhoodId)?.nameFa ?: "محله نامعتبر"
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(entry.nameFa, fontSize = 13.sp, color = Nava.OnSurface)
                     Text(
-                        "${entry.category.titleFa} — $place — " +
-                            if (entry.approved) "تأییدشده و در جست‌وجو" else "در انتظار تأیید",
+                        quarantine ?: ("${entry.category.titleFa} — $place — " +
+                            if (entry.approved) "تأییدشده و در جست‌وجو" else "در انتظار تأیید"),
                         fontSize = 11.sp,
-                        color = Nava.OnSurfaceVariant
+                        color = if (quarantine != null) AuroraPalette.Rose else Nava.OnSurfaceVariant
                     )
                 }
-                TextButton(onClick = { onSetApproved(entry.id, !entry.approved) }) {
-                    Text(
-                        if (entry.approved) "پنهان کن" else "تأیید کن",
-                        color = Nava.Primary
-                    )
+                if (quarantine == null) {
+                    TextButton(onClick = { onSetApproved(entry.id, !entry.approved) }) {
+                        Text(
+                            if (entry.approved) "پنهان کن" else "تأیید کن",
+                            color = Nava.Primary
+                        )
+                    }
                 }
             }
         }

@@ -169,9 +169,9 @@ object OsmHamedanBusinesses {
         OsmBusinessSeed("node", 5115287728L, "بانک صادرات", BusinessCategory.OTHER, "mahdieh", "خیابان مهدیه", 34.7944984, 48.5031631, 63, ""),
     )
 
-    fun toLocalBusiness(seed: OsmBusinessSeed, adminApproved: Boolean): LocalBusiness {
+    fun toLocalBusiness(seed: OsmBusinessSeed, adminApproved: Boolean): LocalBusiness? {
         val neighborhood = HamedanDemoData.neighborhoodById(seed.neighborhoodId)
-            ?: HamedanDemoData.neighborhoods.first()
+            ?: return null
         val verification = if (adminApproved) "تأییدشده توسط ادمین" else "تأییدنشده"
         return LocalBusiness(
             id = seed.id,
@@ -201,7 +201,14 @@ object OsmHamedanBusinesses {
             longitude = seed.longitude,
             sourceLabelFa = SOURCE_LABEL_FA,
             verificationLabelFa = verification,
-            addressLabelFa = "${seed.streetFa}، همدان"
+            addressLabelFa = "${seed.streetFa}، همدان",
+            sourceUrl = "https://www.openstreetmap.org/${seed.osmType}/${seed.osmId}",
+            sourceDateLabelFa = "تاریخ استخراج از منبع: ۸ دی ۱۴۰۵",
+            reviewDateLabelFa = if (adminApproved) {
+                "بررسی ادمین روی همین گوشی انجام شده؛ تاریخ آن ثبت نشده است"
+            } else {
+                "بررسی ادمین هنوز انجام نشده است"
+            }
         )
     }
 }

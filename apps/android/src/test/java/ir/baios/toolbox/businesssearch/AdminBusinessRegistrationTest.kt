@@ -21,7 +21,7 @@ class AdminBusinessRegistrationTest {
 
     @Test
     fun approvedSampleAppearsInSearch() {
-        val businesses = AdminBusinessOps.seedTestSamples().map {
+        val businesses = AdminBusinessOps.seedTestSamples().mapNotNull {
             AdminBusinessOps.toLocalBusiness(it)
         }
         val bouali = HamedanDemoData.neighborhoodById("bouali")!!

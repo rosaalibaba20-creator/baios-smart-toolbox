@@ -47,7 +47,9 @@ object HamedanSourcedBusinesses {
         addressLabelFa = addressFa,
         phoneLabelFa = null,
         checkedLabelFa = CHECKED_FA,
-        imageLabelFa = imageLabelFa
+        imageLabelFa = imageLabelFa,
+        sourceDateLabelFa = "تاریخ انتشار منبع ثبت نشده است",
+        reviewDateLabelFa = "تاریخ بررسی بایوس: ۱۱ دی ۱۴۰۵"
     )
 
     val businesses: List<LocalBusiness> = listOf(

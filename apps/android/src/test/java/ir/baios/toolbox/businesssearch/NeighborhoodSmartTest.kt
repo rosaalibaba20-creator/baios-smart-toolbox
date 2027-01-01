@@ -131,7 +131,7 @@ class NeighborhoodSmartTest {
             photoLabelFa = "", approved = true, isTestSample = false
         )
         val osm = OsmHamedanBusinesses.seeds
-            .map { OsmHamedanBusinesses.toLocalBusiness(it, false) }
+            .mapNotNull { OsmHamedanBusinesses.toLocalBusiness(it, false) }
         val main = NeighborhoodDataOps.mainBusinesses(admin, osm)
         assertTrue(main.none { it.isDemo })
         assertTrue(main.any { it.id == "sourced-farsh-melli-hamedan" })
@@ -177,5 +177,38 @@ class NeighborhoodSmartTest {
         assertTrue(active.hasDiscount(1_999))
         assertFalse(active.hasDiscount(2_000))
         assertFalse(NeighborhoodOffer("bad", "shop", "نامعتبر", 150, 9_999).isActive(1_000))
+    }
+
+    @Test fun invalidNeighborhoodIsQuarantinedNotMappedToFirstHamedan() {
+        val malayer = AdminBusinessEntry(
+            id = "admin-malayer", nameFa = "رکورد ملایر", category = BusinessCategory.FOOD,
+            neighborhoodId = "malayer", offerTitleFa = "", discountPercent = 0,
+            isVip = false, photoLabelFa = "", approved = true, isTestSample = false
+        )
+        assertTrue(AdminBusinessOps.isQuarantined(malayer))
+        assertEquals(null, AdminBusinessOps.toLocalBusiness(malayer))
+        val main = NeighborhoodDataOps.mainBusinesses(listOf(malayer), emptyList())
+        assertTrue(main.none { it.id == "admin-malayer" })
+        assertTrue(main.none { it.neighborhoodId == "malayer" })
+    }
+
+    @Test fun labAndMainNeverMixAndUnknownDistanceRatingStayUnknown() {
+        val admin = AdminBusinessOps.seedTestSamples()
+        val main = NeighborhoodDataOps.mainBusinesses(admin, emptyList())
+        val lab = NeighborhoodDataOps.labBusinesses(admin)
+        assertTrue(main.none { it.isDemo })
+        assertTrue(lab.all { it.isDemo })
+        assertTrue(main.map { it.id }.intersect(lab.map { it.id }.toSet()).isEmpty())
+        val bouali = HamedanDemoData.neighborhoodById("bouali")!!
+        val real = HamedanSourcedBusinesses.businesses.first()
+        val ranked = LocalBusinessSearchOps.searchAndRank(
+            listOf(real), bouali.x, bouali.y, "فرش ملی", BusinessSearchFilter(), 14, 1_000
+        ).single()
+        assertEquals(null, ranked.distanceKm)
+        assertEquals("فاصله نامشخص", LocalBusinessSearchOps.formatDistanceLabelFa(real, ranked.distanceKm))
+        assertEquals("امتیاز ثبت نشده است", LocalBusinessSearchOps.formatRatingLabelFa(real))
+        assertTrue(ranked.rankReasonFa.contains("فاصله نامشخص"))
+        // امتیاز نامعلوم نمره متوسط نمی‌گیرد.
+        assertEquals(0.0, LocalBusinessSearchOps.scoreOf(real, null, 1_000), 0.0)
     }
 }
