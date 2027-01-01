@@ -569,6 +569,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.phonetest.PhoneTestChecklistActivity::class.java))
                 status = "صفحه چک‌لیست تست گوشی (محلی، بدون ارسال خودکار) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "backup_audit_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.backup.BackupAuditActivity::class.java))
+                status = "صفحه ممیزی پشتیبان‌گیری محلی (فقط نمایش پوشش، بدون ارسال خودکار) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "subscriptions_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.subscriptions.SubscriptionManagerActivity::class.java))
