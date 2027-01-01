@@ -96,18 +96,24 @@ class LocalBusinessSearchActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
+        val labOnly = intent?.getBooleanExtra(EXTRA_LAB_ONLY, false) == true
         setContent {
             GlassScreen {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    LocalBusinessSearchScreen(onBack = { finish() })
+                    LocalBusinessSearchScreen(labOnly = labOnly, onBack = { finish() })
                 }
             }
         }
     }
+
+    companion object {
+        /** فقط مرکز مدیریت می‌تواند آزمایشگاه ساختگی را باز کند. */
+        const val EXTRA_LAB_ONLY = "ir.baios.toolbox.extra.LAB_ONLY"
+    }
 }
 
 @Composable
-private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
+private fun LocalBusinessSearchScreen(labOnly: Boolean = false, onBack: () -> Unit) {
     val context = LocalContext.current
     var selectedBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
     var favoriteIds by remember { mutableStateOf(LocalBusinessSearchStore.favoriteIds(context)) }
@@ -125,13 +131,12 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var adminEntries by remember { mutableStateOf(AdminBusinessStore.load(context)) }
     var osmApprovedIds by remember { mutableStateOf(OsmReviewStore.approvedIds(context)) }
     var osmHiddenIds by remember { mutableStateOf(OsmReviewStore.hiddenIds(context)) }
-    var showAdmin by remember { mutableStateOf(false) }
     var showAllCategories by remember { mutableStateOf(false) }
     var showAreaPicker by remember { mutableStateOf(false) }
     var showFavoritesOnly by remember { mutableStateOf(false) }
     var selectedTile by remember { mutableStateOf<String?>(null) }
     var visibleCount by remember { mutableStateOf(4) }
-    var showLab by remember { mutableStateOf(false) }
+    var showLab by remember { mutableStateOf(labOnly) }
     LaunchedEffect(query, filter, showLab, showFavoritesOnly) { visibleCount = 4 }
     var navigationBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
     val osmBusinesses = OsmHamedanBusinesses.seeds
@@ -403,21 +408,21 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CityCategoryTile("فرش و خانه", R.drawable.city_carpet, selectedTile == "carpet",
                 Modifier.weight(1f)) {
-                selectedTile = "carpet"; showLab = false; query = "فرش"; filter = BusinessSearchFilter()
+                selectedTile = "carpet"; if (!labOnly) showLab = false; query = "فرش"; filter = BusinessSearchFilter()
             }
             CityCategoryTile("سلامت", R.drawable.city_medical, selectedTile == "health",
                 Modifier.weight(1f)) {
-                selectedTile = "health"; showLab = false; query = ""
+                selectedTile = "health"; if (!labOnly) showLab = false; query = ""
                 filter = BusinessSearchFilter(selectedCategory = BusinessCategory.HEALTH)
             }
             CityCategoryTile("پوشاک", R.drawable.city_clothes, selectedTile == "clothing",
                 Modifier.weight(1f)) {
-                selectedTile = "clothing"; showLab = false; query = ""
+                selectedTile = "clothing"; if (!labOnly) showLab = false; query = ""
                 filter = BusinessSearchFilter(selectedCategory = BusinessCategory.CLOTHING)
             }
             CityCategoryTile("غذا و کافه", R.drawable.city_food, selectedTile == "food",
                 Modifier.weight(1f)) {
-                selectedTile = "food"; showLab = false; query = ""
+                selectedTile = "food"; if (!labOnly) showLab = false; query = ""
                 filter = BusinessSearchFilter(selectedCategory = BusinessCategory.FOOD)
             }
         }
@@ -434,38 +439,32 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 Text("همه اصناف  ⌄", fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     color = AuroraPalette.Text)
             }
-            TextButton(onClick = { showAdmin = !showAdmin }) {
-                Text(if (showAdmin) "بستن پنل ادمین" else "پنل ادمین", fontSize = 12.sp, color = AuroraPalette.Gold)
-            }
-            TextButton(onClick = { showLab = !showLab }) {
-                Text(if (showLab) "نمای اصلی" else "آزمایشگاه جدا", fontSize = 12.sp, color = AuroraPalette.Lime)
-            }
         }
         if (showAllCategories) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CityCategoryTile("آرایشی و بهداشتی", R.drawable.city_beauty, selectedTile == "beauty",
                     Modifier.weight(1f)) {
-                    selectedTile = "beauty"; showLab = false; query = ""
+                    selectedTile = "beauty"; if (!labOnly) showLab = false; query = ""
                     filter = BusinessSearchFilter(selectedCategory = BusinessCategory.BEAUTY)
                 }
                 CityCategoryTile("تعمیرات", R.drawable.city_repair, selectedTile == "repairs",
                     Modifier.weight(1f)) {
-                    selectedTile = "repairs"; showLab = false; query = ""
+                    selectedTile = "repairs"; if (!labOnly) showLab = false; query = ""
                     filter = BusinessSearchFilter(selectedCategory = BusinessCategory.REPAIRS)
                 }
                 CityCategoryTile("خدمات خانه", R.drawable.city_home_services, selectedTile == "home",
                     Modifier.weight(1f)) {
-                    selectedTile = "home"; showLab = false; query = ""
+                    selectedTile = "home"; if (!labOnly) showLab = false; query = ""
                     filter = BusinessSearchFilter(selectedCategory = BusinessCategory.HOME_SERVICES)
                 }
                 CityCategoryTile("آموزش", R.drawable.city_education, selectedTile == "education",
                     Modifier.weight(1f)) {
-                    selectedTile = "education"; showLab = false; query = ""
+                    selectedTile = "education"; if (!labOnly) showLab = false; query = ""
                     filter = BusinessSearchFilter(selectedCategory = BusinessCategory.EDUCATION)
                 }
                 CityCategoryTile("سایر", R.drawable.city_storefront, selectedTile == "other",
                     Modifier.weight(1f)) {
-                    selectedTile = "other"; showLab = false; query = ""
+                    selectedTile = "other"; if (!labOnly) showLab = false; query = ""
                     filter = BusinessSearchFilter(selectedCategory = BusinessCategory.OTHER)
                 }
             }
@@ -476,35 +475,6 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AuroraPalette.Lime
             )
         }
-        if (showAdmin) {
-            AdminRegistrationPanel(
-                entries = adminEntries,
-                onAdd = { entry ->
-                    adminEntries = AdminBusinessStore.add(context, entry)
-                    feedback = if (entry.approved) {
-                        "کسب‌وکار ثبت و تأیید شد و در جست‌وجوی همین گوشی دیده می‌شود."
-                    } else {
-                        "کسب‌وکار ثبت شد؛ تا تأیید ادمین در جست‌وجو دیده نمی‌شود."
-                    }
-                },
-                onSetApproved = { id, approved ->
-                    adminEntries = AdminBusinessStore.setApproved(context, id, approved)
-                    feedback = if (approved) "تأیید شد و در جست‌وجو آمد." else "از جست‌وجو پنهان شد."
-                },
-                osmApprovedIds = osmApprovedIds,
-                osmHiddenIds = osmHiddenIds,
-                onOsmSetApproved = { id, approved ->
-                    osmApprovedIds = OsmReviewStore.setApproved(context, id, approved)
-                    osmHiddenIds = OsmReviewStore.hiddenIds(context)
-                    feedback = if (approved) "کسب‌وکار OpenStreetMap تأیید شد." else "تأیید آن برداشته شد و دوباره تأییدنشده است."
-                },
-                onOsmSetHidden = { id, hidden ->
-                    osmHiddenIds = OsmReviewStore.setHidden(context, id, hidden)
-                    feedback = if (hidden) "از جست‌وجو پنهان شد." else "دوباره در جست‌وجو دیده می‌شود."
-                }
-            )
-        }
-
         // فیلترهای موجود، فشرده و در یک ردیف قابل پیمایش.
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
@@ -1663,264 +1633,3 @@ private fun SourceValidityBlock(business: LocalBusiness, compact: Boolean) {
     }
 }
 
-@Composable
-private fun AdminRegistrationPanel(
-    entries: List<AdminBusinessEntry>,
-    onAdd: (AdminBusinessEntry) -> Unit,
-    onSetApproved: (String, Boolean) -> Unit,
-    osmApprovedIds: Set<String>,
-    osmHiddenIds: Set<String>,
-    onOsmSetApproved: (String, Boolean) -> Unit,
-    onOsmSetHidden: (String, Boolean) -> Unit
-) {
-    var name by remember { mutableStateOf("") }
-    var offer by remember { mutableStateOf("") }
-    var discount by remember { mutableStateOf("") }
-    var photoLabel by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(BusinessCategory.FOOD) }
-    var neighborhood by remember { mutableStateOf(HamedanDemoData.neighborhoods.first()) }
-    var isVip by remember { mutableStateOf(false) }
-    var approved by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var osmReviewQuery by remember { mutableStateOf("") }
-
-    @Composable
-    fun fieldColors() = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = Nava.OnSurface,
-        unfocusedTextColor = Nava.OnSurface,
-        focusedBorderColor = Nava.Primary,
-        unfocusedBorderColor = Nava.OutlineVariant,
-        focusedLabelColor = Nava.Primary,
-        unfocusedLabelColor = Nava.OnSurfaceVariant,
-        cursorColor = Nava.Primary
-    )
-
-    Column(
-        Modifier.fillMaxWidth().navaGlass(22).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            "ثبت کسب‌وکار توسط ادمین",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Nava.Primary
-        )
-        Text(
-            "ثبت و تأیید فقط روی همین گوشی است. نمونه تأییدشده در جست‌وجوی مشتری همین گوشی دیده می‌شود؛ هیچ داده‌ای به سرور ارسال نمی‌شود. سه نمونه تستی از قبل ثبت و تأیید شده‌اند.",
-            fontSize = 12.sp,
-            color = Nava.OnSurfaceVariant
-        )
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("نام کسب‌وکار") },
-            singleLine = true,
-            colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Text("دسته کسب‌وکار", fontSize = 13.sp, color = Nava.OnSurface)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(BusinessCategory.entries, key = { it.name }) { item ->
-                FilterChip(
-                    selected = category == item,
-                    onClick = { category = item },
-                    label = { Text(item.titleFa, fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Nava.PrimaryContainer,
-                        selectedLabelColor = Nava.OnPrimaryContainer,
-                        labelColor = Nava.OnSurface
-                    )
-                )
-            }
-        }
-        Text("محله و موقعیت در همدان", fontSize = 13.sp, color = Nava.OnSurface)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(HamedanDemoData.neighborhoods, key = { it.id }) { item ->
-                FilterChip(
-                    selected = neighborhood.id == item.id,
-                    onClick = { neighborhood = item },
-                    label = { Text(item.nameFa, fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Nava.PrimaryContainer,
-                        selectedLabelColor = Nava.OnPrimaryContainer,
-                        labelColor = Nava.OnSurface
-                    )
-                )
-            }
-        }
-        OutlinedTextField(
-            value = photoLabel,
-            onValueChange = { photoLabel = it },
-            label = { Text("جای عکس: توضیح عکس کسب‌وکار") },
-            singleLine = true,
-            colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = offer,
-            onValueChange = { offer = it },
-            label = { Text("پیشنهاد یا آفر") },
-            singleLine = true,
-            colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = discount,
-            onValueChange = { discount = it.filter { ch -> ch.isDigit() }.take(2) },
-            label = { Text("درصد تخفیف نمایشی") },
-            singleLine = true,
-            colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(
-                selected = isVip,
-                onClick = { isVip = !isVip },
-                label = { Text("VIP") },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Nava.PrimaryContainer,
-                    selectedLabelColor = Nava.OnPrimaryContainer,
-                    labelColor = Nava.OnSurface
-                )
-            )
-            FilterChip(
-                selected = approved,
-                onClick = { approved = !approved },
-                label = { Text("تأیید و انتشار در جست‌وجو") },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Nava.PrimaryContainer,
-                    selectedLabelColor = Nava.OnPrimaryContainer,
-                    labelColor = Nava.OnSurface
-                )
-            )
-        }
-        error?.let { Text(it, fontSize = 12.sp, color = Nava.Primary) }
-        Button(
-            onClick = {
-                if (name.isBlank()) {
-                    error = "نام کسب‌وکار را بنویس."
-                } else {
-                    error = null
-                    onAdd(
-                        AdminBusinessEntry(
-                            id = "admin-" + System.currentTimeMillis(),
-                            nameFa = name.trim(),
-                            category = category,
-                            neighborhoodId = neighborhood.id,
-                            offerTitleFa = offer.trim(),
-                            discountPercent = discount.toIntOrNull() ?: 0,
-                            isVip = isVip,
-                            photoLabelFa = photoLabel.trim(),
-                            approved = approved
-                        )
-                    )
-                    name = ""
-                    offer = ""
-                    discount = ""
-                    photoLabel = ""
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Nava.PrimaryContainer)
-        ) {
-            Text("ثبت کسب‌وکار", color = Nava.OnPrimaryContainer)
-        }
-
-        Text(
-            "کسب‌وکارهای ثبت‌شده ادمین",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = Nava.Primary
-        )
-        entries.forEach { entry ->
-            val quarantine = AdminBusinessOps.quarantineReasonFa(entry)
-            val place = HamedanDemoData.neighborhoodById(entry.neighborhoodId)?.nameFa ?: "محله نامعتبر"
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(entry.nameFa, fontSize = 13.sp, color = Nava.OnSurface)
-                    Text(
-                        quarantine ?: ("${entry.category.titleFa} — $place — " +
-                            if (entry.approved) "تأییدشده و در جست‌وجو" else "در انتظار تأیید"),
-                        fontSize = 11.sp,
-                        color = if (quarantine != null) AuroraPalette.Rose else Nava.OnSurfaceVariant
-                    )
-                }
-                if (quarantine == null) {
-                    TextButton(onClick = { onSetApproved(entry.id, !entry.approved) }) {
-                        Text(
-                            if (entry.approved) "پنهان کن" else "تأیید کن",
-                            color = Nava.Primary
-                        )
-                    }
-                }
-            }
-        }
-
-        val boualiCount = OsmHamedanBusinesses.seeds.count { it.neighborhoodId == "bouali" }
-        val mahdiehCount = OsmHamedanBusinesses.seeds.count { it.neighborhoodId == "mahdieh" }
-        val unverifiedCount = OsmHamedanBusinesses.seeds.count {
-            it.id !in osmApprovedIds && it.id !in osmHiddenIds
-        }
-        Text(
-            "بررسی کسب‌وکارهای OpenStreetMap",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = Nava.Primary
-        )
-        Text(
-            "بوعلی: ${LocalBusinessSearchOps.toPersianDigits(boualiCount.toString())} مورد • " +
-                "مهدیه: ${LocalBusinessSearchOps.toPersianDigits(mahdiehCount.toString())} مورد • " +
-                "تأییدنشده: ${LocalBusinessSearchOps.toPersianDigits(unverifiedCount.toString())} مورد. " +
-                "${OsmHamedanBusinesses.SOURCE_LABEL_FA}، ${OsmHamedanBusinesses.EXTRACTED_FA}. " +
-                "تأیید یا پنهان‌کردن فقط روی همین گوشی ذخیره می‌شود.",
-            fontSize = 11.sp,
-            color = Nava.OnSurfaceVariant
-        )
-        OutlinedTextField(
-            value = osmReviewQuery,
-            onValueChange = { osmReviewQuery = it },
-            label = { Text("جست‌وجو در فهرست بررسی ادمین") },
-            singleLine = true,
-            colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        val reviewMatches = OsmHamedanBusinesses.seeds.filter { seed ->
-            val q = LocalBusinessSearchOps.normalize(osmReviewQuery)
-            q.isBlank() || q in LocalBusinessSearchOps.normalize(
-                "${seed.nameFa} ${seed.streetFa} ${seed.category.titleFa}"
-            )
-        }
-        Text(
-            "نمایش ${LocalBusinessSearchOps.toPersianDigits(reviewMatches.take(40).size.toString())} مورد از " +
-                LocalBusinessSearchOps.toPersianDigits(reviewMatches.size.toString()) +
-                " مورد؛ برای بقیه نام کسب‌وکار را جست‌وجو کنید.",
-            fontSize = 11.sp,
-            color = Nava.OnSurfaceVariant
-        )
-        reviewMatches.take(40).forEach { seed ->
-            val approved = seed.id in osmApprovedIds
-            val hidden = seed.id in osmHiddenIds
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(seed.nameFa, fontSize = 13.sp, color = Nava.OnSurface)
-                Text(
-                    "${seed.category.titleFa} — ${seed.streetFa} — " +
-                        when {
-                            hidden -> "پنهان از جست‌وجو"
-                            approved -> "تأییدشده توسط ادمین"
-                            else -> "تأییدنشده"
-                        },
-                    fontSize = 11.sp,
-                    color = Nava.OnSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onOsmSetApproved(seed.id, !approved) }) {
-                        Text(if (approved) "برداشتن تأیید" else "تأیید کن", color = Nava.Primary)
-                    }
-                    TextButton(onClick = { onOsmSetHidden(seed.id, !hidden) }) {
-                        Text(if (hidden) "نمایش بده" else "پنهان کن", color = Nava.Primary)
-                    }
-                }
-            }
-        }
-    }
-}

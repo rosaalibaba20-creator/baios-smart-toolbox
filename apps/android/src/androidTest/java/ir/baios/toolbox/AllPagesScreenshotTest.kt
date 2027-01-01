@@ -20,7 +20,10 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import ir.baios.toolbox.admin.AdminCenterActivity
+import ir.baios.toolbox.baiospage.BaiosPageActivity
 import ir.baios.toolbox.baskets.NeighborBasketsActivity
+import ir.baios.toolbox.businesssearch.LocalBusinessSearchActivity
 import ir.baios.toolbox.cafe.CafeMenuActivity
 import ir.baios.toolbox.calendar.NeighborhoodCalendarActivity
 import ir.baios.toolbox.carpool.NeighborhoodCarpoolActivity
@@ -69,6 +72,10 @@ class AllPagesScreenshotTest {
 
     @Test fun captureEveryMainPage() {
         val pages: List<Pair<String, Class<out Activity>>> = listOf(
+            "baios-two-products-entry" to BaiosPageActivity::class.java,
+            "my-smart-city" to LocalBusinessSearchActivity::class.java,
+            "admin-center" to AdminCenterActivity::class.java,
+            "calendar-orbit" to RoomCalendarActivity::class.java,
             "voice-assistant" to VoiceActivity::class.java,
             "modules" to ModulesActivity::class.java,
             "wallet-club" to WalletActivity::class.java,
