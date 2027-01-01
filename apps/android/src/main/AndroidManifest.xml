@@ -124,6 +124,7 @@
         <activity android:name=".phonetest.PhoneTestChecklistActivity" android:exported="false"/>
         <activity android:name=".backup.BackupAuditActivity" android:exported="false"/>
         <activity android:name=".club.SmartQrLoyaltyActivity" android:exported="false"/>
+        <activity android:name=".admin.AdminCenterActivity" android:exported="false"/>
             <receiver android:name=".reminders.ReminderAlarmReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

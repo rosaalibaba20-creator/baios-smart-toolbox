@@ -11,6 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -48,7 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -118,6 +125,7 @@ class RoomCalendarActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoomCalendarScreen(
     context: android.content.Context,
@@ -144,6 +152,9 @@ private fun RoomCalendarScreen(
     var noteInput by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf<String?>(null) }
 
+    var eventSheetOpen by remember { mutableStateOf(false) }
+    var remindersOpen by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<RoomCalendarEvent?>(null) }
     var occasionsOpen by remember { mutableStateOf(false) }
     var prayerOpen by remember { mutableStateOf(false) }
     var showBusinessNotice by remember { mutableStateOf(false) }
@@ -189,23 +200,41 @@ private fun RoomCalendarScreen(
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                        .background(RcalCard)
+                        .border(1.dp, RcalGold.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                        .semantics { contentDescription = "بازگشت"; role = Role.Button }
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) { Text("›", fontSize = 30.sp, color = Color.White) }
                 Column(Modifier.weight(1f)) {
+                    Text("بایوس • مدار زمان", fontSize = 11.sp, color = Color(0xFF70E2CC))
                     Text(
-                        if (programMode) "برنامه" else "تقویم شمسی ${currentRoom.titleFa}",
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = RcalGold
+                        if (programMode) "برنامه" else "تقویم هوشمند",
+                        fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = Color.White
                     )
-                    Text(
-                        "امروز: ${todayJalali.formatLongFa()} (${todayJalali.formatNumericFa()})",
-                        fontSize = 12.sp,
-                        color = RcalSoftText
-                    )
+                    if (programMode) Text("تقویم هوشمند", fontSize = 12.sp, color = RcalSoftText)
                 }
-                TextButton(onClick = onBack) {
-                    Text("بازگشت", color = RcalGold, fontSize = 15.sp)
+            }
+            Row(
+                Modifier.fillMaxWidth().height(102.dp).clip(RoundedCornerShape(24.dp))
+                    .background(RcalCard)
+                    .border(1.dp, Color(0xFF70E2CC).copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                CalendarOrbitMark(Modifier.size(width = 108.dp, height = 74.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("امروز", fontSize = 11.sp, color = Color(0xFFFFD580))
+                    Text(
+                        "${JalaliMonthCalendar.weekdayNameFa(todayJalali)}، ${todayJalali.formatLongFa()}",
+                        fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White
+                    )
+                    Text("روزت را خودت بساز", fontSize = 12.sp, color = RcalSoftText)
                 }
             }
 
@@ -223,8 +252,8 @@ private fun RoomCalendarScreen(
                         Box(
                             Modifier
                                 .weight(1f)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(if (selected) RcalGold else Color.Transparent)
                                 .semantics {
                                     contentDescription = room.titleFa
@@ -244,20 +273,6 @@ private fun RoomCalendarScreen(
                         }
                     }
                 }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = RcalGold.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    "فضای فعال: «${currentRoom.titleFa}» — رویدادهای این تقویم شمسی جدا از فضای دیگر نگهداری می‌شوند و در آن دیده نمی‌شوند.",
-                    color = RcalGold,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(12.dp)
-                )
             }
 
             feedback?.let { msg ->
@@ -289,22 +304,23 @@ private fun RoomCalendarScreen(
                     ) {
                         TextButton(onClick = {
                             if (viewMonth == 1) { viewMonth = 12; viewYear -= 1 } else viewMonth -= 1
-                        }) { Text("ماه قبل", color = RcalGold, fontSize = 13.sp) }
-                        Text(
-                            "${JalaliCalendar.monthNamesFa[viewMonth - 1]} " +
-                                RoomCalendarOps.toPersianDigits(viewYear.toString()),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
+                        }) { Text("›", color = RcalGold, fontSize = 28.sp) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "${JalaliCalendar.monthNamesFa[viewMonth - 1]} " +
+                                    RoomCalendarOps.toPersianDigits(viewYear.toString()),
+                                fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White
+                            )
+                            Text("تقویم شمسی", fontSize = 11.sp, color = RcalSoftText)
+                        }
                         TextButton(onClick = {
                             if (viewMonth == 12) { viewMonth = 1; viewYear += 1 } else viewMonth += 1
-                        }) { Text("ماه بعد", color = RcalGold, fontSize = 13.sp) }
+                        }) { Text("‹", color = RcalGold, fontSize = 28.sp) }
                     }
                     Row(Modifier.fillMaxWidth()) {
                         JalaliMonthCalendar.weekdayNamesFa.forEach { name ->
                             Text(
-                                name,
+                                name.take(1),
                                 fontSize = 11.sp,
                                 color = RcalSoftText,
                                 textAlign = TextAlign.Center,
@@ -323,7 +339,7 @@ private fun RoomCalendarScreen(
                             for (col in 0 until 7) {
                                 val day = row * 7 + col - firstWeekday + 1
                                 if (day !in 1..daysInMonth) {
-                                    Box(Modifier.weight(1f).height(46.dp))
+                                    Box(Modifier.weight(1f).height(48.dp))
                                 } else {
                                     val date = JalaliDate(viewYear, viewMonth, day)
                                     val dayReminders = RoomReminderOps.remindersOn(
@@ -339,8 +355,9 @@ private fun RoomCalendarScreen(
                                     Column(
                                         Modifier
                                             .weight(1f)
-                                            .height(46.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .border(if (isToday && !selected) 1.dp else 0.dp, if (isToday && !selected) Color(0xFFFFD580) else Color.Transparent, RoundedCornerShape(13.dp))
                                             .background(
                                                 if (selected) RcalGold
                                                 else if (isToday) RcalGold.copy(alpha = 0.22f)
@@ -349,10 +366,15 @@ private fun RoomCalendarScreen(
                                             .semantics {
                                                 contentDescription = date.formatLongFa() +
                                                     (if (isHoliday) "، تعطیل" else "") +
-                                                    if (dayReminders.isNotEmpty()) {
+                                                    (if (dayReminders.isNotEmpty()) {
                                                         "، " + RoomCalendarOps.toPersianDigits(
                                                             dayReminders.size.toString()
                                                         ) + " یادآور"
+                                                    } else "") +
+                                                    if (dayEvents.isNotEmpty()) {
+                                                        "، " + RoomCalendarOps.toPersianDigits(
+                                                            dayEvents.size.toString()
+                                                        ) + " رویداد"
                                                     } else ""
                                                 role = Role.Tab
                                                 this.selected = selected
@@ -378,7 +400,7 @@ private fun RoomCalendarScreen(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            dayReminders.take(5).forEach { item ->
+                                            dayReminders.take(3).forEach { item ->
                                                 Box(
                                                     Modifier.size(6.dp).clip(CircleShape)
                                                         .background(
@@ -393,9 +415,12 @@ private fun RoomCalendarScreen(
                                                 Box(
                                                     Modifier.size(6.dp).clip(CircleShape)
                                                         .background(
-                                                            if (selected) RcalBg else RcalSoftText
+                                                            if (selected) RcalBg else Color(0xFF70E2CC)
                                                         )
                                                 )
+                                            }
+                                            if (dayReminders.size > 3) {
+                                                Text("+" + RoomCalendarOps.toPersianDigits((dayReminders.size - 3).toString()), fontSize = 9.sp, color = if (selected) RcalBg else RcalSoftText)
                                             }
                                         }
                                     }
@@ -403,11 +428,16 @@ private fun RoomCalendarScreen(
                             }
                         }
                     }
-                    Text(
-                        "هر دایره رنگی یعنی همان یادآوری که کنار عنوانش در فهرست پایین دایره هم‌رنگ دارد.",
-                        fontSize = 11.sp,
-                        color = RcalSoftText
-                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("● رویداد   ● یادآور   ● جمعه", fontSize = 11.sp, color = RcalSoftText)
+                        TextButton(onClick = {
+                            viewYear = todayJalali.year; viewMonth = todayJalali.month; selectedDate = todayJalali
+                        }) { Text("امروز", color = RcalGold, fontWeight = FontWeight.Bold) }
+                    }
                     val selectedReminders = RoomReminderOps.remindersOn(
                         reminders, currentRoom, selectedDate
                     )
@@ -422,7 +452,7 @@ private fun RoomCalendarScreen(
                     )
                     if (selectedReminders.isEmpty() && selectedEvents.isEmpty()) {
                         Text(
-                            "این روز یادآور و رویدادی ندارد.",
+                            "این روز خالی است؛ یک رویداد یا یادآور بساز.",
                             fontSize = 12.sp,
                             color = RcalSoftText
                         )
@@ -517,6 +547,26 @@ private fun RoomCalendarScreen(
             }
 
 
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { dateInput = selectedDate.formatNumericFa(); feedback = null; eventSheetOpen = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = RcalGold),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) { Text("+  رویداد جدید", color = RcalBg, fontWeight = FontWeight.ExtraBold) }
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(
+                            Intent(context, RoomRemindersActivity::class.java)
+                                .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, currentRoom.id)
+                        )
+                    },
+                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.55f)),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) { Text("یادآور هوشمند  ◷", color = Color.White, fontWeight = FontWeight.Bold) }
+            }
+
             // مناسبت‌ها و اوقات شرعی: منوهای بازشونده پویا زیر تقویم.
             ExpandableCalendarMenu(
                 title = "مناسبت‌های تقویم",
@@ -576,190 +626,43 @@ private fun RoomCalendarScreen(
                 }
             }
 
-            if (programMode) {
-                // Program content below the marked calendar: the smart
-                // reminder entry, every registered reminder, today's plan
-                // and the week — the existing destinations, unchanged.
-                Card(
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(context, PlanMyDayActivity::class.java)) },
+                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.55f)),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = RcalCard),
-                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "🔔 یادآورهای ثبت‌شده",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = RcalGold
-                        )
-                        if (reminders.isEmpty()) {
-                            Text(
-                                "هنوز یادآوری ثبت نشده است؛ مثلاً بگو «یک روز در میان ساعت ۸ صبح ورزش کنم».",
-                                fontSize = 12.sp,
-                                color = RcalSoftText
-                            )
-                        }
-                        reminders.forEach { item ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                ReminderColorDot(item)
-                                Surface(shape = RoundedCornerShape(10.dp), color = RcalGold) {
-                                    Text(
-                                        "⏰ ${item.timeLabel}",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = RcalBg,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        item.title,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        "یادآور • ${item.repeatLabelFa}",
-                                        fontSize = 11.sp,
-                                        color = RcalSoftText
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                Card(
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) { Text("امروزم را بچین", color = Color.White, fontWeight = FontWeight.Bold) }
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(context, MyWeekActivity::class.java)) },
+                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.55f)),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = RcalCard),
-                    border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "یادآور هوشمند",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = RcalGold
-                        )
-                        Text(
-                            "مثلاً بگو یا بنویس: «یک روز در میان ساعت ۸ صبح ورزش کنم».",
-                            fontSize = 12.sp,
-                            color = RcalSoftText
-                        )
-                        Button(
-                            onClick = {
-                                context.startActivity(
-                                    Intent(context, RoomRemindersActivity::class.java)
-                                        .putExtra(RoomRemindersActivity.EXTRA_ROOM_ID, currentRoom.id)
-                                )
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = RcalGold),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("ثبت یادآور هوشمند", color = RcalBg, fontWeight = FontWeight.Bold)
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(context, PlanMyDayActivity::class.java)
-                                    )
-                                },
-                                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.6f)),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("امروزم را بچین", color = RcalGold, fontSize = 13.sp) }
-                            OutlinedButton(
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(context, MyWeekActivity::class.java)
-                                    )
-                                },
-                                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.6f)),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("هفته من", color = RcalGold, fontSize = 13.sp) }
-                        }
-                    }
-                }
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) { Text("هفته من", color = Color.White, fontWeight = FontWeight.Bold) }
             }
-
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = RcalCard),
-                border = BorderStroke(1.dp, RcalGold.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
+            ExpandableCalendarMenu(
+                title = "همه یادآورها",
+                subtitle = RoomCalendarOps.toPersianDigits(reminders.size.toString()) + " یادآور",
+                open = remindersOpen,
+                onToggle = { remindersOpen = !remindersOpen }
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "افزودن رویداد شمسی به «${currentRoom.titleFa}»",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = RcalGold
-                    )
-                    OutlinedTextField(
-                        value = titleInput,
-                        onValueChange = { titleInput = it },
-                        label = { Text("عنوان رویداد") },
-                        singleLine = true,
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = dateInput,
-                            onValueChange = { dateInput = it },
-                            label = { Text("تاریخ شمسی (۱۴۰۵/۱۰/۰۵)") },
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier.weight(1.2f)
-                        )
-                        OutlinedTextField(
-                            value = timeInput,
-                            onValueChange = { timeInput = it },
-                            label = { Text("ساعت") },
-                            singleLine = true,
-                            colors = fieldColors,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    OutlinedTextField(
-                        value = noteInput,
-                        onValueChange = { noteInput = it },
-                        label = { Text("توضیح کوتاه (اختیاری)") },
-                        singleLine = true,
-                        colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            val created = store.addEvent(
-                                room = currentRoom,
-                                title = titleInput,
-                                rawJalaliDate = dateInput,
-                                rawTimeRange = timeInput,
-                                note = noteInput
-                            )
-                            if (created != null) {
-                                events = store.events(currentRoom)
-                                titleInput = ""
-                                noteInput = ""
-                                feedback = "رویداد «${created.title}» برای ${created.dateLongFa} در «${created.roomLabel}» ذخیره شد."
-                            } else {
-                                feedback = "لطفاً عنوان را بنویسید و تاریخ شمسی معتبر وارد کنید (مثلاً ۱۴۰۵/۱۰/۰۵)."
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = RcalGold),
-                        modifier = Modifier.fillMaxWidth()
+                if (reminders.isEmpty()) {
+                    Text("هنوز یادآوری ثبت نشده است؛ مثلاً بگو «یک روز در میان ساعت ۸ صبح ورزش کنم».",
+                        fontSize = 12.sp, color = RcalSoftText)
+                }
+                reminders.forEach { item ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            "ذخیره در تقویم ${currentRoom.titleFa}",
-                            color = RcalBg,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        ReminderColorDot(item)
+                        Text(item.timeLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFFD580))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("یادآور • ${item.repeatLabelFa}", fontSize = 11.sp, color = RcalSoftText)
+                        }
                     }
                 }
             }
@@ -821,21 +724,124 @@ private fun RoomCalendarScreen(
                                 Text(item.note, fontSize = 12.sp, color = Color(0xFFC5DBD2))
                             }
                             OutlinedButton(
-                                onClick = {
-                                    store.deleteEvent(currentRoom, item.id)
-                                    events = store.events(currentRoom)
-                                    feedback = "رویداد از تقویم «${currentRoom.titleFa}» حذف شد."
-                                },
+                                onClick = { pendingDelete = item },
                                 border = BorderStroke(1.dp, Color(0xFFE57373)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("حذف از ${currentRoom.titleFa}", color = Color(0xFFFFB4B4), fontSize = 12.sp)
+                                Text("حذف رویداد", color = Color(0xFFFFB4B4), fontSize = 12.sp)
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (eventSheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { eventSheetOpen = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = RcalCard
+        ) {
+            Column(
+                Modifier.fillMaxWidth().safeDrawingPadding()
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "رویداد جدید",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RcalGold
+                )
+                OutlinedTextField(
+                    value = titleInput,
+                    onValueChange = { titleInput = it },
+                    label = { Text("عنوان رویداد") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = dateInput,
+                        onValueChange = { dateInput = it },
+                        label = { Text("تاریخ شمسی (۱۴۰۵/۱۰/۰۵)") },
+                        singleLine = true,
+                        colors = fieldColors,
+                        modifier = Modifier.weight(1.2f)
+                    )
+                    OutlinedTextField(
+                        value = timeInput,
+                        onValueChange = { timeInput = it },
+                        label = { Text("ساعت") },
+                        singleLine = true,
+                        colors = fieldColors,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = noteInput,
+                    onValueChange = { noteInput = it },
+                    label = { Text("توضیح کوتاه (اختیاری)") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        val created = store.addEvent(
+                            room = currentRoom,
+                            title = titleInput,
+                            rawJalaliDate = dateInput,
+                            rawTimeRange = timeInput,
+                            note = noteInput
+                        )
+                        if (created != null) {
+                            events = store.events(currentRoom)
+                            titleInput = ""
+                            noteInput = ""
+                            feedback = "رویداد «${created.title}» برای ${created.dateLongFa} ذخیره شد."
+                                eventSheetOpen = false
+                        } else {
+                            feedback = "لطفاً عنوان را بنویسید و تاریخ شمسی معتبر وارد کنید (مثلاً ۱۴۰۵/۱۰/۰۵)."
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RcalGold),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "ذخیره در تقویم ${currentRoom.titleFa}",
+                        color = RcalBg,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                TextButton(onClick = { eventSheetOpen = false }, modifier = Modifier.fillMaxWidth()) {
+                    Text("انصراف", color = RcalSoftText)
+                }
+            }
+        }
+    }
+    pendingDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("حذف رویداد") },
+            text = { Text("«${item.title}» از همین اتاق حذف شود؟ داده اتاق دیگر دست نمی‌خورد.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        store.deleteEvent(currentRoom, item.id)
+                        events = store.events(currentRoom)
+                        feedback = "رویداد حذف شد."
+                        pendingDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE57373))
+                ) { Text("حذف", color = Color.White) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("انصراف") }
+            }
+        )
     }
 
     if (showBusinessNotice) {
@@ -915,5 +921,33 @@ private fun ExpandableCalendarMenu(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
             }
         }
+    }
+}
+
+@Composable
+private fun CalendarOrbitMark(modifier: Modifier = Modifier) {
+    Canvas(modifier.semantics { contentDescription = "تصویر مداری تقویم بایوس" }) {
+        val w = size.width
+        val h = size.height
+        drawCircle(Color(0xFF70E2CC).copy(alpha = 0.30f), radius = h * 0.46f,
+            center = center, style = Stroke(width = 2f))
+        drawRoundRect(
+            color = Color(0xFF342D60),
+            topLeft = Offset(w * 0.28f, h * 0.18f),
+            size = androidx.compose.ui.geometry.Size(w * 0.44f, h * 0.64f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(14f, 14f)
+        )
+        drawRoundRect(
+            color = Color(0xFF70E2CC),
+            topLeft = Offset(w * 0.28f, h * 0.18f),
+            size = androidx.compose.ui.geometry.Size(w * 0.44f, h * 0.64f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(14f, 14f),
+            style = Stroke(width = 3f)
+        )
+        drawLine(Color(0xFFFFD580), Offset(w * 0.28f, h * 0.36f),
+            Offset(w * 0.72f, h * 0.36f), strokeWidth = 4f)
+        drawCircle(Color(0xFFD9F875), radius = h * 0.13f, center = Offset(w * 0.50f, h * 0.60f))
+        drawCircle(Color(0xFFFFD580), radius = 5f, center = Offset(w * 0.84f, h * 0.24f))
+        drawCircle(Color(0xFF70E2CC), radius = 4f, center = Offset(w * 0.16f, h * 0.76f))
     }
 }

@@ -92,6 +92,7 @@ class AppSettingsActivity : ComponentActivity() {
                     onOpenOnboarding = { startActivity(Intent(this, ir.baios.toolbox.onboarding.OnboardingTourActivity::class.java)) },
                     onOpenFeedback = { startActivity(Intent(this, ir.baios.toolbox.feedback.FeedbackActivity::class.java)) },
                     onOpenAbout = { startActivity(Intent(this, ir.baios.toolbox.about.AboutAppActivity::class.java)) },
+                    onOpenAdminCenter = { startActivity(Intent(this, ir.baios.toolbox.admin.AdminCenterActivity::class.java)) },
                     onOpenBackup = { room ->
                         startActivity(
                             Intent(this, ir.baios.toolbox.backup.LocalBackupActivity::class.java)
@@ -120,6 +121,7 @@ private fun AppSettingsScreen(
     onOpenOnboarding: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenAdminCenter: () -> Unit,
     onOpenBackup: (AppRoom) -> Unit
 ) {
     val context = LocalContext.current
@@ -389,6 +391,11 @@ private fun AppSettingsScreen(
                     title = "پشتیبان‌گیری و بازیابی (محلی)",
                     subtitle = "تهیه و بازیابی نسخه پشتیبان روی گوشی با پیش‌نمایش و تأیید لمسی؛ بدون ارسال به سرور",
                     onClick = { onOpenBackup(activeRoom) }
+                )
+                ShortcutItem(
+                    title = "مرکز مدیریت بایوس (آزمایشگاه)",
+                    subtitle = "بررسی کسب‌وکار، داده و محیط آزمایش، نظارت QR و دفتر رخدادها؛ تا احراز هویت واقعی فقط داده ساختگی",
+                    onClick = onOpenAdminCenter
                 )
                 ShortcutItem(
                     title = "درباره برنامه و نسخه",
