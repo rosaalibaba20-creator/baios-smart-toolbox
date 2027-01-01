@@ -70,8 +70,9 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Local demo screen for «جست‌وجوی کسب‌وکار محلی» (pilot city: Hamedan).
- * - Synthetic businesses only, all clearly labeled «نمایشی».
+ * «محله هوشمند من» — محدوده فقط شهر همدان.
+ * - نمای اصلی: کسب‌وکار واقعی منبع‌دار، OpenStreetMap و ثبت تأییدشده ادمین.
+ * - داده ساختگی فقط در آزمایشگاه جدا و روشن، پیش‌فرض خاموش.
  * - No real GPS permission, no location persistence, no server upload,
  *   no real SMS/call/order/payment/shop connection.
  * - Searches, favorites, and reminders stay strictly on-device.
@@ -113,12 +114,17 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
     var osmApprovedIds by remember { mutableStateOf(OsmReviewStore.approvedIds(context)) }
     var osmHiddenIds by remember { mutableStateOf(OsmReviewStore.hiddenIds(context)) }
     var showAdmin by remember { mutableStateOf(false) }
+    var showLab by remember { mutableStateOf(false) }
     var navigationBusiness by remember { mutableStateOf<LocalBusiness?>(null) }
-    val allBusinesses = HamedanDemoData.businesses +
-        adminEntries.filter { it.approved }.map { AdminBusinessOps.toLocalBusiness(it) } +
-        OsmHamedanBusinesses.seeds
-            .filter { it.id !in osmHiddenIds }
-            .map { OsmHamedanBusinesses.toLocalBusiness(it, it.id in osmApprovedIds) }
+    val osmBusinesses = OsmHamedanBusinesses.seeds
+        .filter { it.id !in osmHiddenIds }
+        .map { OsmHamedanBusinesses.toLocalBusiness(it, it.id in osmApprovedIds) }
+    val mainBusinesses = NeighborhoodDataOps.mainBusinesses(adminEntries, osmBusinesses)
+    val allBusinesses = if (showLab) {
+        mainBusinesses + NeighborhoodDataOps.labBusinesses(adminEntries)
+    } else {
+        mainBusinesses
+    }
 
     val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val refX = customMapPoint?.first ?: selectedNeighborhood.x
@@ -164,7 +170,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                     if (biz.latitude != null) {
                         "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا نشانی ثبت‌شده در OpenStreetMap."
                     } else {
-                        "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا ${biz.neighborhoodNameFa} (مقصد نمایشی مرکز محله)."
+                        "مسیریابی با ${app.titleFa} باز شد؛ مسیر از موقعیت فعلی شما تا مرکز تقریبی ${biz.neighborhoodNameFa} در شهر همدان."
                     }
                 } else {
                     "برنامه ${app.titleFa} و نسخه وب آن روی این گوشی باز نشد."
@@ -192,7 +198,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         return
     }
 
-    val results = remember(refX, refY, query, filter, currentHour, adminEntries, osmApprovedIds, osmHiddenIds) {
+    val results = remember(refX, refY, query, filter, currentHour, adminEntries, osmApprovedIds, osmHiddenIds, showLab) {
         LocalBusinessSearchOps.searchAndRank(
             businesses = allBusinesses,
             refX = refX,
@@ -226,7 +232,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                     color = Nava.OnSurface
                 )
                 Text(
-                    "شهر پایلوت همدان — نمونه‌های نمایشی + کسب‌وکارهای بوعلی و مهدیه از OpenStreetMap (تأییدنشده).",
+                    "فقط شهر همدان — کسب‌وکار واقعی منبع‌دار و OpenStreetMap؛ داده ساختگی در آزمایشگاه جداست.",
                     fontSize = 12.sp,
                     color = Nava.OnSurfaceVariant
                 )
@@ -249,7 +255,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f)
             )
             Text(
-                "کاتالوگ ساختگی پنج مغازه و پنجاه کالا به دفتر امتیاز باشگاه QR وصل است؛ همه‌چیز نمایشی و محلی است.",
+                "اولویت شهر همدان: رستوران‌ها، فروشگاه‌های پوشاک، مراکز پزشکی و فرش ملی؛ عکس نامطمئن یا اطلاعات حدسی نمایش داده نمی‌شود.",
                 fontSize = 12.sp, color = Color.White.copy(alpha = 0.78f)
             )
         }
@@ -265,9 +271,9 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 color = Nava.Primary
             )
             Text(
-                "کسب‌وکارهای خیابان بوعلی و مهدیه از OpenStreetMap وارد شده‌اند و تا بررسی ادمین «تأییدنشده» هستند. " +
-                    "${OsmHamedanBusinesses.SOURCE_LABEL_FA}. شماره تلفن، قیمت، پیشنهاد و امتیاز وارد نشده است. " +
-                    "نمونه‌های دیگر نمایشی‌اند. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود.",
+                "نمای اصلی فقط شهر همدان است: شروع مستند فرش ملی و مراکز پزشکی، کسب‌وکارهای خیابان بوعلی و مهدیه از OpenStreetMap " +
+                    "(تا بررسی ادمین «تأییدنشده») و ثبت تأییدشده ادمین روی همین گوشی. ${OsmHamedanBusinesses.SOURCE_LABEL_FA}. " +
+                    "تلفن یا عکس فقط با منبع روشن می‌آید. هیچ پیام، تماس، سفارش، پرداخت یا ارسالی به مغازه یا سرور انجام نمی‌شود.",
                 fontSize = 12.sp,
                 color = Nava.OnSurfaceVariant
             )
@@ -280,6 +286,53 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             Text(
                 if (showAdmin) "بستن پنل ادمین" else "پنل ادمین: ثبت کسب‌وکار و بررسی OpenStreetMap",
                 color = Nava.Primary
+            )
+        }
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                FilterChip(
+                    selected = query == "رستوران",
+                    onClick = { query = "رستوران"; filter = BusinessSearchFilter() },
+                    label = { Text("🍽️ رستوران‌های همدان", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = filter.selectedCategory == BusinessCategory.CLOTHING,
+                    onClick = { query = ""; filter = BusinessSearchFilter(selectedCategory = BusinessCategory.CLOTHING) },
+                    label = { Text("👕 پوشاک همدان", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = query == "بیمارستان",
+                    onClick = { query = "بیمارستان"; filter = BusinessSearchFilter() },
+                    label = { Text("🏥 مراکز پزشکی", fontSize = 12.sp) }
+                )
+            }
+            item {
+                FilterChip(
+                    selected = query == "فرش ملی",
+                    onClick = { query = "فرش ملی"; filter = BusinessSearchFilter() },
+                    label = { Text("🧶 فرش ملی", fontSize = 12.sp) }
+                )
+            }
+        }
+
+        OutlinedButton(
+            onClick = { showLab = !showLab },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (showLab) "بستن آزمایشگاه نمایشی جدا" else "آزمایشگاه نمایشی جدا (داده ساختگی)",
+                color = Nava.Primary
+            )
+        }
+        if (showLab) {
+            Text(
+                "آزمایشگاه روشن است: نتایج ساختگی با برچسب «نمایشی» جدا از داده واقعی شهر همدان نشان داده می‌شوند.",
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Nava.PrimaryContainer
             )
         }
 
@@ -574,12 +627,12 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
             }
         }
 
-        Column(
+        if (showLab) Column(
             Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "کاتالوگ محله هوشمند (ساختگی و نمایشی)",
+                "کاتالوگ آزمایشگاه محله هوشمند (ساختگی و نمایشی)",
                 fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary
             )
             Text(
@@ -749,6 +802,16 @@ private fun BusinessCard(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF2B1454), Color(0xFF4C1D95), Color(0xFF0B7A55))))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text(
+                b.imageLabelFa ?: b.category.genericImageLabelFa(),
+                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White
+            )
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 b.nameFa,
@@ -803,11 +866,18 @@ private fun BusinessCard(
         b.sourceLabelFa?.let { source ->
             Text(source, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
         }
+        b.checkedLabelFa?.let { checked ->
+            Text(checked, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
+        }
+        b.phoneLabelFa?.let { phone ->
+            Text("تلفن منبع: $phone", fontSize = 12.sp, color = Nava.OnSurface)
+        }
 
-        if (b.offers.isNotEmpty()) {
-            val topOffer = b.offers.first()
+        val activeOffers = b.activeOffers(System.currentTimeMillis())
+        if (activeOffers.isNotEmpty()) {
+            val topOffer = activeOffers.first()
             Text(
-                "🎁 ${topOffer.titleFa} (${LocalBusinessSearchOps.toPersianDigits(topOffer.discountPercent.toString())}٪ نمایشی)",
+                "🎁 ${topOffer.titleFa} (${LocalBusinessSearchOps.toPersianDigits(topOffer.discountPercent.toString())}٪${if (topOffer.isDemo) " نمایشی" else ""})",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Nava.PrimaryContainer
@@ -850,7 +920,7 @@ private fun NavigationChoiceDialog(
                 )
                 Text(
                     if (destination.isApproximateDemo) {
-                        "مقصد فعلی نمایشی است: مرکز تقریبی ${destination.labelFa}. پس از ثبت نشانی واقعی کسب‌وکار، مقصد دقیق همان نشانی می‌شود."
+                        "مختصات دقیق این کسب‌وکار ثبت نشده است؛ مقصد مرکز تقریبی ${destination.labelFa} در شهر همدان است و نشانی منبع در صفحه کسب‌وکار دیده می‌شود."
                     } else {
                         "مقصد، مختصات ثبت‌شده همین کسب‌وکار در OpenStreetMap است: ${destination.labelFa}. اطلاعات تا بررسی ادمین تأییدنشده است."
                     },
@@ -898,7 +968,11 @@ private fun BusinessDetailView(
             listOf(
                 DigitalChatMessage(
                     fromUser = false,
-                    textFa = "سلام! من کارمند دیجیتال ${business.nameFa} هستم. نام کالا یا خدمت را بنویس یا بگو تا موجودی و قیمت نمایشی (غیرقطعی) اعلام شود."
+                    textFa = if (business.isDemo) {
+                        "سلام! من کارمند دیجیتال ${business.nameFa} هستم. نام کالا یا خدمت را بنویس یا بگو تا موجودی و قیمت نمایشی (غیرقطعی) اعلام شود."
+                    } else {
+                        "برای ${business.nameFa} هنوز کاتالوگ، موجودی یا قیمت تأییدشده‌ای ثبت نشده است؛ چیزی حدس زده یا ارسال نمی‌شود."
+                    }
                 )
             )
         )
@@ -953,6 +1027,24 @@ private fun BusinessDetailView(
             TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
         }
 
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF2B1454), Color(0xFF4C1D95), Color(0xFF0B7A55))))
+                .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                .padding(horizontal = 18.dp, vertical = 22.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    business.imageLabelFa ?: business.category.genericImageLabelFa(),
+                    fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White
+                )
+                Text(
+                    "تصویر عمومی صنف است؛ عکس یا لوگوی خود کسب‌وکار بدون اجازه نمایش داده نمی‌شود.",
+                    fontSize = 11.sp, color = Color.White.copy(alpha = 0.82f)
+                )
+            }
+        }
+
         Column(
             Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -975,6 +1067,12 @@ private fun BusinessDetailView(
             }
             business.sourceLabelFa?.let { source ->
                 Text(source, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
+            }
+            business.checkedLabelFa?.let { checked ->
+                Text(checked, fontSize = 10.sp, color = Nava.OnSurfaceVariant)
+            }
+            business.phoneLabelFa?.let { phone ->
+                Text("تلفن منبع: $phone", fontSize = 12.sp, color = Nava.OnSurface)
             }
             Text(
                 if (business.openHour < 0) {
@@ -1020,19 +1118,16 @@ private fun BusinessDetailView(
             Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("پیشنهادها و کد تخفیف یک‌بارمصرف (نمایشی)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
-            if (business.offers.isEmpty()) {
+            Text(if (business.isDemo) "پیشنهادها و کد تخفیف یک‌بارمصرف (نمایشی)" else "پیشنهادهای فعال", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
+            val activeOffers = business.activeOffers(System.currentTimeMillis())
+            if (activeOffers.isEmpty()) {
                 Text(
-                    if (business.sourceLabelFa != null) {
-                        "برای این کسب‌وکار واردشده پیشنهاد یا تخفیفی ثبت نشده است."
-                    } else {
-                        "در حال حاضر پیشنهاد نمایشی‌ای برای این کسب‌وکار ثبت نشده است."
-                    },
+                    "پیشنهاد فعال و دارای اعتبار زمانی معلوم برای این کسب‌وکار ثبت نشده است.",
                     fontSize = 12.sp,
                     color = Nava.OnSurfaceVariant
                 )
             } else {
-                business.offers.forEach { offer ->
+                activeOffers.forEach { offer ->
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -1043,7 +1138,7 @@ private fun BusinessDetailView(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            "${offer.titleFa} — ${LocalBusinessSearchOps.toPersianDigits(offer.discountPercent.toString())}٪ تخفیف (نمایشی)",
+                            "${offer.titleFa} — ${LocalBusinessSearchOps.toPersianDigits(offer.discountPercent.toString())}٪ تخفیف${if (offer.isDemo) " (نمایشی)" else ""}",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Nava.PrimaryContainer
@@ -1065,9 +1160,13 @@ private fun BusinessDetailView(
             Modifier.fillMaxWidth().navaGlass(22).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("گفت‌وگو با کارمند دیجیتال (نمایشی)", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
+            Text(if (business.isDemo) "گفت‌وگو با کارمند دیجیتال (نمایشی)" else "کارمند دیجیتال کسب‌وکار", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.Primary)
             Text(
-                "نمایشی — هیچ پیام واقعی، تماس، سفارش، پرداخت یا ارسال به مغازه/سرور وجود ندارد و قیمت‌ها قطعی نیستند.",
+                if (business.isDemo) {
+                    "نمایشی — هیچ پیام واقعی، تماس، سفارش، پرداخت یا ارسال به مغازه/سرور وجود ندارد و قیمت‌ها قطعی نیستند."
+                } else {
+                    "تا ثبت کاتالوگ تأییدشده، موجودی و قیمت اعلام نمی‌شود و هیچ پیام، تماس یا سفارشی ارسال نمی‌شود."
+                },
                 fontSize = 11.sp,
                 color = Nava.OnSurfaceVariant
             )
@@ -1123,7 +1222,7 @@ private fun BusinessDetailView(
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("ارسال نمایشی", fontWeight = FontWeight.Bold)
+                    Text(if (business.isDemo) "ارسال نمایشی" else "پرسش", fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = { launchChatVoice() },

@@ -26,7 +26,7 @@ data class NeighborhoodOffer(
     val discountPercent: Int,
     val validUntilEpochMs: Long
 ) {
-    fun isActive(nowMs: Long): Boolean = nowMs < validUntilEpochMs
+    fun isActive(nowMs: Long): Boolean = discountPercent in 1..100 && nowMs < validUntilEpochMs
 }
 
 data class NeighborhoodSearchHit(
