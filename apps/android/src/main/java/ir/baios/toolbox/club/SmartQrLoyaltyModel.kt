@@ -132,6 +132,10 @@ object SmartQrLoyaltyOps {
             members = state.members - (shopId to customerId),
             membershipConsents = state.membershipConsents - (shopId to customerId),
             birthdayConsents = state.birthdayConsents - (shopId to customerId),
+            // Leaving revokes every still-unused reward token for this shop/customer.
+            tokens = state.tokens.map {
+                if (it.shopId == shopId && it.customerId == customerId && !it.used) it.copy(revoked = true) else it
+            },
             events = state.events + event
         ))
     }
@@ -203,6 +207,9 @@ object SmartQrLoyaltyOps {
         val token = state.tokens.firstOrNull { it.token == tokenValue }
             ?: return suspicious(state, LoyaltyFailure.INVALID_TOKEN, "تلاش مصرف کد نامعتبر")
         if (token.shopId != shopId) return suspicious(state, LoyaltyFailure.CROSS_SHOP, "تلاش مصرف کد در مغازه دیگر")
+        if (!state.isMember(shopId, token.customerId)) {
+            return suspicious(state, LoyaltyFailure.NOT_MEMBER, "تلاش مصرف کد پس از لغو عضویت")
+        }
         if (token.revoked) return suspicious(state, LoyaltyFailure.TOKEN_REVOKED, "تلاش مصرف کد باطل‌شده")
         if (token.used) return suspicious(state, LoyaltyFailure.TOKEN_USED, "تلاش مصرف دوباره پاداش")
         if (nowMs > token.expiresAtEpochMs) return suspicious(state, LoyaltyFailure.EXPIRED_TOKEN, "تلاش مصرف کد منقضی")

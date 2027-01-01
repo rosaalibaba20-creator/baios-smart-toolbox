@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -213,7 +214,7 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "جست‌وجوی کسب‌وکار محلی",
+                    "محله هوشمند من",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = Nava.OnSurface
@@ -225,6 +226,26 @@ private fun LocalBusinessSearchScreen(onBack: () -> Unit) {
                 )
             }
             TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1B1040), Color(0xFF4C1D95), Color(0xFF0B7A55))))
+                .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("محصول دوم بایوس", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8))
+            Text("مغازه نزدیک، پیشنهاد درست، مسیر روشن", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(
+                "مثلاً بنویس «قهوه‌خونه زیر ۵۰۰ هزار تومان» یا «تعمیر موبایل نزدیک من»؛ " +
+                    "رتبه‌بندی از تبلیغ VIP اثر نمی‌گیرد و پیشنهاد منقضی فعال شمرده نمی‌شود.",
+                fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f)
+            )
+            Text(
+                "کاتالوگ ساختگی پنج مغازه و پنجاه کالا به دفتر امتیاز باشگاه QR وصل است؛ همه‌چیز نمایشی و محلی است.",
+                fontSize = 12.sp, color = Color.White.copy(alpha = 0.78f)
+            )
         }
 
         Column(

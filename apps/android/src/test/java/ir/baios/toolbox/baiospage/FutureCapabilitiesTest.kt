@@ -27,7 +27,7 @@ class FutureCapabilitiesTest {
         val future = futureCapabilityPassports().map { it.item.id }.toSet()
         val finalized = finalizedCapabilityPassports().map { it.item.id }.toSet()
         assertTrue(future.intersect(finalized).isEmpty())
-        assertEquals(setOf("smart-qr-loyalty"), finalized)
+        assertEquals(setOf("smart-qr-loyalty", "business-search"), finalized)
         assertEquals(capabilityPassports().size, future.size + finalized.size)
     }
 

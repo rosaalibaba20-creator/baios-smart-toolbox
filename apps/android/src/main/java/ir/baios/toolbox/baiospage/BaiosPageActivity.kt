@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -320,12 +321,35 @@ private fun BaiosProductCards(onAction: (String) -> Unit) {
             fontSize = 12.sp, color = Color.White.copy(alpha = 0.82f))
         Text("باز کردن باشگاه ←", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
     }
-
+    // Product 2: Smart Neighborhood, approved by rosa after Dat's audit.
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF1B1040), Color(0xFF4C1D95), Color(0xFF0B7A55))))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
+            .clickable { onAction("business_search") }.padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                ProductBadge("محصول دوم بایوس", Color(0xFF4C1D95))
+                Text("محله هوشمند من", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("جست‌وجوی کسب‌وکار همدان، پیشنهاد امروز و مسیر تا مغازه", fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
+            }
+            Box(
+                Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.14f)).padding(12.dp)
+            ) { Text("⌖", fontSize = 54.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8)) }
+        }
+        Text("جست‌وجوی فارسی و بودجه  •  رتبه‌بندی بدون اثر تبلیغ  •  پیشنهاد معتبر  •  باشگاه QR",
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8))
+        Text("پایلوت نمایشی همدان؛ داده OpenStreetMap تأییدنشده و بدون پرداخت و داده واقعی",
+            fontSize = 12.sp, color = Color.White.copy(alpha = 0.82f))
+        Text("باز کردن محله هوشمند ←", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+    }
 }
 
 @Composable
 private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: (String) -> Unit) {
-    val finalized = finalizedCapabilityPassports().filter { it.item.id !in setOf("smart-qr-loyalty") }
+    val finalized = finalizedCapabilityPassports().filter { it.item.id !in setOf("smart-qr-loyalty", "business-search") }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding()
