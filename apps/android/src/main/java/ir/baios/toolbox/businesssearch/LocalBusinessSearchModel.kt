@@ -711,14 +711,50 @@ object LocalBusinessSearchOps {
 
 /** تصویر عمومی صنف؛ عکس خود کسب‌وکار وانمود نمی‌شود. */
 fun BusinessCategory.genericImageLabelFa(): String = when (this) {
-    BusinessCategory.FOOD -> "🍽️ تصویر عمومی خوراک و رستوران"
-    BusinessCategory.CLOTHING -> "👕 تصویر عمومی پوشاک"
-    BusinessCategory.BEAUTY -> "✨ تصویر عمومی آرایشی و بهداشتی"
-    BusinessCategory.REPAIRS -> "🛠️ تصویر عمومی تعمیرات"
-    BusinessCategory.HOME_SERVICES -> "🏠 تصویر عمومی خدمات خانه"
-    BusinessCategory.HEALTH -> "🏥 تصویر عمومی سلامت"
-    BusinessCategory.EDUCATION -> "📚 تصویر عمومی آموزش"
-    BusinessCategory.OTHER -> "🧶 تصویر عمومی کسب‌وکار"
+    BusinessCategory.FOOD -> "تصویر عمومی خوراک و رستوران"
+    BusinessCategory.CLOTHING -> "تصویر عمومی پوشاک"
+    BusinessCategory.BEAUTY -> "تصویر عمومی آرایشی و بهداشتی"
+    BusinessCategory.REPAIRS -> "تصویر عمومی تعمیرات"
+    BusinessCategory.HOME_SERVICES -> "تصویر عمومی خدمات خانه"
+    BusinessCategory.HEALTH -> "تصویر عمومی سلامت"
+    BusinessCategory.EDUCATION -> "تصویر عمومی آموزش"
+    BusinessCategory.OTHER -> "تصویر عمومی کسب‌وکار"
+}
+
+/**
+ * کلید تصویرسازی عمومی صنف طبق قفل تصویری دات.
+ * فقط از دسته و واژه‌های صریح نام/برچسب موجود استفاده می‌شود؛
+ * نوع کالا یا خدمت تازه از تصویر حدس زده نمی‌شود و در نبود شاهد،
+ * تصویر عمومی همان دسته یا ویترین خنثی برمی‌گردد.
+ */
+fun LocalBusiness.cityArtKey(): String {
+    val text = "$nameFa ${imageLabelFa.orEmpty()}"
+    fun has(vararg words: String) = words.any { text.contains(it) }
+    return when (category) {
+        BusinessCategory.FOOD -> when {
+            has("آش‌فروشی", "آش فروشی") -> "city_soup"
+            has("فست‌فود", "فست فود", "ساندویچ", "پیتزا", "برگر") -> "city_fastfood"
+            has("رستوران سنتی", "غذای سنتی", "دیزی") -> "city_traditional"
+            else -> "city_food"
+        }
+        BusinessCategory.CLOTHING -> when {
+            has("پوشاک کودک", "بچه‌گانه", "بچگانه", "سیسمونی") -> "city_children"
+            has("پوشاک زنانه", "مانتو", "زنانه") -> "city_women"
+            has("پوشاک مردانه", "مردانه", "پیراهن مردانه") -> "city_men"
+            has("کفش") -> "city_shoes"
+            else -> "city_clothes"
+        }
+        BusinessCategory.BEAUTY -> "city_beauty"
+        BusinessCategory.REPAIRS -> "city_repair"
+        BusinessCategory.HOME_SERVICES -> "city_home_services"
+        BusinessCategory.HEALTH -> when {
+            has("آزمایشگاه") -> "city_lab"
+            has("درمانگاه", "کلینیک") -> "city_clinic"
+            else -> "city_medical"
+        }
+        BusinessCategory.EDUCATION -> "city_education"
+        BusinessCategory.OTHER -> if (has("فرش", "تابلوفرش", "گلیم")) "city_carpet" else "city_storefront"
+    }
 }
 
 /** ترکیب داده نمای اصلی و آزمایشگاه؛ محدوده فقط شهر همدان است. */

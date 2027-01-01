@@ -64,7 +64,7 @@ object HamedanSourcedBusinesses {
             addressFa = "بازار اکباتان، همدان",
             sourceFa = "منبع: گفته رزا در ۳ دی ۱۴۰۵؛ مغازه آشنای تمرین بایوس",
             verificationFa = "در انتظار تکمیل و تأیید اطلاعات",
-            imageLabelFa = "🧶 تصویر عمومی فرش"
+            imageLabelFa = "تصویر عمومی فرش"
         ),
         sourced(
             id = "sourced-farshchian-heart-hospital",
@@ -77,7 +77,7 @@ object HamedanSourcedBusinesses {
             addressFa = "چهارراه پژوهش، بلوار شهید فهمیده، نرسیده به میدان قائم، همدان",
             sourceFa = MEDICAL_SOURCE_FA,
             verificationFa = "منبع رسمی؛ تلفن نیازمند راستی‌آزمایی",
-            imageLabelFa = "🏥 تصویر عمومی مرکز پزشکی"
+            imageLabelFa = "تصویر عمومی مرکز پزشکی"
         ),
         sourced(
             id = "sourced-besat-hospital",
@@ -90,7 +90,7 @@ object HamedanSourcedBusinesses {
             addressFa = "میدان رسالت، بلوار شهید مطهری، همدان",
             sourceFa = MEDICAL_SOURCE_FA,
             verificationFa = "منبع رسمی؛ تلفن نیازمند راستی‌آزمایی",
-            imageLabelFa = "🏥 تصویر عمومی مرکز پزشکی"
+            imageLabelFa = "تصویر عمومی مرکز پزشکی"
         ),
         sourced(
             id = "sourced-shahid-beheshti-hospital",
@@ -103,7 +103,7 @@ object HamedanSourcedBusinesses {
             addressFa = "میدان قائم، ابتدای بلوار ارم، همدان",
             sourceFa = MEDICAL_SOURCE_FA,
             verificationFa = "منبع رسمی؛ تلفن نیازمند راستی‌آزمایی",
-            imageLabelFa = "🏥 تصویر عمومی مرکز پزشکی"
+            imageLabelFa = "تصویر عمومی مرکز پزشکی"
         ),
         sourced(
             id = "sourced-fatemieh-hospital",
@@ -116,7 +116,7 @@ object HamedanSourcedBusinesses {
             addressFa = "خیابان پاسداران، همدان",
             sourceFa = MEDICAL_SOURCE_FA,
             verificationFa = "منبع رسمی؛ تلفن نیازمند راستی‌آزمایی",
-            imageLabelFa = "🏥 تصویر عمومی مرکز پزشکی"
+            imageLabelFa = "تصویر عمومی مرکز پزشکی"
         ),
         sourced(
             id = "sourced-sina-hospital",
@@ -129,7 +129,7 @@ object HamedanSourcedBusinesses {
             addressFa = "خیابان میرزاده عشقی، ابتدای خیابان هنرستان، همدان",
             sourceFa = MEDICAL_SOURCE_FA,
             verificationFa = "منبع رسمی؛ تلفن نیازمند راستی‌آزمایی",
-            imageLabelFa = "🏥 تصویر عمومی مرکز پزشکی"
+            imageLabelFa = "تصویر عمومی مرکز پزشکی"
         )
     )
 }
