@@ -498,8 +498,8 @@ object LocalBusinessSearchOps {
             if (filter.onlyDiscount && !b.hasActiveDiscount(nowMs)) return@mapNotNull null
             // واژه‌های دقیق پرسش (مثل رستوران، نانوایی، لباسشویی) باید در
             // خود کسب‌وکار باشند؛ هم‌دسته بودن به‌تنهایی کافی نیست.
-            val genericTokens = (effectiveCategory?.titleFa?.let { normalize(it).split(' ') } ?: emptyList()) +
-                listOf("غذا", "خوراک", "خدمات", "سایر", "در", "نزدیک", "من", "ارزان", "تومان", "ریال", "هزار", "میلیون", "زیر", "تا", "حداکثر", "کمتر", "از")
+            val genericTokens = ((effectiveCategory?.titleFa?.let { normalize(it).split(' ') } ?: emptyList()) +
+                listOf("غذا", "خوراک", "خدمات", "سایر", "در", "نزدیک", "من", "ارزان", "تومان", "ریال", "هزار", "میلیون", "زیر", "تا", "حداکثر", "کمتر", "از"))
             val specificTokens = queryTokens.filter { it !in genericTokens && it.none(Char::isDigit) }
             val businessHaystack = normalize(
                 "${b.nameFa} ${b.neighborhoodNameFa} ${b.descriptionFa} ${b.addressLabelFa.orEmpty()} " +
