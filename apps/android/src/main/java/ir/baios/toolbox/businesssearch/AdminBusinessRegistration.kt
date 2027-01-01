@@ -64,7 +64,7 @@ object AdminBusinessOps {
     fun toLocalBusiness(entry: AdminBusinessEntry): LocalBusiness {
         val neighborhood = HamedanDemoData.neighborhoodById(entry.neighborhoodId)
             ?: HamedanDemoData.neighborhoods.first()
-        val label = if (entry.isTestSample) "تستی و نمایشی" else "ثبت ادمین، نمایشی و محلی"
+        val label = if (entry.isTestSample) "تستی و نمایشی" else "ثبت ادمین روی همین گوشی"
         return LocalBusiness(
             id = entry.id,
             nameFa = entry.nameFa,
@@ -75,11 +75,11 @@ object AdminBusinessOps {
             y = neighborhood.y,
             rating = 0.0,
             reviewCount = 0,
-            openHour = 9,
-            closeHour = 21,
-            hoursLabelFa = "۹ تا ۲۱ (نمایشی)",
+            openHour = -1,
+            closeHour = -1,
+            hoursLabelFa = "ساعت کاری ثبت نشده است",
             descriptionFa = "این کسب‌وکار را ادمین در همین گوشی ثبت و تأیید کرده است ($label). " +
-                "جای عکس: ${entry.photoLabelFa.ifBlank { "بدون عکس" }}. هیچ داده‌ای به سرور یا مغازه ارسال نمی‌شود.",
+                "نشانی، تلفن و ساعت کاری در فرم فعلی ثبت نشده و حدس زده نمی‌شود. هیچ داده‌ای به سرور یا مغازه ارسال نمی‌شود.",
             isVip = entry.isVip,
             offers = if (entry.discountPercent > 0) {
                 listOf(
@@ -88,22 +88,20 @@ object AdminBusinessOps {
                         titleFa = entry.offerTitleFa.ifBlank { "پیشنهاد نمایشی" },
                         discountPercent = entry.discountPercent.coerceIn(0, 90),
                         code = "DEMO-" + entry.id.uppercase(),
-                        expiresFa = "نمایشی"
+                        expiresFa = "اعتبار زمانی ثبت نشده است",
+                        isDemo = entry.isTestSample,
+                        validUntilEpochMs = null
                     )
                 )
             } else {
                 emptyList()
             },
             reviews = emptyList(),
-            digitalCatalog = listOf(
-                DemoDigitalItem(
-                    keywords = entry.category.keywords,
-                    itemNameFa = "کالا یا خدمت ${entry.category.titleFa} (نمایشی)",
-                    available = true,
-                    priceRangeFa = "قیمت نمایشی و قطعی نیست"
-                )
-            ),
-            isDemo = true
+            digitalCatalog = emptyList(),
+            isDemo = entry.isTestSample,
+            sourceLabelFa = "منبع: ثبت ادمین روی همین گوشی",
+            verificationLabelFa = if (entry.isTestSample) "تستی" else "تأییدشده توسط ادمین",
+            imageLabelFa = entry.photoLabelFa.ifBlank { null }
         )
     }
 

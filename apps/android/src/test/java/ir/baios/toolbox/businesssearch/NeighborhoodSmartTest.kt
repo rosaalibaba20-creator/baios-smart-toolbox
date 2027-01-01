@@ -3,6 +3,7 @@ package ir.baios.toolbox.businesssearch
 import ir.baios.toolbox.club.LoyaltyState
 import ir.baios.toolbox.club.SmartQrLoyaltyOps
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -121,5 +122,60 @@ class NeighborhoodSmartTest {
             listOf(zeroPriced), bouali.x, bouali.y,
             "قهوه زیر ۵۰۰ هزار تومان", BusinessSearchFilter(), 14, 1_000
         ).isEmpty())
+    }
+
+    @Test fun mainViewIsRealHamedanOnlyAndLabIsSeparate() {
+        val admin = AdminBusinessOps.seedTestSamples() + AdminBusinessEntry(
+            id = "admin-real-1", nameFa = "پوشاک واقعی ثبت ادمین", category = BusinessCategory.CLOTHING,
+            neighborhoodId = "bouali", offerTitleFa = "", discountPercent = 0, isVip = false,
+            photoLabelFa = "", approved = true, isTestSample = false
+        )
+        val osm = OsmHamedanBusinesses.seeds
+            .map { OsmHamedanBusinesses.toLocalBusiness(it, false) }
+        val main = NeighborhoodDataOps.mainBusinesses(admin, osm)
+        assertTrue(main.none { it.isDemo })
+        assertTrue(main.any { it.id == "sourced-farsh-melli-hamedan" })
+        assertEquals(5, main.count { it.id.startsWith("sourced-") && it.category == BusinessCategory.HEALTH })
+        assertTrue(main.any { it.id == "admin-real-1" })
+        assertTrue(main.none { it.id.startsWith("admin-test-") })
+        assertTrue(main.all { it.addressLabelFa?.contains("همدان") == true || it.sourceLabelFa != null })
+        val lab = NeighborhoodDataOps.labBusinesses(admin)
+        assertTrue(lab.isNotEmpty() && lab.all { it.isDemo })
+        // اولویت‌های شهر همدان در داده واقعی پیدا می‌شوند.
+        val bouali = HamedanDemoData.neighborhoodById("bouali")!!
+        fun search(q: String) = LocalBusinessSearchOps.searchAndRank(
+            main, bouali.x, bouali.y, q, BusinessSearchFilter(), 14, 1_000
+        )
+        assertTrue(search("فرش ملی").any { it.business.id == "sourced-farsh-melli-hamedan" })
+        assertTrue(search("بیمارستان").isNotEmpty())
+        assertTrue(search("رستوران").isNotEmpty())
+        assertTrue(search("پوشاک").isNotEmpty())
+    }
+
+    @Test fun budgetRequiresEverySpecificItemTokenAndHasDiscountChecksExpiry() {
+        val base = HamedanDemoData.businesses.first { it.category == BusinessCategory.CLOTHING }
+        val shop = base.copy(
+            nameFa = "کفش‌فروشی نمونه",
+            digitalCatalog = listOf(
+                DemoDigitalItem(listOf("کفش", "چرمی"), "کفش چرمی نمونه", true, "نمایشی", 900_000),
+                DemoDigitalItem(listOf("کفش", "معمولی"), "کفش معمولی نمونه", true, "نمایشی", 10_000)
+            ),
+            offers = listOf(
+                DemoOffer("expired", "منقضی", 50, "X", "تمام‌شده", validUntilEpochMs = 500),
+                DemoOffer("unknown", "نامعلوم", 20, "Y", "نامعلوم", validUntilEpochMs = null)
+            )
+        )
+        val bouali = HamedanDemoData.neighborhoodById("bouali")!!
+        assertTrue(LocalBusinessSearchOps.searchAndRank(
+            listOf(shop), bouali.x, bouali.y,
+            "کفش چرمی زیر ۵۰۰ هزار تومان", BusinessSearchFilter(), 14, 1_000
+        ).isEmpty())
+        assertFalse(shop.hasDiscount(1_000))
+        val active = shop.copy(offers = listOf(
+            DemoOffer("active", "فعال", 10, "Z", "معتبر", validUntilEpochMs = 2_000)
+        ))
+        assertTrue(active.hasDiscount(1_999))
+        assertFalse(active.hasDiscount(2_000))
+        assertFalse(NeighborhoodOffer("bad", "shop", "نامعتبر", 150, 9_999).isActive(1_000))
     }
 }

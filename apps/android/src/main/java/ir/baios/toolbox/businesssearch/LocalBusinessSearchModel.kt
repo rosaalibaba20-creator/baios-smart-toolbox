@@ -80,9 +80,14 @@ data class LocalBusiness(
     val longitude: Double? = null,
     val sourceLabelFa: String? = null,
     val verificationLabelFa: String? = null,
-    val addressLabelFa: String? = null
+    val addressLabelFa: String? = null,
+    val phoneLabelFa: String? = null,
+    val checkedLabelFa: String? = null,
+    val imageLabelFa: String? = null
 ) {
-    val hasDiscount: Boolean get() = offers.any { it.discountPercent in 1..100 }
+    // تخفیف فقط وقتی فعال است که درصد معتبر و اعتبار زمانیِ معلوم و آینده باشد.
+    val hasDiscount: Boolean get() = hasActiveDiscount(System.currentTimeMillis())
+    fun hasDiscount(nowMs: Long): Boolean = hasActiveDiscount(nowMs)
     fun activeOffers(nowMs: Long): List<DemoOffer> = offers.filter { it.isActive(nowMs) }
     fun hasActiveDiscount(nowMs: Long): Boolean = activeOffers(nowMs).isNotEmpty()
 }
@@ -138,7 +143,12 @@ object HamedanDemoData {
         HamedanNeighborhood("shariati", "شریعتی", 0.66f, 0.38f, listOf("شریعتی")),
         HamedanNeighborhood("mahdieh", "مهدیه", 0.58f, 0.68f, listOf("مهدیه")),
         HamedanNeighborhood("etemadieh", "اعتمادیه", 0.78f, 0.58f, listOf("اعتمادیه")),
-        HamedanNeighborhood("madani", "شهرک مدنی", 0.20f, 0.18f, listOf("مدنی", "شهرک مدنی"))
+        HamedanNeighborhood("madani", "شهرک مدنی", 0.20f, 0.18f, listOf("مدنی", "شهرک مدنی")),
+        HamedanNeighborhood("ekbatan", "بازار اکباتان", 0.46f, 0.34f, listOf("اکباتان", "بازار اکباتان")),
+        HamedanNeighborhood("qhaem", "میدان قائم", 0.38f, 0.52f, listOf("قائم", "میدان قائم")),
+        HamedanNeighborhood("resalat", "میدان رسالت", 0.70f, 0.30f, listOf("رسالت", "میدان رسالت")),
+        HamedanNeighborhood("pasdaran", "خیابان پاسداران", 0.62f, 0.48f, listOf("پاسداران", "خیابان پاسداران")),
+        HamedanNeighborhood("honarestan", "خیابان هنرستان", 0.55f, 0.40f, listOf("هنرستان", "خیابان هنرستان"))
     )
 
     fun neighborhoodById(id: String?): HamedanNeighborhood? =
@@ -515,11 +525,15 @@ object LocalBusinessSearchOps {
             if (parsed.maxBudgetToman != null) {
                 // بودجه فقط با کالای موجود، قیمت‌دار و مرتبط با پرسش سنجیده
                 // می‌شود؛ کالای ارزان نامرتبط یا ناموجود آن را پاس نمی‌کند.
+                // همه واژه‌های مشخص کالا باید در همان کالا باشند؛ مثلاً
+                // «کفش چرمی» گران با «کفش معمولی» ارزان پاس نمی‌شود.
+                // واژه‌های عنوان دسته (مثل رستوران در «خوراک و رستوران»)
+                // نوع کسب‌وکارند، نه مشخصه کالا.
+                val budgetTokens = specificTokens.filter { it !in titleTokens }
                 val relevantPriced = b.digitalCatalog.filter { item ->
+                    val itemHaystack = normalize(item.keywords.joinToString(" ") + " " + item.itemNameFa)
                     item.available && (item.priceToman ?: 0L) > 0L &&
-                        (specificTokens.isEmpty() || specificTokens.any { token ->
-                            token in normalize(item.keywords.joinToString(" ") + " " + item.itemNameFa)
-                        })
+                        budgetTokens.all { token -> token in itemHaystack }
                 }.mapNotNull { it.priceToman }
                 if (relevantPriced.isEmpty() || relevantPriced.none { it <= parsed.maxBudgetToman }) {
                     return@mapNotNull null
@@ -570,7 +584,7 @@ object LocalBusinessSearchOps {
         }
 
         val message = buildString {
-            append("هیچ کسب‌وکار نمایشی‌ای با این شرط‌ها پیدا نشد.")
+            append("در شهر همدان کسب‌وکاری با این شرط‌ها پیدا نشد.")
             if (suggestedNeighborhood != null) {
                 append(" نزدیک‌ترین محله پیشنهادی: «${suggestedNeighborhood.nameFa}».")
             }
@@ -583,6 +597,10 @@ object LocalBusinessSearchOps {
 
     /** Generates an honest synthetic reply from the business digital employee. */
     fun replyFromDigitalEmployee(business: LocalBusiness, userMessage: String): String {
+        if (!business.isDemo) {
+            return "برای «${business.nameFa}» هنوز کاتالوگ، موجودی یا قیمت تأییدشده‌ای در بایوس ثبت نشده است؛ " +
+                "بنابراین قیمت یا موجودی حدس زده نمی‌شود و هیچ پیام، تماس یا سفارشی ارسال نمی‌شود."
+        }
         val q = normalize(userMessage)
         if (q.isBlank()) {
             return "نمایشی — نام کالای درخواستی را بنویس یا بگو تا موجودی و قیمت تقریبی (غیرقطعی) نمایشی اعلام شود."
@@ -628,6 +646,35 @@ object LocalBusinessSearchOps {
 
     fun decodeList(raw: String?): List<String> =
         raw.orEmpty().split('|').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+}
+
+/** تصویر عمومی صنف؛ عکس خود کسب‌وکار وانمود نمی‌شود. */
+fun BusinessCategory.genericImageLabelFa(): String = when (this) {
+    BusinessCategory.FOOD -> "🍽️ تصویر عمومی خوراک و رستوران"
+    BusinessCategory.CLOTHING -> "👕 تصویر عمومی پوشاک"
+    BusinessCategory.BEAUTY -> "✨ تصویر عمومی آرایشی و بهداشتی"
+    BusinessCategory.REPAIRS -> "🛠️ تصویر عمومی تعمیرات"
+    BusinessCategory.HOME_SERVICES -> "🏠 تصویر عمومی خدمات خانه"
+    BusinessCategory.HEALTH -> "🏥 تصویر عمومی سلامت"
+    BusinessCategory.EDUCATION -> "📚 تصویر عمومی آموزش"
+    BusinessCategory.OTHER -> "🧶 تصویر عمومی کسب‌وکار"
+}
+
+/** ترکیب داده نمای اصلی و آزمایشگاه؛ محدوده فقط شهر همدان است. */
+object NeighborhoodDataOps {
+    fun mainBusinesses(
+        adminEntries: List<AdminBusinessEntry>,
+        osmBusinesses: List<LocalBusiness>
+    ): List<LocalBusiness> =
+        HamedanSourcedBusinesses.businesses +
+            adminEntries.filter { it.approved && !it.isTestSample }
+                .map { AdminBusinessOps.toLocalBusiness(it) } +
+            osmBusinesses
+
+    fun labBusinesses(adminEntries: List<AdminBusinessEntry>): List<LocalBusiness> =
+        HamedanDemoData.businesses +
+            adminEntries.filter { it.approved && it.isTestSample }
+                .map { AdminBusinessOps.toLocalBusiness(it) }
 }
 
 /** Isolated on-device store for personal search history, favorites, and reminders. */
