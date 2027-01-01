@@ -33,8 +33,11 @@ data class DemoOffer(
     val discountPercent: Int,
     val code: String,
     val expiresFa: String,
-    val isDemo: Boolean = true
-)
+    val isDemo: Boolean = true,
+    val validUntilEpochMs: Long? = null
+) {
+    fun isActive(nowMs: Long): Boolean = discountPercent > 0 && (validUntilEpochMs == null || nowMs <= validUntilEpochMs)
+}
 
 data class DemoReview(
     val id: String,
@@ -48,7 +51,8 @@ data class DemoDigitalItem(
     val keywords: List<String>,
     val itemNameFa: String,
     val available: Boolean,
-    val priceRangeFa: String
+    val priceRangeFa: String,
+    val priceToman: Long? = null
 )
 
 data class LocalBusiness(
@@ -77,6 +81,8 @@ data class LocalBusiness(
     val addressLabelFa: String? = null
 ) {
     val hasDiscount: Boolean get() = offers.any { it.discountPercent > 0 }
+    fun activeOffers(nowMs: Long): List<DemoOffer> = offers.filter { it.isActive(nowMs) }
+    fun hasActiveDiscount(nowMs: Long): Boolean = activeOffers(nowMs).isNotEmpty()
 }
 
 data class BusinessSearchFilter(
@@ -92,7 +98,8 @@ data class ParsedBusinessQuery(
     val cleanQuery: String,
     val matchedCategory: BusinessCategory?,
     val matchedNeighborhoodId: String?,
-    val prefersNearest: Boolean
+    val prefersNearest: Boolean,
+    val maxBudgetToman: Long? = null
 )
 
 data class RankedBusiness(
@@ -390,8 +397,9 @@ object LocalBusinessSearchOps {
     }
 
     fun parseQuery(raw: String): ParsedBusinessQuery {
-        val t = normalize(raw)
+        val t = NeighborhoodSmartOps.expandSynonyms(normalize(raw))
         if (t.isEmpty()) return ParsedBusinessQuery("", null, null, false)
+        val maxBudgetToman = NeighborhoodSmartOps.parseBudgetToman(raw)
 
         val prefersNearest = "نزدیک من" in t || "نزدیکترین" in t || "نزدیک ترین" in t || "نزدیک" in t
         val matchedNeighborhood = HamedanDemoData.neighborhoods.firstOrNull { n ->
@@ -408,6 +416,7 @@ object LocalBusinessSearchOps {
                 residual = residual.replace("در ${normalize(alias)}", " ").replace(normalize(alias), " ")
             }
         }
+        residual = residual.replace(Regex("""(زیر|تا|حداکثر|کمتر از)\s*[0-9۰-۹]+(\.[0-9]+)?\s*(میلیون|هزار)?\s*(تومان)?"""), " ")
         listOf("نزدیک من", "نزدیک ترین", "نزدیکترین", "در ", "تو ", "سمت ").forEach { filler ->
             residual = residual.replace(filler, " ")
         }
@@ -417,7 +426,8 @@ object LocalBusinessSearchOps {
             cleanQuery = residual,
             matchedCategory = matchedCategory,
             matchedNeighborhoodId = matchedNeighborhood?.id,
-            prefersNearest = prefersNearest
+            prefersNearest = prefersNearest,
+            maxBudgetToman = maxBudgetToman
         )
     }
 
@@ -425,25 +435,21 @@ object LocalBusinessSearchOps {
      * Transparent ranking:
      * - Proximity: 0..40
      * - Rating: 0..50
-     * - Active offer: +8
-     * - VIP boost: +6 ONLY when rating >= 3.8 && distance <= 4.0 km, otherwise +1.
-     *   So VIP can NEVER hide a low rating or a far distance.
+     * - Active (not expired) offer: +8
+     * - VIP advertising has NO effect on ranking at all.
      */
-    fun scoreOf(business: LocalBusiness, distanceKm: Double): Double {
+    fun scoreOf(business: LocalBusiness, distanceKm: Double, nowMs: Long = System.currentTimeMillis()): Double {
         val proximityPts = max(0.0, 5.0 - distanceKm) * 8.0
         val ratingPts = if (business.reviewCount > 0) {
             business.rating.coerceIn(0.0, 5.0) * 10.0
         } else {
             25.0
         }
-        val offerPts = if (business.hasDiscount) 8.0 else 0.0
-        val vipPts = if (business.isVip) {
-            if (business.rating >= 3.8 && distanceKm <= 4.0) 6.0 else 1.0
-        } else 0.0
-        return proximityPts + ratingPts + offerPts + vipPts
+        val offerPts = if (business.hasActiveDiscount(nowMs)) 8.0 else 0.0
+        return proximityPts + ratingPts + offerPts
     }
 
-    fun buildRankReason(business: LocalBusiness, distanceKm: Double, isOpenNow: Boolean): String {
+    fun buildRankReason(business: LocalBusiness, distanceKm: Double, isOpenNow: Boolean, nowMs: Long = System.currentTimeMillis()): String {
         val parts = mutableListOf<String>()
         if (distanceKm <= 1.2) parts += "نزدیک به موقعیت انتخابی"
         else if (distanceKm >= 3.5) parts += "فاصله نسبتاً زیاد"
@@ -453,15 +459,15 @@ object LocalBusinessSearchOps {
         else if (business.rating < 3.6) parts += "امتیاز پایین‌تر"
         business.verificationLabelFa?.let { parts += it }
 
-        if (business.hasDiscount) parts += "دارای تخفیف فعال"
+        if (business.hasActiveDiscount(nowMs)) parts += "دارای تخفیف فعال"
         if (isOpenNow) parts += "الان باز است"
 
         val base = if (parts.isEmpty()) "نتیجه متعادل در همدان" else parts.joinToString("، ")
         return if (business.isVip) {
             if (business.rating < 3.8 || distanceKm > 4.0) {
-                "$base؛ برچسب VIP فاصله زیاد یا امتیاز پایین را پنهان نمی‌کند."
+                "$base؛ برچسب VIP در رتبه‌بندی هیچ اثری ندارد و فاصله زیاد یا امتیاز پایین را پنهان نمی‌کند."
             } else {
-                "$base (دارای اشتراک تبلیغاتی VIP همراه با امتیاز و نزدیکی مناسب)."
+                "$base (برچسب VIP تبلیغاتی است و در رتبه‌بندی اثری ندارد)."
             }
         } else {
             "$base."
@@ -474,7 +480,8 @@ object LocalBusinessSearchOps {
         refY: Float,
         rawQuery: String,
         filter: BusinessSearchFilter,
-        currentHour: Int
+        currentHour: Int,
+        nowMs: Long = System.currentTimeMillis()
     ): List<RankedBusiness> {
         val parsed = parseQuery(rawQuery)
         val effectiveCategory = filter.selectedCategory ?: parsed.matchedCategory
@@ -486,7 +493,13 @@ object LocalBusinessSearchOps {
             if (parsed.matchedNeighborhoodId != null && b.neighborhoodId != parsed.matchedNeighborhoodId) {
                 return@mapNotNull null
             }
-            if (filter.onlyDiscount && !b.hasDiscount) return@mapNotNull null
+            if (filter.onlyDiscount && !b.hasActiveDiscount(nowMs)) return@mapNotNull null
+            if (parsed.maxBudgetToman != null) {
+                // Budget filter is valid only against priced items; unpriced
+                // businesses are never guessed into the budget.
+                val priced = b.digitalCatalog.mapNotNull { it.priceToman }
+                if (priced.isEmpty() || priced.none { it <= parsed.maxBudgetToman }) return@mapNotNull null
+            }
             if (filter.onlyVip && !b.isVip) return@mapNotNull null
             if (filter.onlyHighRating && b.rating < 4.0) return@mapNotNull null
             val openNow = isOpenAt(b, currentHour)
@@ -505,10 +518,10 @@ object LocalBusinessSearchOps {
             RankedBusiness(
                 business = b,
                 distanceKm = dist,
-                score = scoreOf(b, dist),
+                score = scoreOf(b, dist, nowMs),
                 isOpenNow = openNow,
-                hasDiscount = b.hasDiscount,
-                rankReasonFa = buildRankReason(b, dist, openNow)
+                hasDiscount = b.hasActiveDiscount(nowMs),
+                rankReasonFa = buildRankReason(b, dist, openNow, nowMs)
             )
         }
 

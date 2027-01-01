@@ -141,4 +141,23 @@ class SmartQrLoyaltyTest {
         assertEquals(1, report.visits)
         assertTrue(report.pointsIssued > 0)
     }
+
+    @Test fun leaveRevokesTokenAndRejoinDoesNotReviveIt() {
+        val issued = SmartQrLoyaltyOps.issueToken(funded(), shop, customer, "پاداش", "tok-leave", 3_000)
+        assertTrue(issued.ok)
+        val left = SmartQrLoyaltyOps.leave(issued.state, shop, customer, "leave-token", 3_100)
+        assertTrue(left.ok)
+        assertTrue(left.state.tokens.first { it.token == "tok-leave" }.revoked)
+        assertEquals(
+            LoyaltyFailure.NOT_MEMBER,
+            SmartQrLoyaltyOps.redeem(left.state, shop, "tok-leave", "red-left", 3_200).failure
+        )
+        val rejoined = SmartQrLoyaltyOps.join(left.state, shop, customer, "join-again", 3_300)
+        assertTrue(rejoined.ok)
+        assertEquals(
+            LoyaltyFailure.TOKEN_REVOKED,
+            SmartQrLoyaltyOps.redeem(rejoined.state, shop, "tok-leave", "red-rejoined", 3_400).failure
+        )
+        assertEquals(100, rejoined.state.balance(shop, customer))
+    }
 }

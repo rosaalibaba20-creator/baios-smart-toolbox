@@ -129,8 +129,8 @@ class BaiosCatalogTest {
         assertEquals("محله من", neighborhood.title)
         assertEquals(BaiosStatus.BUILT, neighborhood.status)
         val businessSearch = items.first { it.id == "business-search" }
-        assertEquals("جست‌وجوی کسب‌وکار محلی", businessSearch.title)
-        assertEquals(BaiosStatus.BUILT, businessSearch.status)
+        assertEquals("محله هوشمند من", businessSearch.title)
+        assertEquals(BaiosStatus.PARTIAL, businessSearch.status)
         assertEquals("business_search", businessSearch.action)
         assertEquals("neighborhood", neighborhood.action)
         val groupbuy = items.first { it.id == "groupbuy" }
