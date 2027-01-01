@@ -38,7 +38,7 @@ data class DemoOffer(
 ) {
     // انقضای نامعلوم (null) فعال نیست و لحظه دقیق انقضا هم دیگر فعال نیست.
     fun isActive(nowMs: Long): Boolean =
-        discountPercent > 0 && validUntilEpochMs != null && nowMs < validUntilEpochMs
+        discountPercent in 1..100 && validUntilEpochMs != null && nowMs < validUntilEpochMs
 }
 
 data class DemoReview(
@@ -82,7 +82,7 @@ data class LocalBusiness(
     val verificationLabelFa: String? = null,
     val addressLabelFa: String? = null
 ) {
-    val hasDiscount: Boolean get() = offers.any { it.discountPercent > 0 }
+    val hasDiscount: Boolean get() = offers.any { it.discountPercent in 1..100 }
     fun activeOffers(nowMs: Long): List<DemoOffer> = offers.filter { it.isActive(nowMs) }
     fun hasActiveDiscount(nowMs: Long): Boolean = activeOffers(nowMs).isNotEmpty()
 }
@@ -365,7 +365,8 @@ object LocalBusinessSearchOps {
         hypot((x1 - x2).toDouble(), (y1 - y2).toDouble()) * 7.5
 
     fun isOpenAt(business: LocalBusiness, hour: Int): Boolean {
-        if (business.openHour < 0 || business.closeHour < 0) return false
+        if (business.openHour !in 0..23 || business.closeHour !in 0..24) return false
+        if (business.openHour == business.closeHour) return false
         val h = hour.coerceIn(0, 23)
         if (business.openHour == 0 && business.closeHour >= 24) return true
         return if (business.closeHour > business.openHour) {
@@ -498,8 +499,11 @@ object LocalBusinessSearchOps {
             if (filter.onlyDiscount && !b.hasActiveDiscount(nowMs)) return@mapNotNull null
             // واژه‌های دقیق پرسش (مثل رستوران، نانوایی، لباسشویی) باید در
             // خود کسب‌وکار باشند؛ هم‌دسته بودن به‌تنهایی کافی نیست.
-            val genericTokens = ((effectiveCategory?.titleFa?.let { normalize(it).split(' ') } ?: emptyList()) +
-                listOf("غذا", "خوراک", "خدمات", "سایر", "در", "نزدیک", "من", "ارزان", "تومان", "ریال", "هزار", "میلیون", "زیر", "تا", "حداکثر", "کمتر", "از"))
+            // عنوان دسته فقط وقتی عمومی است که کل پرسش همان عنوان باشد؛
+            // «رستوران» به‌تنهایی واژه دقیق صنف است و نباید دور زده شود.
+            val titleTokens = effectiveCategory?.titleFa?.let { normalize(it).split(' ') } ?: emptyList()
+            val genericTokens = ((if (parsed.cleanQuery == normalize(effectiveCategory?.titleFa.orEmpty())) titleTokens else emptyList()) +
+                listOf("غذا", "خوراک", "خدمات", "سایر", "و", "در", "نزدیک", "من", "ارزان", "تومان", "ریال", "هزار", "میلیون", "زیر", "تا", "حداکثر", "کمتر", "از"))
             val specificTokens = queryTokens.filter { it !in genericTokens && it.none(Char::isDigit) }
             val businessHaystack = normalize(
                 "${b.nameFa} ${b.neighborhoodNameFa} ${b.descriptionFa} ${b.addressLabelFa.orEmpty()} " +
@@ -512,7 +516,7 @@ object LocalBusinessSearchOps {
                 // بودجه فقط با کالای موجود، قیمت‌دار و مرتبط با پرسش سنجیده
                 // می‌شود؛ کالای ارزان نامرتبط یا ناموجود آن را پاس نمی‌کند.
                 val relevantPriced = b.digitalCatalog.filter { item ->
-                    item.available && item.priceToman != null &&
+                    item.available && (item.priceToman ?: 0L) > 0L &&
                         (specificTokens.isEmpty() || specificTokens.any { token ->
                             token in normalize(item.keywords.joinToString(" ") + " " + item.itemNameFa)
                         })

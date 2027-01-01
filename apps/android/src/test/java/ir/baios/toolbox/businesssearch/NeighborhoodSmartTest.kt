@@ -101,4 +101,25 @@ class NeighborhoodSmartTest {
         val replay = NeighborhoodSmartOps.trialCheckout(bought.state, customer, item.id, "nb-buy", 2_100)
         assertTrue(!replay.ok)
     }
+
+    @Test fun build229HoursBudgetDiscountEdges() {
+        val shop = HamedanDemoData.businesses.first()
+        // ساعت باز و بسته برابر یا نامعتبر، باز شمرده نمی‌شود.
+        assertTrue(!LocalBusinessSearchOps.isOpenAt(shop.copy(openHour = 9, closeHour = 9), 9))
+        assertTrue(!LocalBusinessSearchOps.isOpenAt(shop.copy(openHour = 25, closeHour = 26), 12))
+        assertTrue(LocalBusinessSearchOps.isOpenAt(shop.copy(openHour = 0, closeHour = 24), 3))
+        // تخفیف بالای صد درصد فعال نیست.
+        val over = DemoOffer("over", "بیش از صد", 150, "X", "نامعتبر", validUntilEpochMs = 9_999)
+        assertTrue(!over.isActive(1_000))
+        // قیمت صفر یا منفی بودجه را پاس نمی‌کند.
+        val bouali = HamedanDemoData.neighborhoodById("bouali")!!
+        val zeroPriced = shop.copy(digitalCatalog = listOf(
+            DemoDigitalItem(listOf("قهوه"), "قهوه نمونه", true, "نمایشی", 0),
+            DemoDigitalItem(listOf("قهوه"), "قهوه نمونه", true, "نمایشی", -5_000)
+        ))
+        assertTrue(LocalBusinessSearchOps.searchAndRank(
+            listOf(zeroPriced), bouali.x, bouali.y,
+            "قهوه زیر ۵۰۰ هزار تومان", BusinessSearchFilter(), 14, 1_000
+        ).isEmpty())
+    }
 }
