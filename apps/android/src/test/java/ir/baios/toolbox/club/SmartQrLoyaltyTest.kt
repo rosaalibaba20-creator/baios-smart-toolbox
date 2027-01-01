@@ -105,4 +105,40 @@ class SmartQrLoyaltyTest {
         val text = SmartQrLoyaltyOps.suggestions(joined(), shop).joinToString(" ")
         assertTrue("تأیید فروشنده" in text)
     }
+
+    @Test fun consentBonusesReferralQrAndReport() {
+        val noConsent = SmartQrLoyaltyOps.join(
+            LoyaltyState(), shop, customer, "join-no", 1_000, consent = false
+        )
+        assertEquals(LoyaltyFailure.CONSENT_REQUIRED, noConsent.failure)
+        var state = SmartQrLoyaltyOps.join(
+            LoyaltyState(), shop, customer, "join-yes", 1_000,
+            consent = true, birthdayConsent = true
+        ).state
+        state = SmartQrLoyaltyOps.earn(state, shop, customer, 500_000, "earn-bonus", 2_000).state
+        val first = SmartQrLoyaltyOps.firstPurchaseBonus(state, shop, customer, "first-1", 3_000)
+        assertTrue(first.ok)
+        assertEquals(
+            LoyaltyFailure.BONUS_ALREADY_CLAIMED,
+            SmartQrLoyaltyOps.firstPurchaseBonus(first.state, shop, customer, "first-2", 4_000).failure
+        )
+        val birthday = SmartQrLoyaltyOps.birthdayBonus(first.state, shop, customer, "01-01", "birth-1", 5_000)
+        assertTrue(birthday.ok)
+        val invited = SmartQrLoyaltyOps.pilotCustomers[1].id
+        val withInvited = SmartQrLoyaltyOps.join(birthday.state, shop, invited, "join-invited", 6_000).state
+        val referral = SmartQrLoyaltyOps.referralBonus(withInvited, shop, customer, invited, "ref-1", 7_000)
+        assertTrue(referral.ok)
+        assertEquals(
+            LoyaltyFailure.REFERRAL_NOT_ALLOWED,
+            SmartQrLoyaltyOps.referralBonus(referral.state, shop, customer, invited, "ref-2", 8_000).failure
+        )
+        val parsed = SmartQrLoyaltyOps.parseQr("baios://club/join?shop=$shop")
+        assertEquals("join", parsed?.kind)
+        assertEquals(shop, parsed?.shopId)
+        assertEquals(null, SmartQrLoyaltyOps.parseQr("https://example.invalid"))
+        val report = SmartQrLoyaltyOps.sellerReport(referral.state, shop, 9_000)
+        assertEquals(2, report.members)
+        assertEquals(1, report.visits)
+        assertTrue(report.pointsIssued > 0)
+    }
 }

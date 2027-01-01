@@ -6,7 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +35,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -260,9 +268,64 @@ private fun CapabilityCard(passport: CapabilityPassport, onAction: (String) -> U
     }
 }
 
+
+@Composable
+private fun ProductBadge(text: String, color: Color) {
+    Text(
+        text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.82f))
+            .padding(horizontal = 9.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun QrGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val cell = size.minDimension / 9f
+        fun square(x: Int, y: Int, w: Int = 1, h: Int = 1, color: Color = Color.White) {
+            drawRect(color, Offset(x * cell, y * cell), Size(w * cell, h * cell))
+        }
+        listOf(0 to 0, 6 to 0, 0 to 6).forEach { (x, y) ->
+            square(x, y, 3, 3); square(x + 1, y + 1, 1, 1, Color(0xFF063B2E))
+        }
+        listOf(4 to 0, 5 to 2, 4 to 4, 6 to 4, 8 to 4, 4 to 6, 6 to 6, 7 to 7, 5 to 8, 8 to 8, 3 to 5, 8 to 6)
+            .forEach { (x, y) -> square(x, y) }
+    }
+}
+
+@Composable
+private fun BaiosProductCards(onAction: (String) -> Unit) {
+    Text("محصول‌های بایوس", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface)
+    // Product 1: Smart QR Loyalty, approved by rosa as the first BAIOS product.
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF063B2E), Color(0xFF0B7A55), Color(0xFF7A5510))))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
+            .clickable { onAction("smart_qr_loyalty") }.padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                ProductBadge("محصول اول بایوس", Color(0xFF0B7A55))
+                Text("باشگاه مشتریان QR", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("عضویت بدون نصب اجباری، امتیاز، پاداش و کارت دیجیتال", fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
+            }
+            Box(
+                Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.14f)).padding(12.dp)
+            ) { QrGlyph(Modifier.size(76.dp)) }
+        }
+        Text("اسکن QR  •  دفتر امتیاز امن  •  محیط فروشنده  •  کارمند دیجیتال باشگاه",
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE7A8))
+        Text("پایلوت نمایشی همدان با داده ساختگی؛ بدون پرداخت و داده واقعی",
+            fontSize = 12.sp, color = Color.White.copy(alpha = 0.82f))
+        Text("باز کردن باشگاه ←", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+    }
+
+}
+
 @Composable
 private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: (String) -> Unit) {
-    val finalized = finalizedCapabilityPassports()
+    val finalized = finalizedCapabilityPassports().filter { it.item.id !in setOf("smart-qr-loyalty") }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding()
@@ -280,6 +343,7 @@ private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: 
                 }
                 TextButton(onClick = onBack) { Text("بازگشت", color = Nava.Primary) }
             }
+            BaiosProductCards(onAction)
             Column(
                 Modifier.fillMaxWidth().navaGlass(24).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -303,11 +367,11 @@ private fun BaiosPageScreen(onBack: () -> Unit, onFuture: () -> Unit, onAction: 
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "هنوز قابلیتی برای انتقال تصویب نشده است.",
+                        "محصول‌های تصویب‌شده بالای همین صفحه‌اند.",
                         fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Nava.OnSurface
                     )
                     Text(
-                        "همه قابلیت‌ها با وضعیت و شناسنامه در آیکون ششم «قابلیت‌های آتی» نگه داشته شده‌اند؛ هیچ‌کدام حذف نشده است.",
+                        "بقیه قابلیت‌ها با وضعیت و شناسنامه در آیکون ششم «قابلیت‌های آتی» نگه داشته شده‌اند؛ هیچ‌کدام حذف نشده است.",
                         fontSize = 13.sp, color = Nava.OnSurfaceVariant
                     )
                 }

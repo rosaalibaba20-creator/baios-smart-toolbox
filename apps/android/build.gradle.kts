@@ -94,6 +94,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
+    // QR generation and camera scan for the BAIOS club product; local only.
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation("junit:junit:4.13.2")
     // Unit tests exercise org.json encode/decode; the android.jar stub throws.
     testImplementation("org.json:json:20240303")

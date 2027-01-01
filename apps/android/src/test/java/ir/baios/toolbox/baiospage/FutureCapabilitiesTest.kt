@@ -27,6 +27,7 @@ class FutureCapabilitiesTest {
         val future = futureCapabilityPassports().map { it.item.id }.toSet()
         val finalized = finalizedCapabilityPassports().map { it.item.id }.toSet()
         assertTrue(future.intersect(finalized).isEmpty())
+        assertEquals(setOf("smart-qr-loyalty"), finalized)
         assertEquals(capabilityPassports().size, future.size + finalized.size)
     }
 
@@ -36,7 +37,7 @@ class FutureCapabilitiesTest {
         val business = passports.filter { it.audience == CapabilityAudience.BUSINESS }
         assertEquals(passports.size, personal.size + business.size)
         assertTrue(personal.map { it.item.id }.intersect(business.map { it.item.id }.toSet()).isEmpty())
-        assertEquals(16, business.size)
+        assertEquals(17, business.size)
         assertTrue(business.all { it.audienceFa == "کسب‌وکار" })
         assertTrue(personal.all { it.audienceFa == "شخصی" })
         assertTrue(business.any { it.item.id == "smart-storefront" })
