@@ -164,6 +164,7 @@ internal fun baiosActionClass(action: String): Class<*>? = when (action) {
     "digital_employees" -> ir.baios.toolbox.dwp.DigitalEmployeesActivity::class.java
     "phone_test_checklist" -> ir.baios.toolbox.phonetest.PhoneTestChecklistActivity::class.java
     "backup_audit" -> ir.baios.toolbox.backup.BackupAuditActivity::class.java
+    "smart_qr_loyalty" -> ir.baios.toolbox.club.SmartQrLoyaltyActivity::class.java
     else -> null
 }
 
