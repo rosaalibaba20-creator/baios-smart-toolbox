@@ -34,9 +34,11 @@ data class DemoOffer(
     val code: String,
     val expiresFa: String,
     val isDemo: Boolean = true,
-    val validUntilEpochMs: Long? = null
+    val validUntilEpochMs: Long? = 1_798_761_600_000L + 30L * 24 * 60 * 60 * 1000
 ) {
-    fun isActive(nowMs: Long): Boolean = discountPercent > 0 && (validUntilEpochMs == null || nowMs <= validUntilEpochMs)
+    // انقضای نامعلوم (null) فعال نیست و لحظه دقیق انقضا هم دیگر فعال نیست.
+    fun isActive(nowMs: Long): Boolean =
+        discountPercent > 0 && validUntilEpochMs != null && nowMs < validUntilEpochMs
 }
 
 data class DemoReview(
@@ -416,7 +418,7 @@ object LocalBusinessSearchOps {
                 residual = residual.replace("در ${normalize(alias)}", " ").replace(normalize(alias), " ")
             }
         }
-        residual = residual.replace(Regex("""(زیر|تا|حداکثر|کمتر از)\s*[0-9۰-۹]+(\.[0-9]+)?\s*(میلیون|هزار)?\s*(تومان)?"""), " ")
+        residual = residual.replace(Regex("""(زیر|تا|حداکثر|کمتر از)\s*[0-9۰-۹]+(\.[0-9]+)?\s*(میلیون|هزار)?\s*(تومان|ریال)?"""), " ")
         listOf("نزدیک من", "نزدیک ترین", "نزدیکترین", "در ", "تو ", "سمت ").forEach { filler ->
             residual = residual.replace(filler, " ")
         }
@@ -494,25 +496,35 @@ object LocalBusinessSearchOps {
                 return@mapNotNull null
             }
             if (filter.onlyDiscount && !b.hasActiveDiscount(nowMs)) return@mapNotNull null
+            // واژه‌های دقیق پرسش (مثل رستوران، نانوایی، لباسشویی) باید در
+            // خود کسب‌وکار باشند؛ هم‌دسته بودن به‌تنهایی کافی نیست.
+            val genericTokens = (effectiveCategory?.titleFa?.let { normalize(it).split(' ') } ?: emptyList()) +
+                listOf("غذا", "خوراک", "خدمات", "سایر", "در", "نزدیک", "من", "ارزان", "تومان", "ریال", "هزار", "میلیون", "زیر", "تا", "حداکثر", "کمتر", "از")
+            val specificTokens = queryTokens.filter { it !in genericTokens && it.none(Char::isDigit) }
+            val businessHaystack = normalize(
+                "${b.nameFa} ${b.neighborhoodNameFa} ${b.descriptionFa} ${b.addressLabelFa.orEmpty()} " +
+                    b.digitalCatalog.joinToString(" ") { it.keywords.joinToString(" ") + " " + it.itemNameFa }
+            )
+            if (specificTokens.isNotEmpty() && !specificTokens.all { it in businessHaystack }) {
+                return@mapNotNull null
+            }
             if (parsed.maxBudgetToman != null) {
-                // Budget filter is valid only against priced items; unpriced
-                // businesses are never guessed into the budget.
-                val priced = b.digitalCatalog.mapNotNull { it.priceToman }
-                if (priced.isEmpty() || priced.none { it <= parsed.maxBudgetToman }) return@mapNotNull null
+                // بودجه فقط با کالای موجود، قیمت‌دار و مرتبط با پرسش سنجیده
+                // می‌شود؛ کالای ارزان نامرتبط یا ناموجود آن را پاس نمی‌کند.
+                val relevantPriced = b.digitalCatalog.filter { item ->
+                    item.available && item.priceToman != null &&
+                        (specificTokens.isEmpty() || specificTokens.any { token ->
+                            token in normalize(item.keywords.joinToString(" ") + " " + item.itemNameFa)
+                        })
+                }.mapNotNull { it.priceToman }
+                if (relevantPriced.isEmpty() || relevantPriced.none { it <= parsed.maxBudgetToman }) {
+                    return@mapNotNull null
+                }
             }
             if (filter.onlyVip && !b.isVip) return@mapNotNull null
             if (filter.onlyHighRating && b.rating < 4.0) return@mapNotNull null
             val openNow = isOpenAt(b, currentHour)
             if (filter.onlyOpenNow && !openNow) return@mapNotNull null
-
-            if (queryTokens.isNotEmpty() && effectiveCategory == null) {
-                val haystack = normalize(
-                    "${b.nameFa} ${b.category.titleFa} ${b.neighborhoodNameFa} ${b.descriptionFa} ${b.addressLabelFa.orEmpty()} " +
-                        b.category.keywords.joinToString(" ") + " " +
-                        b.digitalCatalog.joinToString(" ") { it.keywords.joinToString(" ") + " " + it.itemNameFa }
-                )
-                if (!queryTokens.all { it in haystack }) return@mapNotNull null
-            }
 
             val dist = distanceKm(refX, refY, b.x, b.y)
             RankedBusiness(
