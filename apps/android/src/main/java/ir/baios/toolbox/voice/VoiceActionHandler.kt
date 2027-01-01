@@ -569,6 +569,11 @@ internal fun VoiceActivity.executeGreen(cmd: VoiceCommand) {
                 startActivity(Intent(this, ir.baios.toolbox.phonetest.PhoneTestChecklistActivity::class.java))
                 status = "صفحه چک‌لیست تست گوشی (محلی، بدون ارسال خودکار) باز شد. جلسه گفت‌وگو بسته شد."
             }
+            "smart_qr_loyalty_open" -> {
+                endSession(speak = false)
+                startActivity(Intent(this, ir.baios.toolbox.club.SmartQrLoyaltyActivity::class.java))
+                status = "صفحه باشگاه مشتریان QR بایوس (پایلوت محلی و نمایشی) باز شد. جلسه گفت‌وگو بسته شد."
+            }
             "backup_audit_open" -> {
                 endSession(speak = false)
                 startActivity(Intent(this, ir.baios.toolbox.backup.BackupAuditActivity::class.java))
