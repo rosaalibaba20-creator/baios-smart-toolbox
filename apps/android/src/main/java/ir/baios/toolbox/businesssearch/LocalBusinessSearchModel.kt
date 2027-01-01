@@ -83,7 +83,12 @@ data class LocalBusiness(
     val addressLabelFa: String? = null,
     val phoneLabelFa: String? = null,
     val checkedLabelFa: String? = null,
-    val imageLabelFa: String? = null
+    val imageLabelFa: String? = null,
+    // منبع، پیوند و تاریخ منبع از تاریخ بررسی جدا نگه داشته می‌شوند تا
+    // تاریخ استخراج داده با تاریخ راستی‌آزمایی یکی وانمود نشود.
+    val sourceUrl: String? = null,
+    val sourceDateLabelFa: String? = null,
+    val reviewDateLabelFa: String? = null
 ) {
     // تخفیف فقط وقتی فعال است که درصد معتبر و اعتبار زمانیِ معلوم و آینده باشد.
     val hasDiscount: Boolean get() = hasActiveDiscount(System.currentTimeMillis())
@@ -111,7 +116,8 @@ data class ParsedBusinessQuery(
 
 data class RankedBusiness(
     val business: LocalBusiness,
-    val distanceKm: Double,
+    // null یعنی فاصله معلوم نیست؛ از مختصات نمونه محله فاصله واقعی ساخته نمی‌شود.
+    val distanceKm: Double?,
     val score: Double,
     val isOpenNow: Boolean,
     val hasDiscount: Boolean,
@@ -371,6 +377,20 @@ object LocalBusinessSearchOps {
 
     fun formatRatingFa(rating: Double): String = toPersianDigits(rating.toString())
 
+    fun formatDistanceLabelFa(business: LocalBusiness, distanceKm: Double?): String = when {
+        distanceKm == null -> "فاصله نامشخص"
+        business.isDemo -> "فاصله نمایشی: ${formatDistanceFa(distanceKm)}"
+        else -> "فاصله تقریبی: ${formatDistanceFa(distanceKm)}"
+    }
+
+    fun formatRatingLabelFa(business: LocalBusiness): String =
+        if (business.reviewCount > 0) {
+            "امتیاز ${formatRatingFa(business.rating)} از ${toPersianDigits(business.reviewCount.toString())} نظر" +
+                if (business.isDemo) " (نمایشی)" else ""
+        } else {
+            "امتیاز ثبت نشده است"
+        }
+
     fun distanceKm(x1: Float, y1: Float, x2: Float, y2: Float): Double =
         hypot((x1 - x2).toDouble(), (y1 - y2).toDouble()) * 7.5
 
@@ -451,23 +471,25 @@ object LocalBusinessSearchOps {
      * - Active (not expired) offer: +8
      * - VIP advertising has NO effect on ranking at all.
      */
-    fun scoreOf(business: LocalBusiness, distanceKm: Double, nowMs: Long = System.currentTimeMillis()): Double {
-        val proximityPts = max(0.0, 5.0 - distanceKm) * 8.0
+    fun scoreOf(business: LocalBusiness, distanceKm: Double?, nowMs: Long = System.currentTimeMillis()): Double {
+        val proximityPts = if (distanceKm == null) 0.0 else max(0.0, 5.0 - distanceKm) * 8.0
+        // امتیاز نامعلوم امتیاز متوسط وانمود نمی‌شود و نمره رتبه نمی‌گیرد.
         val ratingPts = if (business.reviewCount > 0) {
             business.rating.coerceIn(0.0, 5.0) * 10.0
         } else {
-            25.0
+            0.0
         }
         val offerPts = if (business.hasActiveDiscount(nowMs)) 8.0 else 0.0
         return proximityPts + ratingPts + offerPts
     }
 
-    fun buildRankReason(business: LocalBusiness, distanceKm: Double, isOpenNow: Boolean, nowMs: Long = System.currentTimeMillis()): String {
+    fun buildRankReason(business: LocalBusiness, distanceKm: Double?, isOpenNow: Boolean, nowMs: Long = System.currentTimeMillis()): String {
         val parts = mutableListOf<String>()
-        if (distanceKm <= 1.2) parts += "نزدیک به موقعیت انتخابی"
+        if (distanceKm == null) parts += "فاصله نامشخص"
+        else if (distanceKm <= 1.2) parts += "نزدیک به موقعیت انتخابی"
         else if (distanceKm >= 3.5) parts += "فاصله نسبتاً زیاد"
 
-        if (business.reviewCount == 0) parts += "بدون امتیاز ثبت‌شده"
+        if (business.reviewCount == 0) parts += "امتیاز ثبت نشده"
         else if (business.rating >= 4.4) parts += "امتیاز بالا"
         else if (business.rating < 3.6) parts += "امتیاز پایین‌تر"
         business.verificationLabelFa?.let { parts += it }
@@ -477,7 +499,7 @@ object LocalBusinessSearchOps {
 
         val base = if (parts.isEmpty()) "نتیجه متعادل در همدان" else parts.joinToString("، ")
         return if (business.isVip) {
-            if (business.rating < 3.8 || distanceKm > 4.0) {
+            if ((business.reviewCount > 0 && business.rating < 3.8) || (distanceKm ?: 0.0) > 4.0) {
                 "$base؛ برچسب VIP در رتبه‌بندی هیچ اثری ندارد و فاصله زیاد یا امتیاز پایین را پنهان نمی‌کند."
             } else {
                 "$base (برچسب VIP تبلیغاتی است و در رتبه‌بندی اثری ندارد)."
@@ -494,7 +516,10 @@ object LocalBusinessSearchOps {
         rawQuery: String,
         filter: BusinessSearchFilter,
         currentHour: Int,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        referenceIsRealLocation: Boolean = false,
+        referenceLatitude: Double? = null,
+        referenceLongitude: Double? = null
     ): List<RankedBusiness> {
         val parsed = parseQuery(rawQuery)
         val effectiveCategory = filter.selectedCategory ?: parsed.matchedCategory
@@ -540,11 +565,19 @@ object LocalBusinessSearchOps {
                 }
             }
             if (filter.onlyVip && !b.isVip) return@mapNotNull null
-            if (filter.onlyHighRating && b.rating < 4.0) return@mapNotNull null
+            if (filter.onlyHighRating && (b.reviewCount == 0 || b.rating < 4.0)) return@mapNotNull null
             val openNow = isOpenAt(b, currentHour)
             if (filter.onlyOpenNow && !openNow) return@mapNotNull null
 
-            val dist = distanceKm(refX, refY, b.x, b.y)
+            // فاصله فقط برای داده نمایشی آزمایشگاه یا موقعیت واقعی کاربر
+            // با مختصات واقعی کسب‌وکار حساب می‌شود؛ مرکز نمونه محله کافی نیست.
+            val dist: Double? = when {
+                b.isDemo -> distanceKm(refX, refY, b.x, b.y)
+                referenceIsRealLocation && referenceLatitude != null && referenceLongitude != null &&
+                    b.latitude != null && b.longitude != null ->
+                    haversineKm(referenceLatitude, referenceLongitude, b.latitude, b.longitude)
+                else -> null
+            }
             RankedBusiness(
                 business = b,
                 distanceKm = dist,
@@ -556,10 +589,38 @@ object LocalBusinessSearchOps {
         }
 
         return if (effectiveNearest) {
-            ranked.sortedWith(compareBy<RankedBusiness> { it.distanceKm }.thenByDescending { it.score })
+            // نامشخص‌ها آخر می‌آیند و نزدیک وانمود نمی‌شوند.
+            ranked.sortedWith(
+                compareBy<RankedBusiness> { it.distanceKm == null }
+                    .thenBy { it.distanceKm ?: Double.MAX_VALUE }
+                    .thenByDescending { it.score }
+            )
         } else {
-            ranked.sortedWith(compareByDescending<RankedBusiness> { it.score }.thenBy { it.distanceKm })
+            // اولویت اعلام‌شده همدان: فرش ملی، پزشکی، پوشاک و رستوران‌ها.
+            ranked.sortedWith(
+                compareBy<RankedBusiness> { priorityTier(it.business) }
+                    .thenByDescending { it.score }
+                    .thenBy { it.distanceKm ?: Double.MAX_VALUE }
+            )
         }
+    }
+
+    fun priorityTier(business: LocalBusiness): Int = when {
+        business.id == "sourced-farsh-melli-hamedan" -> 0
+        business.category == BusinessCategory.HEALTH -> 1
+        business.category == BusinessCategory.CLOTHING -> 2
+        business.category == BusinessCategory.FOOD -> 3
+        else -> 4
+    }
+
+    fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val earthKm = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+            kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
+            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return earthKm * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
     }
 
     /** Suggests the nearest neighborhood or similar category when no results match. */
@@ -668,13 +729,13 @@ object NeighborhoodDataOps {
     ): List<LocalBusiness> =
         HamedanSourcedBusinesses.businesses +
             adminEntries.filter { it.approved && !it.isTestSample }
-                .map { AdminBusinessOps.toLocalBusiness(it) } +
+                .mapNotNull { AdminBusinessOps.toLocalBusiness(it) } +
             osmBusinesses
 
     fun labBusinesses(adminEntries: List<AdminBusinessEntry>): List<LocalBusiness> =
         HamedanDemoData.businesses +
             adminEntries.filter { it.approved && it.isTestSample }
-                .map { AdminBusinessOps.toLocalBusiness(it) }
+                .mapNotNull { AdminBusinessOps.toLocalBusiness(it) }
 }
 
 /** Isolated on-device store for personal search history, favorites, and reminders. */

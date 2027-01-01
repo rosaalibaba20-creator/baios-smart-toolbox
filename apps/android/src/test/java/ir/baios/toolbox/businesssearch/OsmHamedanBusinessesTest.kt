@@ -13,7 +13,7 @@ class OsmHamedanBusinessesTest {
         assertEquals(140, OsmHamedanBusinesses.seeds.size)
         assertEquals(
             OsmHamedanBusinesses.seeds.size,
-            OsmHamedanBusinesses.seeds.map { it.id }.distinct().size
+            OsmHamedanBusinesses.seeds.mapNotNull { it.id }.distinct().size
         )
     }
 
@@ -22,7 +22,7 @@ class OsmHamedanBusinessesTest {
         val business = OsmHamedanBusinesses.toLocalBusiness(
             OsmHamedanBusinesses.seeds.first(),
             adminApproved = false
-        )
+        )!!
         assertFalse(business.isDemo)
         assertEquals("تأییدنشده", business.verificationLabelFa)
         assertTrue(business.sourceLabelFa.orEmpty().contains("OpenStreetMap"))
@@ -31,6 +31,9 @@ class OsmHamedanBusinessesTest {
         assertTrue(business.offers.isEmpty())
         assertTrue(business.reviews.isEmpty())
         assertFalse(LocalBusinessSearchOps.isOpenAt(business, 12))
+        assertTrue(business.sourceUrl.orEmpty().startsWith("https://www.openstreetmap.org/"))
+        assertTrue(business.sourceDateLabelFa.orEmpty().contains("استخراج"))
+        assertTrue(business.reviewDateLabelFa.orEmpty().contains("انجام نشده"))
     }
 
     @Test
@@ -38,14 +41,14 @@ class OsmHamedanBusinessesTest {
         val business = OsmHamedanBusinesses.toLocalBusiness(
             OsmHamedanBusinesses.seeds.first(),
             adminApproved = true
-        )
+        )!!
         assertEquals("تأییدشده توسط ادمین", business.verificationLabelFa)
     }
 
     @Test
     fun navigationUsesExactOsmCoordinates() {
         val seed = OsmHamedanBusinesses.seeds.first()
-        val business = OsmHamedanBusinesses.toLocalBusiness(seed, adminApproved = false)
+        val business = OsmHamedanBusinesses.toLocalBusiness(seed, adminApproved = false)!!
         val destination = BusinessNavigationOps.destinationFor(business)
         assertEquals(seed.latitude, destination.latitude, 0.0)
         assertEquals(seed.longitude, destination.longitude, 0.0)
@@ -54,7 +57,7 @@ class OsmHamedanBusinessesTest {
 
     @Test
     fun osmBusinessIsSearchableByStreet() {
-        val businesses = OsmHamedanBusinesses.seeds.map {
+        val businesses = OsmHamedanBusinesses.seeds.mapNotNull {
             OsmHamedanBusinesses.toLocalBusiness(it, adminApproved = false)
         }
         val results = LocalBusinessSearchOps.searchAndRank(

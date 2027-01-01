@@ -61,9 +61,20 @@ object AdminBusinessOps {
         )
     )
 
-    fun toLocalBusiness(entry: AdminBusinessEntry): LocalBusiness {
+    /** محله بیرون از فهرست شهر همدان قرنطینه است و به محله اول نگاشت نمی‌شود. */
+    fun isQuarantined(entry: AdminBusinessEntry): Boolean =
+        HamedanDemoData.neighborhoodById(entry.neighborhoodId) == null
+
+    fun quarantineReasonFa(entry: AdminBusinessEntry): String? =
+        if (isQuarantined(entry)) {
+            "قرنطینه: محله «${entry.neighborhoodId}» در شهر همدان شناخته‌شده نیست؛ در جست‌وجو نمایش داده نمی‌شود."
+        } else {
+            null
+        }
+
+    fun toLocalBusiness(entry: AdminBusinessEntry): LocalBusiness? {
         val neighborhood = HamedanDemoData.neighborhoodById(entry.neighborhoodId)
-            ?: HamedanDemoData.neighborhoods.first()
+            ?: return null
         val label = if (entry.isTestSample) "تستی و نمایشی" else "ثبت ادمین روی همین گوشی"
         return LocalBusiness(
             id = entry.id,
@@ -101,7 +112,9 @@ object AdminBusinessOps {
             isDemo = entry.isTestSample,
             sourceLabelFa = "منبع: ثبت ادمین روی همین گوشی",
             verificationLabelFa = if (entry.isTestSample) "تستی" else "تأییدشده توسط ادمین",
-            imageLabelFa = entry.photoLabelFa.ifBlank { null }
+            imageLabelFa = entry.photoLabelFa.ifBlank { null },
+            sourceDateLabelFa = "تاریخ منبع ثبت نشده است",
+            reviewDateLabelFa = "تاریخ بررسی ثبت نشده است"
         )
     }
 
